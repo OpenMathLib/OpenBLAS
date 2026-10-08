@@ -829,7 +829,17 @@ static gotoblas_t *get_coretype(void){
       }
     if (family == 0xf){
       if ((exfamily == 0) || (exfamily == 2)) {
-	if (ecx & (1 <<  0)) return &gotoblas_OPTERON_SSE3;
+		if (exmodel == 6 && model == 11) { /*QEMU virtual cpu*/
+	      if (support_avx512_bf16())
+             return &gotoblas_COOPERLAKE;
+          if (support_avx512())
+	         return &gotoblas_SKYLAKEX;
+          if (support_avx2())
+			 return &gotoblas_ZEN;
+          else
+            return &gotoblas_BARCELONA;
+		}
+	    if (ecx & (1 <<  0)) return &gotoblas_OPTERON_SSE3;
 	else return &gotoblas_OPTERON;
       }  else if (exfamily == 5 || exfamily == 7) {
 	return &gotoblas_BOBCAT;
@@ -900,7 +910,7 @@ static gotoblas_t *get_coretype(void){
 	    openblas_warning(FALLBACK_VERBOSE, BARCELONA_FALLBACK);
 	    return &gotoblas_BARCELONA; //OS doesn't support AVX. Use old kernels.
           }
-      } else if (exfamily == 10) {
+      } else if (exfamily == 10 || exfamily == 11) {
 	  if(support_avx512_bf16())
 	    return &gotoblas_COOPERLAKE;
 	  if(support_avx512())
@@ -1072,7 +1082,7 @@ static gotoblas_t *force_coretype(char *coretype){
 	char message[128];
 	//char mname[20];
 
-	for ( i=1 ; i <= 25; i++)
+	for ( i=1 ; i < (int)(sizeof(corename) / sizeof(corename[0])); i++)
 	{
 		if (!strncasecmp(coretype,corename[i],20))
 		{
@@ -1090,6 +1100,7 @@ static gotoblas_t *force_coretype(char *coretype){
 
 	switch (found)
 	{
+		case 26: return (&gotoblas_SAPPHIRERAPIDS);
 		case 25: return (&gotoblas_COOPERLAKE);
 		case 24: return (&gotoblas_SKYLAKEX);	
 		case 23: return (&gotoblas_ZEN);

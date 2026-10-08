@@ -4,6 +4,15 @@ trigger:
   branches:
     include:
       - develop
+  paths:
+    exclude:
+      - 'docs/**'
+      - '**/*.md'
+pr:
+  paths:
+    exclude:
+      - 'docs/**'
+      - '**/*.md'
 resources:
   containers:
       - container: oneapi-hpckit
@@ -12,7 +21,7 @@ resources:
       - container: oneapi-basekit
         image: intel/oneapi-basekit:latest
         options: '-v /usr/bin/sudo:/usr/bin/sudo -v /usr/lib/sudo/libsudo_util.so.0:/usr/lib/sudo/libsudo_util.so.0 -v /usr/lib/sudo/sudoers.so:/usr/lib/sudo/sudoers.so'
- 
+
 jobs:
 # manylinux1 is useful to test because the
 # standard Docker container uses an old version
@@ -75,7 +84,7 @@ jobs:
 - job: Windows_cl
   pool:
      vmImage: 'windows-latest'
-  steps:   
+  steps:
   - task: CMake@1
     inputs:
       workingDirectory: 'build' # Optional
@@ -94,7 +103,7 @@ jobs:
   timeoutInMinutes: 100
   pool:
      vmImage: 'windows-latest'
-  steps:   
+  steps:
   - script: |
       mingw32-make CC=gcc NOLAPACK=1 DYNAMIC_ARCH=1 DYNAMIC_LIST="SANDYBRIDGE"
 
@@ -102,137 +111,157 @@ jobs:
   pool:
      vmImage: 'windows-latest'
   steps:
-  - script: |
-      set "PATH=C:\Miniconda\Scripts;C:\Miniconda\Library\bin;C:\Miniconda\Library\usr\bin;C:\Miniconda\condabin;%PATH%"
-      set "LIB=C:\Miniconda\Library\lib;%LIB%"
-      set "CPATH=C:\Miniconda\Library\include;%CPATH%
+  - pwsh: |
+      #Requires -Version 7.4
+      $ErrorActionPreference = 'Stop'
+      $PSNativeCommandUseErrorActionPreference = $true
+      $env:PATH = "C:\Miniconda\Scripts;C:\Miniconda\Library\bin;C:\Miniconda\Library\usr\bin;C:\Miniconda\condabin;$env:PATH"
+      $env:LIB = "C:\Miniconda\Library\lib;$env:LIB"
+      $env:CPATH = "C:\Miniconda\Library\include;$env:CPATH"
       conda config --add channels conda-forge --force
       conda config --set auto_update_conda false
       conda install --yes ninja
-      call "C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
-      mkdir build 
+      $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+      & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+      mkdir build
       cd build
       cmake -G "Ninja" -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl -DCMAKE_MT=mt -DCMAKE_BUILD_TYPE=Release -DNOFORTRAN=1 -DMSVC_STATIC_CRT=ON ..
       cmake --build . --config Release
-      ctest
+      ctest --no-tests=error --output-on-failure
 
 - job: Windows_flang_clang
   pool:
      vmImage: 'windows-2022'
   steps:
-  - script: |
-      set "PATH=C:\Miniconda\Scripts;C:\Miniconda\Library\bin;C:\Miniconda\Library\usr\bin;C:\Miniconda\condabin;%PATH%"
-      set "LIB=C:\Miniconda\Library\lib;%LIB%"
-      set "CPATH=C:\Miniconda\Library\include;%CPATH%"
+  - pwsh: |
+      #Requires -Version 7.4
+      $ErrorActionPreference = 'Stop'
+      $PSNativeCommandUseErrorActionPreference = $true
+      $env:PATH = "C:\Miniconda\Scripts;C:\Miniconda\Library\bin;C:\Miniconda\Library\usr\bin;C:\Miniconda\condabin;$env:PATH"
+      $env:LIB = "C:\Miniconda\Library\lib;$env:LIB"
+      $env:CPATH = "C:\Miniconda\Library\include;$env:CPATH"
       conda config --add channels conda-forge --force
       conda config --set auto_update_conda false
-      conda install --yes --quiet ninja flang
-      mkdir build 
+      conda install --yes --quiet ninja flang flang-rt_win-64
+      $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+      & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+      mkdir build
       cd build
-      call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
-      cmake -G "Ninja" -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl -DCMAKE_Fortran_COMPILER="flang -I C:\Miniconda\Library\include\flang" -DBUILD_TESTING=OFF -DCMAKE_MT=mt -DCMAKE_BUILD_TYPE=Release -DMSVC_STATIC_CRT=ON ..
+      cmake -G "Ninja" -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl -DCMAKE_Fortran_COMPILER=flang -DBUILD_TESTING=OFF -DCMAKE_MT=mt -DCMAKE_BUILD_TYPE=Release -DMSVC_STATIC_CRT=ON ..
       cmake --build . --config Release
-      ctest
+      ctest --no-tests=error --output-on-failure
 
 - job: Windows_cl_flang
   pool:
      vmImage: 'windows-2022'
   steps:
-  - script: |
-      set "PATH=C:\Miniconda\Scripts;C:\Miniconda\Library\bin;C:\Miniconda\Library\usr\bin;C:\Miniconda\condabin;%PATH%"
-      set "LIB=C:\Miniconda\Library\lib;%LIB%"
-      set "CPATH=C:\Miniconda\Library\include;%CPATH%"
+  - pwsh: |
+      #Requires -Version 7.4
+      $ErrorActionPreference = 'Stop'
+      $PSNativeCommandUseErrorActionPreference = $true
+      $env:PATH = "C:\Miniconda\Scripts;C:\Miniconda\Library\bin;C:\Miniconda\Library\usr\bin;C:\Miniconda\condabin;$env:PATH"
+      $env:LIB = "C:\Miniconda\Library\lib;$env:LIB"
+      $env:CPATH = "C:\Miniconda\Library\include;$env:CPATH"
       conda config --add channels conda-forge --force
       conda config --set auto_update_conda false
-      conda install --yes --quiet ninja flang
-      mkdir build 
+      conda install --yes --quiet ninja flang flang-rt_win-64
+      $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+      & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+      mkdir build
       cd build
-      call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
       cmake -G "Ninja" -DCMAKE_C_COMPILER=cl -DCMAKE_Fortran_COMPILER=flang-new -DC_LAPACK=1 -DCMAKE_MT=mt -DCMAKE_BUILD_TYPE=Release -DMSVC_STATIC_CRT=ON ..
       cmake --build . --config Release
-      ctest
-      ctest --rerun-failed --output-on-failure
+      ctest --no-tests=error --output-on-failure
 
 
 - job: OSX_OpenMP
   pool:
-     vmImage: 'macOS-14'
-  steps:   
+     vmImage: 'macOS-15'
+  steps:
   - script: |
       brew update
       make TARGET=CORE2 DYNAMIC_ARCH=1 USE_OPENMP=1 INTERFACE64=1 CC=gcc-13 FC=gfortran-13
       make TARGET=CORE2 DYNAMIC_ARCH=1 USE_OPENMP=1 INTERFACE64=1 CC=gcc-13 FC=gfortran-13 PREFIX=../blasinst install
       ls -lR ../blasinst
-     
+
 - job: OSX_GCC_Nothreads
   pool:
-     vmImage: 'macOS-14'
-  steps:   
+     vmImage: 'macOS-15'
+  steps:
   - script: |
       brew update
       make USE_THREADS=0 CC=gcc-13 FC=gfortran-13
-     
+
 - job: OSX_GCC15
   pool:
      vmImage: 'macOS-latest'
-  steps:   
+  steps:
   - script: |
       brew update
       make CC=gcc-15 FC=gfortran-15
 
 - job: OSX_LLVM_flangnew
+  timeoutInMinutes: 100
   pool:
      vmImage: 'macOS-latest'
   variables:
-     LD_LIBRARY_PATH: /usr/local/opt/llvm/lib
-     LIBRARY_PATH: /usr/local/opt/llvm/lib
      RANLIB: touch
-  steps:   
+  steps:
   - script: |
-      brew update
-      brew install llvm flang
-      make TARGET=NEHALEM CC=/usr/local/opt/llvm/bin/clang FC=/usr/local/opt/flang/bin/flang NO_SHARED=1
+      wget https://github.com/macports/macports-base/releases/download/v2.12.6/MacPorts-2.12.6-15-Sequoia.pkg
+      sudo installer -pkg MacPorts-2.12.6-15-Sequoia.pkg -target /
+      export PATH=/opt/local/bin:$PATH
+      hash -r
+      sudo port install llvm-23 clang-23 flang-23
+      #port contents flang-23
+      make TARGET=NEHALEM CC=clang-mp-23 FC=flang-mp-23 NO_SHARED=1
 
 - job: OSX_OpenMP_Clang
+  timeoutInMinutes: 100
   pool:
      vmImage: 'macOS-latest'
   variables:
-     LD_LIBRARY_PATH: /usr/local/opt/llvm/lib
-     LIBRARY_PATH: /usr/local/opt/llvm/lib
      RANLIB: touch
-  steps:   
+  steps:
   - script: |
-      brew update
-      brew install llvm libomp
-      make TARGET=CORE2 USE_OPENMP=1 DYNAMIC_ARCH=1 DYNAMIC_LIST='NEHALEM HASWELL SKYLAKEX' CC=/usr/local/opt/llvm/bin/clang NOFORTRAN=1
+      wget https://github.com/macports/macports-base/releases/download/v2.12.6/MacPorts-2.12.6-15-Sequoia.pkg
+      sudo installer -pkg MacPorts-2.12.6-15-Sequoia.pkg -target /
+      export PATH=/opt/local/bin:$PATH
+      hash -r
+      sudo port install llvm-23 clang-23 flang-23
+      make TARGET=CORE2 USE_OPENMP=1 DYNAMIC_ARCH=1 DYNAMIC_LIST='NEHALEM HASWELL SKYLAKEX' CC=clang-mp-23 NOFORTRAN=1
 
 - job: OSX_OpenMP_Clang_cmake
+  timeoutInMinutes: 100
   pool:
      vmImage: 'macOS-latest'
-  variables:
-     LD_LIBRARY_PATH: /usr/local/opt/llvm/lib
-     LIBRARY_PATH: /usr/local/opt/llvm/lib
-  steps:   
+  steps:
   - script: |
-      brew update
-      brew install llvm libomp
+      set -euo pipefail
+      wget https://github.com/macports/macports-base/releases/download/v2.12.6/MacPorts-2.12.6-15-Sequoia.pkg
+      sudo installer -pkg MacPorts-2.12.6-15-Sequoia.pkg -target /
+      export PATH=/opt/local/bin:$PATH
+      hash -r
+      sudo port install llvm-23 clang-23 flang-23
       mkdir build
       cd build
-      cmake -DTARGET=CORE2 -DUSE_OPENMP=1 -DINTERFACE64=1 -DDYNAMIC_ARCH=1 -DDYNAMIC_LIST='NEHALEM HASWELL SKYLAKEX' -DCMAKE_C_COMPILER=/usr/local/opt/llvm/bin/clang -DNOFORTRAN=1 -DNO_AVX512=1 ..
-      make
+      cmake -DTARGET=CORE2 -DUSE_OPENMP=1 -DINTERFACE64=1 -DDYNAMIC_ARCH=1 -DDYNAMIC_LIST='NEHALEM;HASWELL;SKYLAKEX' -DCMAKE_C_COMPILER=clang-mp-23 -DNOFORTRAN=1 -DNO_AVX512=1 ..
+      cmake --build . --parallel "$(sysctl -n hw.logicalcpu)"
       ctest
-      
+
 - job: OSX_dynarch_cmake
+  timeoutInMinutes: 100
   pool:
-     vmImage: 'macOS-14'
+     vmImage: 'macOS-15'
   variables:
      LD_LIBRARY_PATH: /usr/local/opt/llvm/lib
      LIBRARY_PATH: /usr/local/opt/llvm/lib
-  steps:   
+  steps:
   - script: |
+      set -euo pipefail
       mkdir build
       cd build
-      cmake -DTARGET=CORE2 -DDYNAMIC_ARCH=1 -DDYNAMIC_LIST='NEHALEM HASWELL SKYLAKEX' -DCMAKE_C_COMPILER=gcc-13 -DCMAKE_Fortran_COMPILER=gfortran-13 -DBUILD_SHARED_LIBS=ON ..
+      cmake -DTARGET=CORE2 -DDYNAMIC_ARCH=1 -DDYNAMIC_LIST='NEHALEM;HASWELL;SKYLAKEX' -DCMAKE_C_COMPILER=gcc-13 -DCMAKE_Fortran_COMPILER=gfortran-13 -DBUILD_SHARED_LIBS=ON ..
       cmake --build .
       ctest
 
@@ -245,10 +274,13 @@ jobs:
      LIBRARY_PATH: /usr/local/opt/llvm/lib
      RANLIB: touch
      MACOS_FORTRAN_COMPONENTS: intel.oneapi.mac.ifort-compiler
-  steps:   
+  steps:
   - script: |
-      brew update
-      brew install llvm libomp
+      wget https://github.com/macports/macports-base/releases/download/v2.12.6/MacPorts-2.12.6-15-Sequoia.pkg
+      sudo installer -pkg MacPorts-2.12.6-15-Sequoia.pkg -target /
+      export PATH=/opt/local/bin:$PATH
+      hash -r
+      sudo port install llvm-23 clang-23 flang-23
       sudo mkdir -p /opt/intel
       sudo chown $USER /opt/intel
     displayName: prepare for cache restore
@@ -257,7 +289,7 @@ jobs:
       path: /opt/intel/oneapi
       key: '"install" | "$(MACOS_HPCKIT_URL)" | "$(MACOS_FORTRAN_COMPONENTS)"'
       cacheHitVar: CACHE_RESTORED
-  - script: | 
+  - script: |
       curl --output webimage.dmg --url $(MACOS_HPCKIT_URL) --retry 5 --retry-delay 5
       hdiutil attach webimage.dmg
       sudo /Volumes/"$(basename "$(MACOS_HPCKIT_URL)" .dmg)"/bootstrapper.app/Contents/MacOS/bootstrapper -s --action install --components="$(MACOS_FORTRAN_COMPONENTS)" --eula=accept --continue-with-optional-error=yes --log-dir=.
@@ -266,15 +298,15 @@ jobs:
       exit $installer_exit_code
     displayName: install
     condition: ne(variables.CACHE_RESTORED, 'true')
-  - script: | 
+  - script: |
       source /opt/intel/oneapi/setvars.sh
-      make CC=/usr/local/opt/llvm/bin/clang FC=ifort
- 
+      make CC=/opt/local/bin/clang-mp-23 FC=ifort
+
 - job: OSX_NDK_ARMV7
   pool:
-     vmImage: 'macOS-14'
-  steps:   
-  - script: | 
+     vmImage: 'macOS-15'
+  steps:
+  - script: |
       brew update
       brew install --cask android-ndk
       export ANDROID_NDK_HOME=/usr/local/share/android-ndk
@@ -282,19 +314,19 @@ jobs:
 
 - job: OSX_IOS_ARMV8
   pool:
-     vmImage: 'macOS-14'
+     vmImage: 'macOS-15'
   variables:
-     CC: /Applications/Xcode_16.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
-     CFLAGS: -O2 -Wno-macro-redefined -isysroot /Applications/Xcode_16.2.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.2.sdk -arch arm64 -miphoneos-version-min=10.0
+     CC: /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
+     CFLAGS: -O2 -Wno-macro-redefined -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk -arch arm64 -miphoneos-version-min=10.0
   steps:
   - script: |
-     ls /Applications/Xcode_16.2.app/Contents/Developer/Platforms/
-     ls /Applications/Xcode_16.2.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs
+     ls /Applications/Xcode_16.4.app/Contents/Developer/Platforms/
+     ls /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs
      make TARGET=ARMV8 DYNAMIC_ARCH=1 NUM_THREADS=32 HOSTCC=clang NOFORTRAN=1
 
 - job: OSX_IOS_ARMV7
   pool:
-     vmImage: 'macOS-14'
+     vmImage: 'macOS-15'
   variables:
      CC: /Applications/Xcode_16.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
      CFLAGS: -O2 -mno-thumb -Wno-macro-redefined -isysroot /Applications/Xcode_16.2.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.2.sdk -arch armv7 -miphoneos-version-min=5.1
@@ -304,15 +336,15 @@ jobs:
 
 - job: OSX_xbuild_DYNAMIC_ARM64
   pool:
-     vmImage: 'macOS-14'
+     vmImage: 'macOS-15'
   variables:
-     CC: /Applications/Xcode_16.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
-     CFLAGS: -O2 -Wno-macro-redefined -isysroot /Applications/Xcode_16.2.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.2.sdk -arch arm64
+     CC: /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
+     CFLAGS: -O2 -Wno-macro-redefined -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk -arch arm64
   steps:
   - script: |
-     ls /Applications/Xcode_16.2.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs
-     /Applications/Xcode_12.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -arch arm64 --print-supported-cpus
-     /Applications/Xcode_16.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang --version
+     ls /Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs
+     /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -arch arm64 --print-supported-cpus
+     /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang --version
      make TARGET=ARMV8 DYNAMIC_ARCH=1 NUM_THREADS=32 HOSTCC=clang NOFORTRAN=1
 
 - job: ALPINE_MUSL
@@ -333,4 +365,4 @@ jobs:
         alpine echo "int main(){" >> test_install.c
         alpine echo "cpu_set_t* cpu_set = NULL;}" >>test_install.c
         alpine gcc -Imytestdir/include test_install.c -Lmytestdir/lib -lopenblas -lpthread -lgfortran -o test_install
-        
+

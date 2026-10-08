@@ -1,6 +1,6 @@
 /*********************************************************************/
 /* Copyright 2009, 2010 The University of Texas at Austin.           */
-/* Copyright 2023, 2025 The OpenBLAS Project.                        */
+/* Copyright 2023, 2025-2026 The OpenBLAS Project.                   */
 /* All rights reserved.                                              */
 /*                                                                   */
 /* Redistribution and use in source and binary forms, with or        */
@@ -40,6 +40,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "common.h"
+extern char* gotoblas_corename(void);
 
 #ifdef BUILD_KERNEL
 #include "kernelTS.h"
@@ -187,12 +188,12 @@ gotoblas_t TABLE_NAME = {
 #endif
 #if (BUILD_SINGLE==1) || (BUILD_DOUBLE==1) || (BUILD_COMPLEX==1)
   isamax_kTS,
-#endif 
+#endif
 #if (BUILD_SINGLE==1 ) || (BUILD_COMPLEX==1)
   isamin_kTS, ismax_kTS, ismin_kTS,
   snrm2_kTS,  sasum_kTS,
-#endif 
-#if BUILD_SINGLE == 1  
+#endif
+#if BUILD_SINGLE == 1
   ssum_kTS,
 #endif
 
@@ -203,7 +204,7 @@ gotoblas_t TABLE_NAME = {
 #endif
 #if (BUILD_SINGLE==1) || (BUILD_DOUBLE==1) || (BUILD_COMPLEX==1) || (BUILD_COMPLEX16==1)
   sscal_kTS,
-#endif 
+#endif
 #if (BUILD_SINGLE==1) || (BUILD_DOUBLE==1) || (BUILD_COMPLEX==1)
   sswap_kTS,
   sgemv_nTS,  sgemv_tTS,
@@ -211,18 +212,18 @@ gotoblas_t TABLE_NAME = {
 #if BUILD_SINGLE == 1
   sger_kTS,
 #endif
-#if BUILD_SINGLE == 1  
+#if BUILD_SINGLE == 1
   ssymv_LTS, ssymv_UTS,
 #endif
 
 #if (BUILD_SINGLE==1) || (BUILD_DOUBLE==1) || (BUILD_COMPLEX==1)
 #ifdef ARCH_X86_64
   sgemm_directTS,
-  sgemm_direct_performantTS,	
+  sgemm_direct_performantTS,
 #endif
 #ifdef ARCH_ARM64
   sgemm_directTS,
-  sgemm_direct_performantTS,	
+  sgemm_direct_performantTS,
   sgemm_direct_alpha_betaTS,
   ssymm_direct_alpha_betaLUTS,
   ssymm_direct_alpha_betaLLTS,
@@ -238,9 +239,14 @@ gotoblas_t TABLE_NAME = {
   ssyr2k_direct_alpha_betaUTTS,
   ssyr2k_direct_alpha_betaLNTS,
   ssyr2k_direct_alpha_betaLTTS,
+#ifdef HAVE_SME
+  sme_sgemm_kernelTS,
+#else
+  NULL,
+#endif
 #endif
 
-  sgemm_kernelTS, sgemm_betaTS,
+  sgemm_kernelTS, sgemm_betaTS, ssymm_kernelTS, strmm_gemm_kernelTS,
 #if SGEMM_DEFAULT_UNROLL_M != SGEMM_DEFAULT_UNROLL_N
   sgemm_incopyTS, sgemm_itcopyTS,
 #else
@@ -278,6 +284,8 @@ gotoblas_t TABLE_NAME = {
   strmm_ounucopyTS, strmm_ounncopyTS, strmm_outucopyTS, strmm_outncopyTS,
   strmm_olnucopyTS, strmm_olnncopyTS, strmm_oltucopyTS, strmm_oltncopyTS,
 #endif
+  ssymm_incopyTS,   ssymm_itcopyTS,
+  strmm_incopyTS,  strmm_itcopyTS,
   strmm_ounucopyTS, strmm_ounncopyTS, strmm_outucopyTS, strmm_outncopyTS,
   strmm_olnucopyTS, strmm_olnncopyTS, strmm_oltucopyTS, strmm_oltncopyTS,
 #if SGEMM_DEFAULT_UNROLL_M != SGEMM_DEFAULT_UNROLL_N
@@ -293,7 +301,7 @@ gotoblas_t TABLE_NAME = {
 #endif
 #endif
 
-#if  (BUILD_DOUBLE==1) || (BUILD_COMPLEX16==1)  
+#if  (BUILD_DOUBLE==1) || (BUILD_COMPLEX16==1)
   0, 0, 0,
   DGEMM_DEFAULT_UNROLL_M, DGEMM_DEFAULT_UNROLL_N,
 #ifdef DGEMM_DEFAULT_UNROLL_MN
@@ -304,35 +312,42 @@ gotoblas_t TABLE_NAME = {
 #endif
 
 
-#if  (BUILD_DOUBLE==1) || (BUILD_COMPLEX16==1)  
+#if  (BUILD_DOUBLE==1) || (BUILD_COMPLEX16==1)
   damax_kTS,  damin_kTS,  dmax_kTS,  dmin_kTS,
   idamax_kTS, idamin_kTS, idmax_kTS, idmin_kTS,
   dnrm2_kTS, dasum_kTS,
-#endif  
-#if  (BUILD_DOUBLE==1)  
+#endif
+#if  (BUILD_DOUBLE==1)
   dsum_kTS,
 #endif
-#if  (BUILD_DOUBLE==1) || (BUILD_COMPLEX16==1)  
+#if  (BUILD_DOUBLE==1) || (BUILD_COMPLEX16==1)
   dcopy_kTS, ddot_kTS,
 #endif
-#if  (BUILD_SINGLE==1) || (BUILD_DOUBLE==1)  
+#if  (BUILD_SINGLE==1) || (BUILD_DOUBLE==1)
   dsdot_kTS,
 #endif
-#if  (BUILD_DOUBLE==1) || (BUILD_COMPLEX16==1)  
+#if  (BUILD_DOUBLE==1) || (BUILD_COMPLEX16==1)
   drot_kTS,
   drotm_kTS,
   daxpy_kTS,
-  dscal_kTS, 
+  dscal_kTS,
   dswap_kTS,
   dgemv_nTS,  dgemv_tTS,
 #endif
-#if  (BUILD_DOUBLE==1)  
+#if  (BUILD_DOUBLE==1)
   dger_kTS,
   dsymv_LTS,  dsymv_UTS,
 #endif
 
-#if  (BUILD_DOUBLE==1) || (BUILD_COMPLEX16==1)  
-  dgemm_kernelTS, dgemm_betaTS,
+#if  (BUILD_DOUBLE==1) || (BUILD_COMPLEX16==1)
+#ifdef ARCH_ARM64
+#ifdef HAVE_SME
+  sme_dgemm_kernelTS,
+#else
+  NULL,
+#endif
+#endif
+  dgemm_kernelTS, dgemm_betaTS, dsymm_kernelTS, dtrmm_gemm_kernelTS,
 #if DGEMM_DEFAULT_UNROLL_M != DGEMM_DEFAULT_UNROLL_N
   dgemm_incopyTS, dgemm_itcopyTS,
 #else
@@ -341,14 +356,14 @@ gotoblas_t TABLE_NAME = {
   dgemm_oncopyTS, dgemm_otcopyTS,
 #endif
 
-#if  (BUILD_DOUBLE==1) || (BUILD_COMPLEX16==1)  
+#if  (BUILD_DOUBLE==1) || (BUILD_COMPLEX16==1)
 #ifdef SMALL_MATRIX_OPT
   dgemm_small_matrix_permitTS,
   dgemm_small_kernel_nnTS, dgemm_small_kernel_ntTS, dgemm_small_kernel_tnTS, dgemm_small_kernel_ttTS,
   dgemm_small_kernel_b0_nnTS, dgemm_small_kernel_b0_ntTS, dgemm_small_kernel_b0_tnTS, dgemm_small_kernel_b0_ttTS,
 #endif
 #endif
-#if  (BUILD_DOUBLE==1)   
+#if  (BUILD_DOUBLE==1)
   dtrsm_kernel_LNTS, dtrsm_kernel_LTTS, dtrsm_kernel_RNTS, dtrsm_kernel_RTTS,
 #if DGEMM_DEFAULT_UNROLL_M != DGEMM_DEFAULT_UNROLL_N
   dtrsm_iunucopyTS, dtrsm_iunncopyTS, dtrsm_iutucopyTS, dtrsm_iutncopyTS,
@@ -367,6 +382,8 @@ gotoblas_t TABLE_NAME = {
   dtrmm_ounucopyTS, dtrmm_ounncopyTS, dtrmm_outucopyTS, dtrmm_outncopyTS,
   dtrmm_olnucopyTS, dtrmm_olnncopyTS, dtrmm_oltucopyTS, dtrmm_oltncopyTS,
 #endif
+  dsymm_incopyTS,   dsymm_itcopyTS,
+  dtrmm_incopyTS,  dtrmm_itcopyTS,
   dtrmm_ounucopyTS, dtrmm_ounncopyTS, dtrmm_outucopyTS, dtrmm_outncopyTS,
   dtrmm_olnucopyTS, dtrmm_olnncopyTS, dtrmm_oltucopyTS, dtrmm_oltncopyTS,
 #if DGEMM_DEFAULT_UNROLL_M != DGEMM_DEFAULT_UNROLL_N
@@ -449,7 +466,7 @@ gotoblas_t TABLE_NAME = {
   camax_kTS, camin_kTS,
 #endif
 #if (BUILD_COMPLEX)
-  icamax_kTS, 
+  icamax_kTS,
 #endif
 #if (BUILD_COMPLEX)
   icamin_kTS,
@@ -463,8 +480,8 @@ gotoblas_t TABLE_NAME = {
 #endif
 #if (BUILD_COMPLEX)
   caxpy_kTS,
-  caxpyc_kTS, 
-  cscal_kTS, 
+  caxpyc_kTS,
+  cscal_kTS,
   cswap_kTS,
 
   cgemv_nTS, cgemv_tTS, cgemv_rTS, cgemv_cTS,
@@ -476,8 +493,17 @@ gotoblas_t TABLE_NAME = {
   chemv_LTS, chemv_UTS, chemv_MTS, chemv_VTS,
 #endif
 #if (BUILD_COMPLEX)
+#ifdef ARCH_ARM64
+#ifdef HAVE_SME
+  sme_cgemm_kernelTS,
+#else
+  NULL,
+#endif
+#endif
   cgemm_kernel_nTS, cgemm_kernel_lTS, cgemm_kernel_rTS, cgemm_kernel_bTS,
   cgemm_betaTS,
+  csymm_kernel_nTS, csymm_kernel_lTS, csymm_kernel_rTS, csymm_kernel_bTS,
+  ctrmm_gemm_kernel_nTS, ctrmm_gemm_kernel_lTS, ctrmm_gemm_kernel_rTS, ctrmm_gemm_kernel_bTS,
 #if CGEMM_DEFAULT_UNROLL_M != CGEMM_DEFAULT_UNROLL_N
   cgemm_incopyTS, cgemm_itcopyTS,
 #else
@@ -523,6 +549,8 @@ gotoblas_t TABLE_NAME = {
   ctrmm_ounucopyTS,  ctrmm_ounncopyTS,  ctrmm_outucopyTS,  ctrmm_outncopyTS,
   ctrmm_olnucopyTS,  ctrmm_olnncopyTS,  ctrmm_oltucopyTS,  ctrmm_oltncopyTS,
 #endif
+  csymm_incopyTS,    csymm_itcopyTS,
+  ctrmm_incopyTS,   ctrmm_itcopyTS,
   ctrmm_ounucopyTS,  ctrmm_ounncopyTS,  ctrmm_outucopyTS,  ctrmm_outncopyTS,
   ctrmm_olnucopyTS,  ctrmm_olnncopyTS,  ctrmm_oltucopyTS,  ctrmm_oltncopyTS,
 
@@ -604,7 +632,7 @@ gotoblas_t TABLE_NAME = {
 #if (BUILD_COMPLEX)
 #ifndef NO_LAPACK
   cneg_tcopyTS,
-  
+
    claswp_ncopyTS,
 #else
   NULL, NULL,
@@ -631,9 +659,17 @@ gotoblas_t TABLE_NAME = {
   zgeru_kTS, zgerc_kTS, zgerv_kTS, zgerd_kTS,
   zsymv_LTS, zsymv_UTS,
   zhemv_LTS, zhemv_UTS, zhemv_MTS, zhemv_VTS,
-
+#ifdef ARCH_ARM64
+#ifdef HAVE_SME
+  sme_zgemm_kernelTS,
+#else
+  NULL,
+#endif
+#endif
   zgemm_kernel_nTS, zgemm_kernel_lTS, zgemm_kernel_rTS, zgemm_kernel_bTS,
   zgemm_betaTS,
+  zsymm_kernel_nTS, zsymm_kernel_lTS, zsymm_kernel_rTS, zsymm_kernel_bTS,
+  ztrmm_gemm_kernel_nTS, ztrmm_gemm_kernel_lTS, ztrmm_gemm_kernel_rTS, ztrmm_gemm_kernel_bTS,
 
 #if ZGEMM_DEFAULT_UNROLL_M != ZGEMM_DEFAULT_UNROLL_N
   zgemm_incopyTS, zgemm_itcopyTS,
@@ -677,6 +713,8 @@ gotoblas_t TABLE_NAME = {
   ztrmm_ounucopyTS,  ztrmm_ounncopyTS,  ztrmm_outucopyTS,  ztrmm_outncopyTS,
   ztrmm_olnucopyTS,  ztrmm_olnncopyTS,  ztrmm_oltucopyTS,  ztrmm_oltncopyTS,
 #endif
+  zsymm_incopyTS,     zsymm_itcopyTS,
+  ztrmm_incopyTS,   ztrmm_itcopyTS,
   ztrmm_ounucopyTS,  ztrmm_ounncopyTS,  ztrmm_outucopyTS,  ztrmm_outncopyTS,
   ztrmm_olnucopyTS,  ztrmm_olnncopyTS,  ztrmm_oltucopyTS,  ztrmm_oltncopyTS,
 
@@ -1139,6 +1177,16 @@ static int get_L3_size() {
   );
   return ((ret & 0xffff) + 1) * pow(2, ((ret >> 16) & 0xff)) * pow(2, ((ret >> 24) & 0x7f)) / 1024 / 1024; // MB
 }
+static int get_cpu_prid() {
+  int ret = 0, id = 0x0;
+  __asm__ volatile (
+    "cpucfg %[ret], %[id]"
+    : [ret]"=r"(ret)
+    : [id]"r"(id)
+    : "memory"
+  );
+  return ret;
+}
 static void init_parameter(void) {
 
 #ifdef BUILD_BFLOAT16
@@ -1228,6 +1276,28 @@ static void init_parameter(void) {
     }
   }
 #endif
+#elif defined(LA264)
+  int prid = get_cpu_prid();
+  if (prid == 0x0014b020) { //2k3000
+        TABLE_NAME.zgemm_p = 128;
+        TABLE_NAME.zgemm_q = 176;
+        TABLE_NAME.zgemm_r = 360;
+  } else {
+        TABLE_NAME.zgemm_p = 64;
+        TABLE_NAME.zgemm_q = 120;
+        TABLE_NAME.zgemm_r = 4096;
+  }
+  TABLE_NAME.sgemm_p = SGEMM_DEFAULT_P;
+  TABLE_NAME.dgemm_p = DGEMM_DEFAULT_P;
+  TABLE_NAME.cgemm_p = CGEMM_DEFAULT_P;
+
+  TABLE_NAME.sgemm_q = SGEMM_DEFAULT_Q;
+  TABLE_NAME.dgemm_q = DGEMM_DEFAULT_Q;
+  TABLE_NAME.cgemm_q = CGEMM_DEFAULT_Q;
+
+  TABLE_NAME.sgemm_r = SGEMM_DEFAULT_R;
+  TABLE_NAME.dgemm_r = DGEMM_DEFAULT_R;
+  TABLE_NAME.cgemm_r = CGEMM_DEFAULT_R;
 #else
   TABLE_NAME.sgemm_p = SGEMM_DEFAULT_P;
   TABLE_NAME.dgemm_p = DGEMM_DEFAULT_P;
@@ -1493,7 +1563,7 @@ static void init_parameter(void) {
 
   (void) l2; /* dirty trick to suppress unused variable warning for targets */
              /* where the GEMM unrolling parameters do not depend on l2 */
-  
+
 #ifdef BUILD_BFLOAT16
   TABLE_NAME.sbgemm_p = SBGEMM_DEFAULT_P;
   TABLE_NAME.sbgemm_q = SBGEMM_DEFAULT_Q;
@@ -1551,7 +1621,7 @@ static void init_parameter(void) {
 #if BUILD_DOUBLE == 1 || (BUILD_COMPLEX16==1)
   TABLE_NAME.dgemm_p =  32 * (l2 >> 7);
 #endif
-#if BUILD_COMPLEX==1 
+#if BUILD_COMPLEX==1
   TABLE_NAME.cgemm_p =  32 * (l2 >> 7);
 #endif
 #if BUILD_COMPLEX16==1
@@ -1575,7 +1645,7 @@ static void init_parameter(void) {
 #if BUILD_DOUBLE == 1 || (BUILD_COMPLEX16==1)
   TABLE_NAME.dgemm_p =  48 * (l2 >> 7);
 #endif
-#if BUILD_COMPLEX==1 
+#if BUILD_COMPLEX==1
   TABLE_NAME.cgemm_p =  48 * (l2 >> 7);
 #endif
 #if BUILD_COMPLEX16==1
@@ -2051,7 +2121,43 @@ static void init_parameter(void) {
 #ifdef EXPRECISION
   TABLE_NAME.xgemm3m_p = TABLE_NAME.qgemm_p;
 #endif
+	
+#ifndef NO_AVX512
+{
+    int l3_kb = get_l3_size();
+    int l2_kb = get_l2_size();
+    unsigned int eax, ebx, ecx, edx;
+    unsigned int cpuid7_eax, cpuid7_ebx, cpuid7_ecx, cpuid7_edx;
 
+    cpuid(0, &eax, &ebx, &ecx, &edx);
+
+    if ((ebx == 0x68747541) && (l3_kb > 0) && (l3_kb % 32768 == 0) && (l2_kb == 1024)) { //Auth AMD
+      if (strcmp(gotoblas_corename(), "cooperlake") == 0 || strcmp(gotoblas_corename(), "skylakex") == 0 || strcmp(gotoblas_corename(), "sapphirerapids") == 0) {
+
+        cpuid(7, &cpuid7_eax, &cpuid7_ebx, &cpuid7_ecx, &cpuid7_edx);
+        
+        if (cpuid7_ebx & (1 << 16)) { // avx512 - Zen 4, 5
+#if BUILD_SINGLE == 1
+            TABLE_NAME.sgemm_p = 384;
+            TABLE_NAME.sgemm_q = 512;
+#endif
+#if BUILD_DOUBLE == 1
+            TABLE_NAME.dgemm_p = 512;
+            TABLE_NAME.dgemm_q = 512;
+#endif
+#if BUILD_COMPLEX == 1
+            TABLE_NAME.cgemm_p = 160;
+            TABLE_NAME.cgemm_q = 480;
+#endif
+#if BUILD_COMPLEX16 == 1
+            TABLE_NAME.zgemm_p = 176;
+            TABLE_NAME.zgemm_q = 256;
+#endif
+        }
+    }
+  }
+}
+#endif
 
 #if BUILD_SINGLE == 1
   TABLE_NAME.sgemm_p = ((TABLE_NAME.sgemm_p + SGEMM_DEFAULT_UNROLL_M - 1)/SGEMM_DEFAULT_UNROLL_M) * SGEMM_DEFAULT_UNROLL_M;
@@ -2131,7 +2237,7 @@ static void init_parameter(void) {
 			       ) / (TABLE_NAME.qgemm_q * 16) - 15) & ~15);
 #endif
 
-#if BUILD_COMPLEX ==1 
+#if BUILD_COMPLEX ==1
   TABLE_NAME.cgemm_r = (((BUFFER_SIZE -
 			       ((TABLE_NAME.cgemm_p * TABLE_NAME.cgemm_q *  8 + TABLE_NAME.offsetA
 				 + TABLE_NAME.align) & ~TABLE_NAME.align)

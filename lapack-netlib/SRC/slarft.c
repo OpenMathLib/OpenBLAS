@@ -39,19 +39,6 @@ typedef float real;
 typedef double doublereal;
 typedef struct { real r, i; } complex;
 typedef struct { doublereal r, i; } doublecomplex;
-#ifdef _MSC_VER
-static inline _Fcomplex Cf(complex *z) {_Fcomplex zz={z->r , z->i}; return zz;}
-static inline _Dcomplex Cd(doublecomplex *z) {_Dcomplex zz={z->r , z->i};return zz;}
-static inline _Fcomplex * _pCf(complex *z) {return (_Fcomplex*)z;}
-static inline _Dcomplex * _pCd(doublecomplex *z) {return (_Dcomplex*)z;}
-#else
-static inline _Complex float Cf(complex *z) {return z->r + z->i*_Complex_I;}
-static inline _Complex double Cd(doublecomplex *z) {return z->r + z->i*_Complex_I;}
-static inline _Complex float * _pCf(complex *z) {return (_Complex float*)z;}
-static inline _Complex double * _pCd(doublecomplex *z) {return (_Complex double*)z;}
-#endif
-#define pCf(z) (*_pCf(z))
-#define pCd(z) (*_pCd(z))
 typedef blasint logical;
 
 typedef char logical1;
@@ -187,33 +174,15 @@ typedef struct Namelist Namelist;
 #define bit_set(a,b)	((a) |  ((uinteger)1 << (b)))
 
 #define abort_() { sig_die("Fortran abort routine called", 1); }
-#define c_abs(z) (cabsf(Cf(z)))
-#define c_cos(R,Z) { pCf(R)=ccos(Cf(Z)); }
-#ifdef _MSC_VER
-#define c_div(c, a, b) {Cf(c)._Val[0] = (Cf(a)._Val[0]/Cf(b)._Val[0]); Cf(c)._Val[1]=(Cf(a)._Val[1]/Cf(b)._Val[1]);}
-#define z_div(c, a, b) {Cd(c)._Val[0] = (Cd(a)._Val[0]/Cd(b)._Val[0]); Cd(c)._Val[1]=(Cd(a)._Val[1]/df(b)._Val[1]);}
-#else
-#define c_div(c, a, b) {pCf(c) = Cf(a)/Cf(b);}
-#define z_div(c, a, b) {pCd(c) = Cd(a)/Cd(b);}
-#endif
-#define c_exp(R, Z) {pCf(R) = cexpf(Cf(Z));}
-#define c_log(R, Z) {pCf(R) = clogf(Cf(Z));}
-#define c_sin(R, Z) {pCf(R) = csinf(Cf(Z));}
-//#define c_sqrt(R, Z) {*(R) = csqrtf(Cf(Z));}
-#define c_sqrt(R, Z) {pCf(R) = csqrtf(Cf(Z));}
 #define d_abs(x) (fabs(*(x)))
 #define d_acos(x) (acos(*(x)))
 #define d_asin(x) (asin(*(x)))
 #define d_atan(x) (atan(*(x)))
 #define d_atn2(x, y) (atan2(*(x),*(y)))
-#define d_cnjg(R, Z) { pCd(R) = conj(Cd(Z)); }
-#define r_cnjg(R, Z) { pCf(R) = conjf(Cf(Z)); }
 #define d_cos(x) (cos(*(x)))
 #define d_cosh(x) (cosh(*(x)))
 #define d_dim(__a, __b) ( *(__a) > *(__b) ? *(__a) - *(__b) : 0.0 )
 #define d_exp(x) (exp(*(x)))
-#define d_imag(z) (cimag(Cd(z)))
-#define r_imag(z) (cimagf(Cf(z)))
 #define d_int(__x) (*(__x)>0 ? floor(*(__x)) : -floor(- *(__x)))
 #define r_int(__x) (*(__x)>0 ? floor(*(__x)) : -floor(- *(__x)))
 #define d_lg10(x) ( 0.43429448190325182765 * log(*(x)) )
@@ -239,18 +208,11 @@ typedef struct Namelist Namelist;
 #define pow_si(B,E) spow_ui(*(B),*(E))
 #define pow_ri(B,E) spow_ui(*(B),*(E))
 #define pow_di(B,E) dpow_ui(*(B),*(E))
-#define pow_zi(p, a, b) {pCd(p) = zpow_ui(Cd(a), *(b));}
-#define pow_ci(p, a, b) {pCf(p) = cpow_ui(Cf(a), *(b));}
-#define pow_zz(R,A,B) {pCd(R) = cpow(Cd(A),*(B));}
 #define s_cat(lpp, rpp, rnp, np, llp) { 	ftnlen i, nc, ll; char *f__rp, *lp; 	ll = (llp); lp = (lpp); 	for(i=0; i < (int)*(np); ++i) {         	nc = ll; 	        if((rnp)[i] < nc) nc = (rnp)[i]; 	        ll -= nc;         	f__rp = (rpp)[i]; 	        while(--nc >= 0) *lp++ = *(f__rp)++;         } 	while(--ll >= 0) *lp++ = ' '; }
 #define s_cmp(a,b,c,d) ((integer)strncmp((a),(b),f2cmin((c),(d))))
 #define s_copy(A,B,C,D) { int __i,__m; for (__i=0, __m=f2cmin((C),(D)); __i<__m && (B)[__i] != 0; ++__i) (A)[__i] = (B)[__i]; }
 #define sig_die(s, kill) { exit(1); }
 #define s_stop(s, n) {exit(0);}
-static char junk[] = "\n@(#)LIBF77 VERSION 19990503\n";
-#define z_abs(z) (cabs(Cd(z)))
-#define z_exp(R, Z) {pCd(R) = cexp(Cd(Z));}
-#define z_sqrt(R, Z) {pCd(R) = csqrt(Cd(Z));}
 #define myexit_() break;
 #define mycycle() continue;
 #define myceiling(w) {ceil(w)}
@@ -266,7 +228,7 @@ typedef logical (*L_fp)(...);
 #else
 typedef logical (*L_fp)();
 #endif
-
+#if 0
 static float spow_ui(float x, integer n) {
 	float pow=1.0; unsigned long int u;
 	if(n != 0) {
@@ -291,62 +253,6 @@ static double dpow_ui(double x, integer n) {
 	}
 	return pow;
 }
-#ifdef _MSC_VER
-static _Fcomplex cpow_ui(complex x, integer n) {
-	complex pow={1.0,0.0}; unsigned long int u;
-		if(n != 0) {
-		if(n < 0) n = -n, x.r = 1/x.r, x.i=1/x.i;
-		for(u = n; ; ) {
-			if(u & 01) pow.r *= x.r, pow.i *= x.i;
-			if(u >>= 1) x.r *= x.r, x.i *= x.i;
-			else break;
-		}
-	}
-	_Fcomplex p={pow.r, pow.i};
-	return p;
-}
-#else
-static _Complex float cpow_ui(_Complex float x, integer n) {
-	_Complex float pow=1.0; unsigned long int u;
-	if(n != 0) {
-		if(n < 0) n = -n, x = 1/x;
-		for(u = n; ; ) {
-			if(u & 01) pow *= x;
-			if(u >>= 1) x *= x;
-			else break;
-		}
-	}
-	return pow;
-}
-#endif
-#ifdef _MSC_VER
-static _Dcomplex zpow_ui(_Dcomplex x, integer n) {
-	_Dcomplex pow={1.0,0.0}; unsigned long int u;
-	if(n != 0) {
-		if(n < 0) n = -n, x._Val[0] = 1/x._Val[0], x._Val[1] =1/x._Val[1];
-		for(u = n; ; ) {
-			if(u & 01) pow._Val[0] *= x._Val[0], pow._Val[1] *= x._Val[1];
-			if(u >>= 1) x._Val[0] *= x._Val[0], x._Val[1] *= x._Val[1];
-			else break;
-		}
-	}
-	_Dcomplex p = {pow._Val[0], pow._Val[1]};
-	return p;
-}
-#else
-static _Complex double zpow_ui(_Complex double x, integer n) {
-	_Complex double pow=1.0; unsigned long int u;
-	if(n != 0) {
-		if(n < 0) n = -n, x = 1/x;
-		for(u = n; ; ) {
-			if(u & 01) pow *= x;
-			if(u >>= 1) x *= x;
-			else break;
-		}
-	}
-	return pow;
-}
-#endif
 static integer pow_ii(integer x, integer n) {
 	integer pow; unsigned long int u;
 	if (n <= 0) {
@@ -378,129 +284,6 @@ static integer smaxloc_(float *w, integer s, integer e, integer *n)
 		if (w[i-1]>m) mi=i ,m=w[i-1];
 	return mi-s+1;
 }
-static inline void cdotc_(complex *z, integer *n_, complex *x, integer *incx_, complex *y, integer *incy_) {
-	integer n = *n_, incx = *incx_, incy = *incy_, i;
-#ifdef _MSC_VER
-	_Fcomplex zdotc = {0.0, 0.0};
-	if (incx == 1 && incy == 1) {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc._Val[0] += conjf(Cf(&x[i]))._Val[0] * Cf(&y[i])._Val[0];
-			zdotc._Val[1] += conjf(Cf(&x[i]))._Val[1] * Cf(&y[i])._Val[1];
-		}
-	} else {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc._Val[0] += conjf(Cf(&x[i*incx]))._Val[0] * Cf(&y[i*incy])._Val[0];
-			zdotc._Val[1] += conjf(Cf(&x[i*incx]))._Val[1] * Cf(&y[i*incy])._Val[1];
-		}
-	}
-	pCf(z) = zdotc;
-}
-#else
-	_Complex float zdotc = 0.0;
-	if (incx == 1 && incy == 1) {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc += conjf(Cf(&x[i])) * Cf(&y[i]);
-		}
-	} else {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc += conjf(Cf(&x[i*incx])) * Cf(&y[i*incy]);
-		}
-	}
-	pCf(z) = zdotc;
-}
-#endif
-static inline void zdotc_(doublecomplex *z, integer *n_, doublecomplex *x, integer *incx_, doublecomplex *y, integer *incy_) {
-	integer n = *n_, incx = *incx_, incy = *incy_, i;
-#ifdef _MSC_VER
-	_Dcomplex zdotc = {0.0, 0.0};
-	if (incx == 1 && incy == 1) {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc._Val[0] += conj(Cd(&x[i]))._Val[0] * Cd(&y[i])._Val[0];
-			zdotc._Val[1] += conj(Cd(&x[i]))._Val[1] * Cd(&y[i])._Val[1];
-		}
-	} else {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc._Val[0] += conj(Cd(&x[i*incx]))._Val[0] * Cd(&y[i*incy])._Val[0];
-			zdotc._Val[1] += conj(Cd(&x[i*incx]))._Val[1] * Cd(&y[i*incy])._Val[1];
-		}
-	}
-	pCd(z) = zdotc;
-}
-#else
-	_Complex double zdotc = 0.0;
-	if (incx == 1 && incy == 1) {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc += conj(Cd(&x[i])) * Cd(&y[i]);
-		}
-	} else {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc += conj(Cd(&x[i*incx])) * Cd(&y[i*incy]);
-		}
-	}
-	pCd(z) = zdotc;
-}
-#endif	
-static inline void cdotu_(complex *z, integer *n_, complex *x, integer *incx_, complex *y, integer *incy_) {
-	integer n = *n_, incx = *incx_, incy = *incy_, i;
-#ifdef _MSC_VER
-	_Fcomplex zdotc = {0.0, 0.0};
-	if (incx == 1 && incy == 1) {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc._Val[0] += Cf(&x[i])._Val[0] * Cf(&y[i])._Val[0];
-			zdotc._Val[1] += Cf(&x[i])._Val[1] * Cf(&y[i])._Val[1];
-		}
-	} else {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc._Val[0] += Cf(&x[i*incx])._Val[0] * Cf(&y[i*incy])._Val[0];
-			zdotc._Val[1] += Cf(&x[i*incx])._Val[1] * Cf(&y[i*incy])._Val[1];
-		}
-	}
-	pCf(z) = zdotc;
-}
-#else
-	_Complex float zdotc = 0.0;
-	if (incx == 1 && incy == 1) {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc += Cf(&x[i]) * Cf(&y[i]);
-		}
-	} else {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc += Cf(&x[i*incx]) * Cf(&y[i*incy]);
-		}
-	}
-	pCf(z) = zdotc;
-}
-#endif
-static inline void zdotu_(doublecomplex *z, integer *n_, doublecomplex *x, integer *incx_, doublecomplex *y, integer *incy_) {
-	integer n = *n_, incx = *incx_, incy = *incy_, i;
-#ifdef _MSC_VER
-	_Dcomplex zdotc = {0.0, 0.0};
-	if (incx == 1 && incy == 1) {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc._Val[0] += Cd(&x[i])._Val[0] * Cd(&y[i])._Val[0];
-			zdotc._Val[1] += Cd(&x[i])._Val[1] * Cd(&y[i])._Val[1];
-		}
-	} else {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc._Val[0] += Cd(&x[i*incx])._Val[0] * Cd(&y[i*incy])._Val[0];
-			zdotc._Val[1] += Cd(&x[i*incx])._Val[1] * Cd(&y[i*incy])._Val[1];
-		}
-	}
-	pCd(z) = zdotc;
-}
-#else
-	_Complex double zdotc = 0.0;
-	if (incx == 1 && incy == 1) {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc += Cd(&x[i]) * Cd(&y[i]);
-		}
-	} else {
-		for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
-			zdotc += Cd(&x[i*incx]) * Cd(&y[i*incy]);
-		}
-	}
-	pCd(z) = zdotc;
-}
 #endif
 /*  -- translated by f2c (version 20000121).
    You must link the resulting object file with the libraries:
@@ -508,12 +291,13 @@ static inline void zdotu_(doublecomplex *z, integer *n_, doublecomplex *x, integ
 */
 
 
-
-
 /* Table of constant values */
 
-static integer c__1 = 1;
-static real c_b6 = 1.f;
+static integer c__3 = 3;
+static integer c_n1 = -1;
+static integer c__2 = 2;
+static real c_b13 = 1.f;
+static real c_b22 = -1.f;
 
 /* > \brief \b SLARFT forms the triangular factor T of a block reflector H = I - vtvH */
 
@@ -522,7 +306,6 @@ static real c_b6 = 1.f;
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download SLARFT + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/slarft.
 f"> */
@@ -533,12 +316,11 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/slarft.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
 
-/*       SUBROUTINE SLARFT( DIRECT, STOREV, N, K, V, LDV, TAU, T, LDT ) */
+/*        SUBROUTINE SLARFT( DIRECT, STOREV, N, K, V, LDV, TAU, T, LDT ) */
 
 /*       CHARACTER          DIRECT, STOREV */
 /*       INTEGER            K, LDT, LDV, N */
@@ -643,12 +425,10 @@ f"> */
 
 /* > \author Univ. of Tennessee */
 /* > \author Univ. of California Berkeley */
-/* > \author Univ. of Colorado Denver */
+/* > \author Johnathan Rhyne, Univ. of Colorado Denver (original author, 2024) */
 /* > \author NAG Ltd. */
 
-/* > \date December 2016 */
-
-/* > \ingroup realOTHERauxiliary */
+/* > \ingroup larft */
 
 /* > \par Further Details: */
 /*  ===================== */
@@ -681,207 +461,529 @@ f"> */
 	k, real *v, integer *ldv, real *tau, real *t, integer *ldt)
 {
     /* System generated locals */
-    integer t_dim1, t_offset, v_dim1, v_offset, i__1, i__2, i__3;
-    real r__1;
+    address a__1[2];
+    integer t_dim1, t_offset, v_dim1, v_offset, i__1[2], i__2, i__3;
+    char ch__1[2];
 
     /* Local variables */
-    integer i__, j;
+    integer i__, j, l;
+    logical lq, ql, qr;
+    integer nx;
+    extern /* Subroutine */ void slarft_lvl2__(char *, char *, integer *, 
+	    integer *, real *, integer *, real *, real *, integer *);
+    logical dirf, colv;
     extern logical lsame_(char *, char *);
-    extern /* Subroutine */ void sgemv_(char *, integer *, integer *, real *, 
-	    real *, integer *, real *, integer *, real *, real *, integer *);
-    integer lastv;
-    extern /* Subroutine */ void strmv_(char *, char *, char *, integer *, 
-	    real *, integer *, real *, integer *);
-    integer prevlastv;
-    extern /* Subroutine */ void mecago_();
+    extern /* Subroutine */ void sgemm_(char *, char *, integer *, integer *, 
+	    integer *, real *, real *, integer *, real *, integer *, real *, 
+	    real *, integer *), strmm_(char *, char *, char *,
+	     char *, integer *, integer *, real *, real *, integer *, real *, 
+	    integer *);
+    extern integer ilaenv_(integer *, char *, char *, integer *, integer *, 
+	    integer *, integer *, ftnlen, ftnlen);
+    extern /* Subroutine */ void slacpy_(char *, integer *, integer *, real *, 
+	    integer *, real *, integer *);
 
 
-/*  -- LAPACK auxiliary routine (version 3.7.0) -- */
+/*  -- LAPACK auxiliary routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
-/*  ===================================================================== */
 
+
+
+
+
+
+
+
+
+
+/*     The general scheme used is inspired by the approach inside DGEQRT3 */
+/*     which was (at the time of writing this code): */
+/*     Based on the algorithm of Elmroth and Gustavson, */
+/*     IBM J. Res. Develop. Vol 44 No. 4 July 2000. */
 
 /*     Quick return if possible */
 
     /* Parameter adjustments */
     v_dim1 = *ldv;
-    v_offset = 1 + v_dim1 * 1;
+    v_offset = 1 + v_dim1;
     v -= v_offset;
     --tau;
     t_dim1 = *ldt;
-    t_offset = 1 + t_dim1 * 1;
+    t_offset = 1 + t_dim1;
     t -= t_offset;
 
     /* Function Body */
-    if (*n == 0) {
+    if (*n == 0 || *k == 0) {
 	return;
     }
 
-    if (lsame_(direct, "F")) {
-	prevlastv = *n;
-	i__1 = *k;
-	for (i__ = 1; i__ <= i__1; ++i__) {
-	    prevlastv = f2cmax(i__,prevlastv);
-	    if (tau[i__] == 0.f) {
+/*     Base case */
 
-/*              H(i)  =  I */
+    if (*n == 1 || *k == 1) {
+	t[t_dim1 + 1] = tau[1];
+	return;
+    }
 
-		i__2 = i__;
-		for (j = 1; j <= i__2; ++j) {
-		    t[j + i__ * t_dim1] = 0.f;
-		}
-	    } else {
+/*     Determine when to cross over into the level 2 based implementation */
 
-/*              general case */
+/* Writing concatenation */
+    i__1[0] = 1, a__1[0] = direct;
+    i__1[1] = 1, a__1[1] = storev;
+    s_cat(ch__1, a__1, i__1, &c__2, (ftnlen)2);
+    nx = ilaenv_(&c__3, "SLARFT", ch__1, n, k, &c_n1, &c_n1, (ftnlen)6, (
+	    ftnlen)2);
+    if (*k < nx) {
+	slarft_lvl2__(direct, storev, n, k, &v[v_offset], ldv, &tau[1], &t[
+		t_offset], ldt);
+	return;
+    }
 
-		if (lsame_(storev, "C")) {
-/*                 Skip any trailing zeros. */
-		    i__2 = i__ + 1;
-		    for (lastv = *n; lastv >= i__2; --lastv) {
-			if (v[lastv + i__ * v_dim1] != 0.f) {
-			    myexit_();
-			}
-		    }
-		    i__2 = i__ - 1;
-		    for (j = 1; j <= i__2; ++j) {
-			t[j + i__ * t_dim1] = -tau[i__] * v[i__ + j * v_dim1];
-		    }
-		    j = f2cmin(lastv,prevlastv);
+/*     Beginning of executable statements */
 
-/*                 T(1:i-1,i) := - tau(i) * V(i:j,1:i-1)**T * V(i:j,i) */
+    l = *k / 2;
 
-		    i__2 = j - i__;
-		    i__3 = i__ - 1;
-		    r__1 = -tau[i__];
-		    sgemv_("Transpose", &i__2, &i__3, &r__1, &v[i__ + 1 + 
-			    v_dim1], ldv, &v[i__ + 1 + i__ * v_dim1], &c__1, &
-			    c_b6, &t[i__ * t_dim1 + 1], &c__1);
-		} else {
-/*                 Skip any trailing zeros. */
-		    i__2 = i__ + 1;
-		    for (lastv = *n; lastv >= i__2; --lastv) {
-			if (v[i__ + lastv * v_dim1] != 0.f) {
-			    myexit_();
-			}
-		    }
-		    i__2 = i__ - 1;
-		    for (j = 1; j <= i__2; ++j) {
-			t[j + i__ * t_dim1] = -tau[i__] * v[j + i__ * v_dim1];
-		    }
-		    j = f2cmin(lastv,prevlastv);
+/*     Determine what kind of Q we need to compute */
+/*     We assume that if the user doesn't provide 'F' for DIRECT, */
+/*     then they meant to provide 'B' and if they don't provide */
+/*     'C' for STOREV, then they meant to provide 'R' */
 
-/*                 T(1:i-1,i) := - tau(i) * V(1:i-1,i:j) * V(i,i:j)**T */
+    dirf = lsame_(direct, "F");
+    colv = lsame_(storev, "C");
 
-		    i__2 = i__ - 1;
-		    i__3 = j - i__;
-		    r__1 = -tau[i__];
-		    sgemv_("No transpose", &i__2, &i__3, &r__1, &v[(i__ + 1) *
-			     v_dim1 + 1], ldv, &v[i__ + (i__ + 1) * v_dim1], 
-			    ldv, &c_b6, &t[i__ * t_dim1 + 1], &c__1);
-		}
+/*     QR happens when we have forward direction in column storage */
 
-/*              T(1:i-1,i) := T(1:i-1,1:i-1) * T(1:i-1,i) */
+    qr = dirf && colv;
 
-		i__2 = i__ - 1;
-		strmv_("Upper", "No transpose", "Non-unit", &i__2, &t[
-			t_offset], ldt, &t[i__ * t_dim1 + 1], &c__1);
-		t[i__ + i__ * t_dim1] = tau[i__];
-		if (i__ > 1) {
-		    prevlastv = f2cmax(prevlastv,lastv);
-		} else {
-		    prevlastv = lastv;
-		}
+/*     LQ happens when we have forward direction in row storage */
+
+    lq = dirf && ! colv;
+
+/*     QL happens when we have backward direction in column storage */
+
+    ql = ! dirf && colv;
+
+/*     The last case is RQ. Due to how we structured this, if the */
+/*     above 3 are false, then RQ must be true, so we never store */
+/*     this */
+/*     RQ happens when we have backward direction in row storage */
+/*     RQ = (.NOT.DIRF).AND.(.NOT.COLV) */
+
+    if (qr) {
+
+/*        Break V apart into 6 components */
+
+/*        V = |---------------| */
+/*            |V_{1,1} 0      | */
+/*            |V_{2,1} V_{2,2}| */
+/*            |V_{3,1} V_{3,2}| */
+/*            |---------------| */
+
+/*        V_{1,1}\in\R^{l,l}      unit lower triangular */
+/*        V_{2,1}\in\R^{k-l,l}    rectangular */
+/*        V_{3,1}\in\R^{n-k,l}    rectangular */
+
+/*        V_{2,2}\in\R^{k-l,k-l}  unit lower triangular */
+/*        V_{3,2}\in\R^{n-k,k-l}  rectangular */
+
+/*        We will construct the T matrix */
+/*        T = |---------------| */
+/*            |T_{1,1} T_{1,2}| */
+/*            |0       T_{2,2}| */
+/*            |---------------| */
+
+/*        T is the triangular factor obtained from block reflectors. */
+/*        To motivate the structure, assume we have already computed T_{1,1} */
+/*        and T_{2,2}. Then collect the associated reflectors in V_1 and V_2 */
+
+/*        T_{1,1}\in\R^{l, l}     upper triangular */
+/*        T_{2,2}\in\R^{k-l, k-l} upper triangular */
+/*        T_{1,2}\in\R^{l, k-l}   rectangular */
+
+/*        Where l = floor(k/2) */
+
+/*        Then, consider the product: */
+
+/*        (I - V_1*T_{1,1}*V_1')*(I - V_2*T_{2,2}*V_2') */
+/*        = I - V_1*T_{1,1}*V_1' - V_2*T_{2,2}*V_2' + V_1*T_{1,1}*V_1'*V_2*T_{2,2}*V_2' */
+
+/*        Define T_{1,2} = -T_{1,1}*V_1'*V_2*T_{2,2} */
+
+/*        Then, we can define the matrix V as */
+/*        V = |-------| */
+/*            |V_1 V_2| */
+/*            |-------| */
+
+/*        So, our product is equivalent to the matrix product */
+/*        I - V*T*V' */
+/*        This means, we can compute T_{1,1} and T_{2,2}, then use this information */
+/*        to compute T_{1,2} */
+
+/*        Compute T_{1,1} recursively */
+
+	slarft_(direct, storev, n, &l, &v[v_offset], ldv, &tau[1], &t[
+		t_offset], ldt);
+
+/*        Compute T_{2,2} recursively */
+
+	i__2 = *n - l;
+	i__3 = *k - l;
+	slarft_(direct, storev, &i__2, &i__3, &v[l + 1 + (l + 1) * v_dim1], 
+		ldv, &tau[l + 1], &t[l + 1 + (l + 1) * t_dim1], ldt);
+
+/*        Compute T_{1,2} */
+/*        T_{1,2} = V_{2,1}' */
+
+	i__2 = l;
+	for (j = 1; j <= i__2; ++j) {
+	    i__3 = *k - l;
+	    for (i__ = 1; i__ <= i__3; ++i__) {
+		t[j + (l + i__) * t_dim1] = v[l + i__ + j * v_dim1];
 	    }
 	}
+
+/*        T_{1,2} = T_{1,2}*V_{2,2} */
+
+	i__2 = *k - l;
+	strmm_("Right", "Lower", "No transpose", "Unit", &l, &i__2, &c_b13, &
+		v[l + 1 + (l + 1) * v_dim1], ldv, &t[(l + 1) * t_dim1 + 1], 
+		ldt);
+
+/*        T_{1,2} = V_{3,1}'*V_{3,2} + T_{1,2} */
+/*        Note: We assume K <= N, and GEMM will do nothing if N=K */
+
+	i__2 = *k - l;
+	i__3 = *n - *k;
+	sgemm_("Transpose", "No transpose", &l, &i__2, &i__3, &c_b13, &v[*k + 
+		1 + v_dim1], ldv, &v[*k + 1 + (l + 1) * v_dim1], ldv, &c_b13, 
+		&t[(l + 1) * t_dim1 + 1], ldt);
+
+/*        At this point, we have that T_{1,2} = V_1'*V_2 */
+/*        All that is left is to pre and post multiply by -T_{1,1} and T_{2,2} */
+/*        respectively. */
+
+/*        T_{1,2} = -T_{1,1}*T_{1,2} */
+
+	i__2 = *k - l;
+	strmm_("Left", "Upper", "No transpose", "Non-unit", &l, &i__2, &c_b22,
+		 &t[t_offset], ldt, &t[(l + 1) * t_dim1 + 1], ldt);
+
+/*        T_{1,2} = T_{1,2}*T_{2,2} */
+
+	i__2 = *k - l;
+	strmm_("Right", "Upper", "No transpose", "Non-unit", &l, &i__2, &
+		c_b13, &t[l + 1 + (l + 1) * t_dim1], ldt, &t[(l + 1) * t_dim1 
+		+ 1], ldt);
+    } else if (lq) {
+
+/*        Break V apart into 6 components */
+
+/*        V = |----------------------| */
+/*            |V_{1,1} V_{1,2} V{1,3}| */
+/*            |0       V_{2,2} V{2,3}| */
+/*            |----------------------| */
+
+/*        V_{1,1}\in\R^{l,l}      unit upper triangular */
+/*        V_{1,2}\in\R^{l,k-l}    rectangular */
+/*        V_{1,3}\in\R^{l,n-k}    rectangular */
+
+/*        V_{2,2}\in\R^{k-l,k-l}  unit upper triangular */
+/*        V_{2,3}\in\R^{k-l,n-k}  rectangular */
+
+/*        Where l = floor(k/2) */
+
+/*        We will construct the T matrix */
+/*        T = |---------------| */
+/*            |T_{1,1} T_{1,2}| */
+/*            |0       T_{2,2}| */
+/*            |---------------| */
+
+/*        T is the triangular factor obtained from block reflectors. */
+/*        To motivate the structure, assume we have already computed T_{1,1} */
+/*        and T_{2,2}. Then collect the associated reflectors in V_1 and V_2 */
+
+/*        T_{1,1}\in\R^{l, l}     upper triangular */
+/*        T_{2,2}\in\R^{k-l, k-l} upper triangular */
+/*        T_{1,2}\in\R^{l, k-l}   rectangular */
+
+/*        Then, consider the product: */
+
+/*        (I - V_1'*T_{1,1}*V_1)*(I - V_2'*T_{2,2}*V_2) */
+/*        = I - V_1'*T_{1,1}*V_1 - V_2'*T_{2,2}*V_2 + V_1'*T_{1,1}*V_1*V_2'*T_{2,2}*V_2 */
+
+/*        Define T_{1,2} = -T_{1,1}*V_1*V_2'*T_{2,2} */
+
+/*        Then, we can define the matrix V as */
+/*        V = |---| */
+/*            |V_1| */
+/*            |V_2| */
+/*            |---| */
+
+/*        So, our product is equivalent to the matrix product */
+/*        I - V'*T*V */
+/*        This means, we can compute T_{1,1} and T_{2,2}, then use this information */
+/*        to compute T_{1,2} */
+
+/*        Compute T_{1,1} recursively */
+
+	slarft_(direct, storev, n, &l, &v[v_offset], ldv, &tau[1], &t[
+		t_offset], ldt);
+
+/*        Compute T_{2,2} recursively */
+
+	i__2 = *n - l;
+	i__3 = *k - l;
+	slarft_(direct, storev, &i__2, &i__3, &v[l + 1 + (l + 1) * v_dim1], 
+		ldv, &tau[l + 1], &t[l + 1 + (l + 1) * t_dim1], ldt);
+
+/*        Compute T_{1,2} */
+/*        T_{1,2} = V_{1,2} */
+
+	i__2 = *k - l;
+	slacpy_("All", &l, &i__2, &v[(l + 1) * v_dim1 + 1], ldv, &t[(l + 1) * 
+		t_dim1 + 1], ldt);
+
+/*        T_{1,2} = T_{1,2}*V_{2,2}' */
+
+	i__2 = *k - l;
+	strmm_("Right", "Upper", "Transpose", "Unit", &l, &i__2, &c_b13, &v[l 
+		+ 1 + (l + 1) * v_dim1], ldv, &t[(l + 1) * t_dim1 + 1], ldt);
+
+/*        T_{1,2} = V_{1,3}*V_{2,3}' + T_{1,2} */
+/*        Note: We assume K <= N, and GEMM will do nothing if N=K */
+
+	i__2 = *k - l;
+	i__3 = *n - *k;
+	sgemm_("No transpose", "Transpose", &l, &i__2, &i__3, &c_b13, &v[(*k 
+		+ 1) * v_dim1 + 1], ldv, &v[l + 1 + (*k + 1) * v_dim1], ldv, &
+		c_b13, &t[(l + 1) * t_dim1 + 1], ldt);
+
+/*        At this point, we have that T_{1,2} = V_1*V_2' */
+/*        All that is left is to pre and post multiply by -T_{1,1} and T_{2,2} */
+/*        respectively. */
+
+/*        T_{1,2} = -T_{1,1}*T_{1,2} */
+
+	i__2 = *k - l;
+	strmm_("Left", "Upper", "No transpose", "Non-unit", &l, &i__2, &c_b22,
+		 &t[t_offset], ldt, &t[(l + 1) * t_dim1 + 1], ldt);
+
+/*        T_{1,2} = T_{1,2}*T_{2,2} */
+
+	i__2 = *k - l;
+	strmm_("Right", "Upper", "No transpose", "Non-unit", &l, &i__2, &
+		c_b13, &t[l + 1 + (l + 1) * t_dim1], ldt, &t[(l + 1) * t_dim1 
+		+ 1], ldt);
+    } else if (ql) {
+
+/*        Break V apart into 6 components */
+
+/*        V = |---------------| */
+/*            |V_{1,1} V_{1,2}| */
+/*            |V_{2,1} V_{2,2}| */
+/*            |0       V_{3,2}| */
+/*            |---------------| */
+
+/*        V_{1,1}\in\R^{n-k,k-l}  rectangular */
+/*        V_{2,1}\in\R^{k-l,k-l}  unit upper triangular */
+
+/*        V_{1,2}\in\R^{n-k,l}    rectangular */
+/*        V_{2,2}\in\R^{k-l,l}    rectangular */
+/*        V_{3,2}\in\R^{l,l}      unit upper triangular */
+
+/*        We will construct the T matrix */
+/*        T = |---------------| */
+/*            |T_{1,1} 0      | */
+/*            |T_{2,1} T_{2,2}| */
+/*            |---------------| */
+
+/*        T is the triangular factor obtained from block reflectors. */
+/*        To motivate the structure, assume we have already computed T_{1,1} */
+/*        and T_{2,2}. Then collect the associated reflectors in V_1 and V_2 */
+
+/*        T_{1,1}\in\R^{k-l, k-l} non-unit lower triangular */
+/*        T_{2,2}\in\R^{l, l}     non-unit lower triangular */
+/*        T_{2,1}\in\R^{k-l, l}   rectangular */
+
+/*        Where l = floor(k/2) */
+
+/*        Then, consider the product: */
+
+/*        (I - V_2*T_{2,2}*V_2')*(I - V_1*T_{1,1}*V_1') */
+/*        = I - V_2*T_{2,2}*V_2' - V_1*T_{1,1}*V_1' + V_2*T_{2,2}*V_2'*V_1*T_{1,1}*V_1' */
+
+/*        Define T_{2,1} = -T_{2,2}*V_2'*V_1*T_{1,1} */
+
+/*        Then, we can define the matrix V as */
+/*        V = |-------| */
+/*            |V_1 V_2| */
+/*            |-------| */
+
+/*        So, our product is equivalent to the matrix product */
+/*        I - V*T*V' */
+/*        This means, we can compute T_{1,1} and T_{2,2}, then use this information */
+/*        to compute T_{2,1} */
+
+/*        Compute T_{1,1} recursively */
+
+	i__2 = *n - l;
+	i__3 = *k - l;
+	slarft_(direct, storev, &i__2, &i__3, &v[v_offset], ldv, &tau[1], &t[
+		t_offset], ldt);
+
+/*        Compute T_{2,2} recursively */
+
+	slarft_(direct, storev, n, &l, &v[(*k - l + 1) * v_dim1 + 1], ldv, &
+		tau[*k - l + 1], &t[*k - l + 1 + (*k - l + 1) * t_dim1], ldt);
+
+/*        Compute T_{2,1} */
+/*        T_{2,1} = V_{2,2}' */
+
+	i__2 = *k - l;
+	for (j = 1; j <= i__2; ++j) {
+	    i__3 = l;
+	    for (i__ = 1; i__ <= i__3; ++i__) {
+		t[*k - l + i__ + j * t_dim1] = v[*n - *k + j + (*k - l + i__) 
+			* v_dim1];
+	    }
+	}
+
+/*        T_{2,1} = T_{2,1}*V_{2,1} */
+
+	i__2 = *k - l;
+	strmm_("Right", "Upper", "No transpose", "Unit", &l, &i__2, &c_b13, &
+		v[*n - *k + 1 + v_dim1], ldv, &t[*k - l + 1 + t_dim1], ldt);
+
+/*        T_{2,1} = V_{2,2}'*V_{2,1} + T_{2,1} */
+/*        Note: We assume K <= N, and GEMM will do nothing if N=K */
+
+	i__2 = *k - l;
+	i__3 = *n - *k;
+	sgemm_("Transpose", "No transpose", &l, &i__2, &i__3, &c_b13, &v[(*k 
+		- l + 1) * v_dim1 + 1], ldv, &v[v_offset], ldv, &c_b13, &t[*k 
+		- l + 1 + t_dim1], ldt);
+
+/*        At this point, we have that T_{2,1} = V_2'*V_1 */
+/*        All that is left is to pre and post multiply by -T_{2,2} and T_{1,1} */
+/*        respectively. */
+
+/*        T_{2,1} = -T_{2,2}*T_{2,1} */
+
+	i__2 = *k - l;
+	strmm_("Left", "Lower", "No transpose", "Non-unit", &l, &i__2, &c_b22,
+		 &t[*k - l + 1 + (*k - l + 1) * t_dim1], ldt, &t[*k - l + 1 + 
+		t_dim1], ldt);
+
+/*        T_{2,1} = T_{2,1}*T_{1,1} */
+
+	i__2 = *k - l;
+	strmm_("Right", "Lower", "No transpose", "Non-unit", &l, &i__2, &
+		c_b13, &t[t_offset], ldt, &t[*k - l + 1 + t_dim1], ldt);
     } else {
-	prevlastv = 1;
-	for (i__ = *k; i__ >= 1; --i__) {
-	    if (tau[i__] == 0.f) {
 
-/*              H(i)  =  I */
+/*        Else means RQ case */
 
-		i__1 = *k;
-		for (j = i__; j <= i__1; ++j) {
-		    t[j + i__ * t_dim1] = 0.f;
-		}
-	    } else {
+/*        Break V apart into 6 components */
 
-/*              general case */
+/*        V = |-----------------------| */
+/*            |V_{1,1} V_{1,2} 0      | */
+/*            |V_{2,1} V_{2,2} V_{2,3}| */
+/*            |-----------------------| */
 
-		if (i__ < *k) {
-		    if (lsame_(storev, "C")) {
-/*                    Skip any leading zeros. */
-			i__1 = i__ - 1;
-			for (lastv = 1; lastv <= i__1; ++lastv) {
-			    if (v[lastv + i__ * v_dim1] != 0.f) {
-				myexit_();
-			    }
-			}
-			i__1 = *k;
-			for (j = i__ + 1; j <= i__1; ++j) {
-			    t[j + i__ * t_dim1] = -tau[i__] * v[*n - *k + i__ 
-				    + j * v_dim1];
-			}
-			j = f2cmax(lastv,prevlastv);
+/*        V_{1,1}\in\R^{k-l,n-k}  rectangular */
+/*        V_{1,2}\in\R^{k-l,k-l}  unit lower triangular */
 
-/*                    T(i+1:k,i) = -tau(i) * V(j:n-k+i,i+1:k)**T * V(j:n-k+i,i) */
+/*        V_{2,1}\in\R^{l,n-k}    rectangular */
+/*        V_{2,2}\in\R^{l,k-l}    rectangular */
+/*        V_{2,3}\in\R^{l,l}      unit lower triangular */
 
-			i__1 = *n - *k + i__ - j;
-			i__2 = *k - i__;
-			r__1 = -tau[i__];
-			sgemv_("Transpose", &i__1, &i__2, &r__1, &v[j + (i__ 
-				+ 1) * v_dim1], ldv, &v[j + i__ * v_dim1], &
-				c__1, &c_b6, &t[i__ + 1 + i__ * t_dim1], &
-				c__1);
-		    } else {
-/*                    Skip any leading zeros. */
-			i__1 = i__ - 1;
-			for (lastv = 1; lastv <= i__1; ++lastv) {
-			    if (v[i__ + lastv * v_dim1] != 0.f) {
-				myexit_();
-			    }
-			}
-			i__1 = *k;
-			for (j = i__ + 1; j <= i__1; ++j) {
-			    t[j + i__ * t_dim1] = -tau[i__] * v[j + (*n - *k 
-				    + i__) * v_dim1];
-			}
-			j = f2cmax(lastv,prevlastv);
+/*        We will construct the T matrix */
+/*        T = |---------------| */
+/*            |T_{1,1} 0      | */
+/*            |T_{2,1} T_{2,2}| */
+/*            |---------------| */
 
-/*                    T(i+1:k,i) = -tau(i) * V(i+1:k,j:n-k+i) * V(i,j:n-k+i)**T */
+/*        T is the triangular factor obtained from block reflectors. */
+/*        To motivate the structure, assume we have already computed T_{1,1} */
+/*        and T_{2,2}. Then collect the associated reflectors in V_1 and V_2 */
 
-			i__1 = *k - i__;
-			i__2 = *n - *k + i__ - j;
-			r__1 = -tau[i__];
-			sgemv_("No transpose", &i__1, &i__2, &r__1, &v[i__ + 
-				1 + j * v_dim1], ldv, &v[i__ + j * v_dim1], 
-				ldv, &c_b6, &t[i__ + 1 + i__ * t_dim1], &c__1);
-		    }
+/*        T_{1,1}\in\R^{k-l, k-l} non-unit lower triangular */
+/*        T_{2,2}\in\R^{l, l}     non-unit lower triangular */
+/*        T_{2,1}\in\R^{k-l, l}   rectangular */
 
-/*                 T(i+1:k,i) := T(i+1:k,i+1:k) * T(i+1:k,i) */
+/*        Where l = floor(k/2) */
 
-		    i__1 = *k - i__;
-		    strmv_("Lower", "No transpose", "Non-unit", &i__1, &t[i__ 
-			    + 1 + (i__ + 1) * t_dim1], ldt, &t[i__ + 1 + i__ *
-			     t_dim1], &c__1)
-			    ;
-		    if (i__ > 1) {
-			prevlastv = f2cmin(prevlastv,lastv);
-		    } else {
-			prevlastv = lastv;
-		    }
-		}
-		t[i__ + i__ * t_dim1] = tau[i__];
-	    }
-	}
+/*        Then, consider the product: */
+
+/*        (I - V_2'*T_{2,2}*V_2)*(I - V_1'*T_{1,1}*V_1) */
+/*        = I - V_2'*T_{2,2}*V_2 - V_1'*T_{1,1}*V_1 + V_2'*T_{2,2}*V_2*V_1'*T_{1,1}*V_1 */
+
+/*        Define T_{2,1} = -T_{2,2}*V_2*V_1'*T_{1,1} */
+
+/*        Then, we can define the matrix V as */
+/*        V = |---| */
+/*            |V_1| */
+/*            |V_2| */
+/*            |---| */
+
+/*        So, our product is equivalent to the matrix product */
+/*        I - V'TV */
+/*        This means, we can compute T_{1,1} and T_{2,2}, then use this information */
+/*        to compute T_{2,1} */
+
+/*        Compute T_{1,1} recursively */
+
+	i__2 = *n - l;
+	i__3 = *k - l;
+	slarft_(direct, storev, &i__2, &i__3, &v[v_offset], ldv, &tau[1], &t[
+		t_offset], ldt);
+
+/*        Compute T_{2,2} recursively */
+
+	slarft_(direct, storev, n, &l, &v[*k - l + 1 + v_dim1], ldv, &tau[*k 
+		- l + 1], &t[*k - l + 1 + (*k - l + 1) * t_dim1], ldt);
+
+/*        Compute T_{2,1} */
+/*        T_{2,1} = V_{2,2} */
+
+	i__2 = *k - l;
+	slacpy_("All", &l, &i__2, &v[*k - l + 1 + (*n - *k + 1) * v_dim1], 
+		ldv, &t[*k - l + 1 + t_dim1], ldt);
+
+/*        T_{2,1} = T_{2,1}*V_{1,2}' */
+
+	i__2 = *k - l;
+	strmm_("Right", "Lower", "Transpose", "Unit", &l, &i__2, &c_b13, &v[(*
+		n - *k + 1) * v_dim1 + 1], ldv, &t[*k - l + 1 + t_dim1], ldt);
+
+/*        T_{2,1} = V_{2,1}*V_{1,1}' + T_{2,1} */
+/*        Note: We assume K <= N, and GEMM will do nothing if N=K */
+
+	i__2 = *k - l;
+	i__3 = *n - *k;
+	sgemm_("No transpose", "Transpose", &l, &i__2, &i__3, &c_b13, &v[*k - 
+		l + 1 + v_dim1], ldv, &v[v_offset], ldv, &c_b13, &t[*k - l + 
+		1 + t_dim1], ldt);
+
+/*        At this point, we have that T_{2,1} = V_2*V_1' */
+/*        All that is left is to pre and post multiply by -T_{2,2} and T_{1,1} */
+/*        respectively. */
+
+/*        T_{2,1} = -T_{2,2}*T_{2,1} */
+
+	i__2 = *k - l;
+	strmm_("Left", "Lower", "No tranpose", "Non-unit", &l, &i__2, &c_b22, 
+		&t[*k - l + 1 + (*k - l + 1) * t_dim1], ldt, &t[*k - l + 1 + 
+		t_dim1], ldt);
+
+/*        T_{2,1} = T_{2,1}*T_{1,1} */
+
+	i__2 = *k - l;
+	strmm_("Right", "Lower", "No tranpose", "Non-unit", &l, &i__2, &c_b13,
+		 &t[t_offset], ldt, &t[*k - l + 1 + t_dim1], ldt);
     }
     return;
-
-/*     End of SLARFT */
-
 } /* slarft_ */
 

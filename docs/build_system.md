@@ -73,6 +73,10 @@ though - please read the linked Makefiles if you want to see all variables.
 - `FCOMMON_OPT`: flags to add to all invocations of the target Fortran compiler
   (overrides `FFLAGS`)
 - `LDFLAGS`: flags to add to all target linker invocations
+- `WASM_RELAXED_SIMD`: WASM only; if set to `1`, pass `-mrelaxed-simd` so
+  kernels can emit relaxed SIMD FMA. Off by default because the binary will
+  not load on engines without the feature (see
+  [install.md](install.md#webassembly)).
 - `AR`, `AS`, `LD`, `RANLIB`: `TARGET` toolchain helpers used for compilation
   (can be cross-toolchains).
 - `HOSTCC`: compiler of build machine, needed to create proper config files for
@@ -98,7 +102,7 @@ though - please read the linked Makefiles if you want to see all variables.
 - `BUILD_DOUBLE`: build the double-precision real functions
 - `BUILD_COMPLEX`: build the single-precision complex functions
 - `BUILD_COMPLEX16`: build the double-precision complex functions
-- `BUILD_BFLOAT16`: build the "half precision brainfloat" real functions 
+- `BUILD_BFLOAT16`: build the `bfloat16` real functions
 - `EXPRECISION`: (do not use, this is a work in progress) option to use `long
   double` functions
 
@@ -143,9 +147,8 @@ ensures that there are a sufficient number of buffer sets available.
   no symbolic linking to variant names (default is `0`)
 - `LIBNAMEPREFIX`: prefix that, if given, will be inserted in the library name
   before `openblas` (e.g., `xxx` will result in `libxxxopenblas.so`)
-- `LIBNAMESUFFIX`: suffix that, if given, will be inserted in the library name
-  after `openblas`, separated by an underscore (e.g., `yyy` will result in
-  `libopenblas_yyy.so`)
+- `LIBNAMESUFFIX`: suffix that, if given, will be appended to the library name
+  after `openblas` (e.g., `_yyy` will result in `libopenblas_yyy.so`)
 - `SYMBOLPREFIX`: prefix that, if given, will be added to all symbol names
   *and* to the library name
 - `SYMBOLSUFFIX`: suffix that, if given, will be added to all symbol names

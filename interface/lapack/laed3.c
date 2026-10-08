@@ -40,7 +40,8 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #endif
 
 /* ===================================================================== */
-int NAME(blasint *k, blasint *n, blasint *n1, FLOAT *d, 
+OPENBLAS_EXPORT
+void NAME(blasint *k, blasint *n, blasint *n1, FLOAT *d, 
         FLOAT *q, blasint *ldq, FLOAT *rho, FLOAT *dlamda,
         FLOAT *q2, blasint *indx, blasint *ctot, FLOAT *w, 
         FLOAT *s, blasint *Info)
@@ -63,16 +64,17 @@ int NAME(blasint *k, blasint *n, blasint *n1, FLOAT *d,
   if (info) {
     BLASFUNC(xerbla)(ERROR_NAME, &info, sizeof(ERROR_NAME) - 1);
     *Info = - info;
-    return 0;
+    return;
   }
 
 /*   Quick return if possible */
 
   *Info = 0;
-  if (kval == 0) return 0;
+  if (kval == 0) return;
 
 #ifdef SMP
-  int nthreads = num_cpu_avail(4);
+  int nthreads = 1;
+  if (nval >= 64) nthreads = num_cpu_avail(4);
 
   if (nthreads == 1) {
 #endif
@@ -83,5 +85,5 @@ int NAME(blasint *k, blasint *n, blasint *n1, FLOAT *d,
   }
 #endif
 
-  return 0;
+  return;
 }

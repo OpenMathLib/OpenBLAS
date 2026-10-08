@@ -10,9 +10,8 @@
 !                        K, REIG,  IMEIG,   Z, LDZ,  RES,  &
 !                        B, LDB, W,  LDW,   S, LDS,        &
 !                        WORK, LWORK, IWORK, LIWORK, INFO )
-!
 !.....
-!     USE                   iso_fortran_env
+!     USE, INTRINSIC :: iso_fortran_env, only: real64
 !     IMPLICIT NONE
 !     INTEGER, PARAMETER :: WP = real64
 !.....
@@ -541,7 +540,7 @@
 !  -- Colorado Denver and NAG Ltd..                                   --
 !
 !.....
-      USE                   iso_fortran_env
+      USE, INTRINSIC :: iso_fortran_env, only: real64
       IMPLICIT NONE
       INTEGER, PARAMETER :: WP = real64
 !
@@ -572,7 +571,7 @@
 !     Local scalars
 !     ~~~~~~~~~~~~~
       REAL(KIND=WP) :: OFL,    ROOTSC, SCALE,  SMALL,  &
-                       SSUM,   XSCL1,  XSCL2
+                       SSUM,   XSCL1,  XSCL2, TBIG
       INTEGER       :: i,   j, IMINWR,  INFO1, INFO2,  &
                        LWRKEV, LWRSDD, LWRSVD,         &
                        LWRSVQ, MLWORK, MWRKEV, MWRSDD, &
@@ -790,10 +789,13 @@
                 K    =  0
                 INFO = -8
                 CALL XERBLA('DGEDMD',-INFO)
+                RETURN
             END IF
             IF ( (SCALE /= ZERO) .AND. (SSUM /= ZERO) ) THEN
                ROOTSC = SQRT(SSUM)
-               IF ( SCALE .GE. (OFL / ROOTSC) ) THEN
+               TBIG = OFL
+               IF ( ROOTSC .GT. ONE ) TBIG = OFL / ROOTSC
+               IF ( SCALE .GE. TBIG ) THEN
 !                 Norm of X(:,i) overflows. First, X(:,i)
 !                 is scaled by
 !                 ( ONE / ROOTSC ) / SCALE = 1/||X(:,i)||_2.
@@ -864,10 +866,13 @@
                 K    =  0
                 INFO = -10
                 CALL XERBLA('DGEDMD',-INFO)
+                RETURN
             END IF
             IF ( SCALE /= ZERO  .AND. (SSUM /= ZERO) ) THEN
                ROOTSC = SQRT(SSUM)
-               IF ( SCALE .GE. (OFL / ROOTSC) ) THEN
+               TBIG = OFL
+               IF ( ROOTSC .GT. ONE ) TBIG = OFL / ROOTSC
+               IF ( SCALE .GE. TBIG ) THEN
 !                 Norm of Y(:,i) overflows. First, Y(:,i)
 !                 is scaled by
 !                 ( ONE / ROOTSC ) / SCALE = 1/||Y(:,i)||_2.

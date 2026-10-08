@@ -1,3 +1,42 @@
+/*********************************************************************/
+/* Copyright 2009, 2010 The University of Texas at Austin.           */
+/* Copyright 2025-2026 The OpenBLAS Project.                         */
+/* All rights reserved.                                              */
+/*                                                                   */
+/* Redistribution and use in source and binary forms, with or        */
+/* without modification, are permitted provided that the following   */
+/* conditions are met:                                               */
+/*                                                                   */
+/*   1. Redistributions of source code must retain the above         */
+/*      copyright notice, this list of conditions and the following  */
+/*      disclaimer.                                                  */
+/*                                                                   */
+/*   2. Redistributions in binary form must reproduce the above      */
+/*      copyright notice, this list of conditions and the following  */
+/*      disclaimer in the documentation and/or other materials       */
+/*      provided with the distribution.                              */
+/*                                                                   */
+/*    THIS  SOFTWARE IS PROVIDED  BY THE  UNIVERSITY OF  TEXAS AT    */
+/*    AUSTIN  ``AS IS''  AND ANY  EXPRESS OR  IMPLIED WARRANTIES,    */
+/*    INCLUDING, BUT  NOT LIMITED  TO, THE IMPLIED  WARRANTIES OF    */
+/*    MERCHANTABILITY  AND FITNESS FOR  A PARTICULAR  PURPOSE ARE    */
+/*    DISCLAIMED.  IN  NO EVENT SHALL THE UNIVERSITY  OF TEXAS AT    */
+/*    AUSTIN OR CONTRIBUTORS BE  LIABLE FOR ANY DIRECT, INDIRECT,    */
+/*    INCIDENTAL,  SPECIAL, EXEMPLARY,  OR  CONSEQUENTIAL DAMAGES    */
+/*    (INCLUDING, BUT  NOT LIMITED TO,  PROCUREMENT OF SUBSTITUTE    */
+/*    GOODS  OR  SERVICES; LOSS  OF  USE,  DATA,  OR PROFITS;  OR    */
+/*    BUSINESS INTERRUPTION) HOWEVER CAUSED  AND ON ANY THEORY OF    */
+/*    LIABILITY, WHETHER  IN CONTRACT, STRICT  LIABILITY, OR TORT    */
+/*    (INCLUDING NEGLIGENCE OR OTHERWISE)  ARISING IN ANY WAY OUT    */
+/*    OF  THE  USE OF  THIS  SOFTWARE,  EVEN  IF ADVISED  OF  THE    */
+/*    POSSIBILITY OF SUCH DAMAGE.                                    */
+/*                                                                   */
+/* The views and conclusions contained in the software and           */
+/* documentation are those of the authors and should not be          */
+/* interpreted as representing official policies, either expressed   */
+/* or implied, of The University of Texas at Austin.                 */
+/*********************************************************************/
+
 #ifndef COMMON_C_H
 #define COMMON_C_H
 
@@ -62,6 +101,11 @@
 #define	CGEMM_ITCOPY		cgemm_itcopy
 #endif
 
+#define	CSYMM_INCOPY		    csymm_incopy
+#define	CSYMM_ITCOPY	    	csymm_itcopy
+#define	CTRMM_INCOPY		ctrmm_incopy
+#define	CTRMM_ITCOPY		ctrmm_itcopy
+
 #define	CTRMM_OUNUCOPY		ctrmm_ounucopy
 #define	CTRMM_OUNNCOPY		ctrmm_ounncopy
 #define	CTRMM_OUTUCOPY		ctrmm_outucopy
@@ -119,11 +163,21 @@
 #endif
 
 #define	CGEMM_BETA		cgemm_beta
+#define	SME_CGEMM_KERNEL	sme_cgemm_kernel
 
 #define	CGEMM_KERNEL_N		cgemm_kernel_n
 #define	CGEMM_KERNEL_L		cgemm_kernel_l
 #define	CGEMM_KERNEL_R		cgemm_kernel_r
 #define	CGEMM_KERNEL_B		cgemm_kernel_b
+
+#define	CSYMM_KERNEL_N		csymm_kernel_n
+#define	CSYMM_KERNEL_L		csymm_kernel_l
+#define	CSYMM_KERNEL_R		csymm_kernel_r
+#define	CSYMM_KERNEL_B		csymm_kernel_b
+#define	CTRMM_GEMM_KERNEL_N	ctrmm_gemm_kernel_n
+#define	CTRMM_GEMM_KERNEL_L	ctrmm_gemm_kernel_l
+#define	CTRMM_GEMM_KERNEL_R	ctrmm_gemm_kernel_r
+#define	CTRMM_GEMM_KERNEL_B	ctrmm_gemm_kernel_b
 
 #define	CTRMM_KERNEL_LN		ctrmm_kernel_LN
 #define	CTRMM_KERNEL_LT		ctrmm_kernel_LT
@@ -320,16 +374,31 @@
 #define	CTRMM_IUTNCOPY		gotoblas -> ctrmm_iutncopy
 #define	CTRMM_ILNNCOPY		gotoblas -> ctrmm_ilnncopy
 #define	CTRMM_ILTNCOPY		gotoblas -> ctrmm_iltncopy
+#define	CSYMM_INCOPY		    gotoblas -> csymm_incopy
+#define	CSYMM_ITCOPY		    gotoblas -> csymm_itcopy
+#define	CTRMM_INCOPY		gotoblas -> ctrmm_incopy
+#define	CTRMM_ITCOPY		gotoblas -> ctrmm_itcopy
+
 #define	CTRSM_IUNNCOPY		gotoblas -> ctrsm_iunncopy
 #define	CTRSM_IUTNCOPY		gotoblas -> ctrsm_iutncopy
 #define	CTRSM_ILNNCOPY		gotoblas -> ctrsm_ilnncopy
 #define	CTRSM_ILTNCOPY		gotoblas -> ctrsm_iltncopy
 
-#define	CGEMM_BETA		gotoblas -> cgemm_beta
+#define	SME_CGEMM_KERNEL	gotoblas -> sme_cgemm_kernel
+#define	CGEMM_BETA		    gotoblas -> cgemm_beta
 #define	CGEMM_KERNEL_N		gotoblas -> cgemm_kernel_n
 #define	CGEMM_KERNEL_L		gotoblas -> cgemm_kernel_l
 #define	CGEMM_KERNEL_R		gotoblas -> cgemm_kernel_r
 #define	CGEMM_KERNEL_B		gotoblas -> cgemm_kernel_b
+
+#define	CSYMM_KERNEL_N		gotoblas -> csymm_kernel_n
+#define	CSYMM_KERNEL_L		gotoblas -> csymm_kernel_l
+#define	CSYMM_KERNEL_R		gotoblas -> csymm_kernel_r
+#define	CSYMM_KERNEL_B		gotoblas -> csymm_kernel_b
+#define	CTRMM_GEMM_KERNEL_N	gotoblas -> ctrmm_gemm_kernel_n
+#define	CTRMM_GEMM_KERNEL_L	gotoblas -> ctrmm_gemm_kernel_l
+#define	CTRMM_GEMM_KERNEL_R	gotoblas -> ctrmm_gemm_kernel_r
+#define	CTRMM_GEMM_KERNEL_B	gotoblas -> ctrmm_gemm_kernel_b
 
 #define	CTRMM_KERNEL_LN		gotoblas -> ctrmm_kernel_LN
 #define	CTRMM_KERNEL_LT		gotoblas -> ctrmm_kernel_LT
@@ -511,6 +580,46 @@
 
 #define	CSYRK_KERNEL_U		csyrk_kernel_U
 #define	CSYRK_KERNEL_L		csyrk_kernel_L
+
+#define	CGEMMT_UNN		cgemmt_UNN
+#define	CGEMMT_UNT		cgemmt_UNT
+#define	CGEMMT_UNR		cgemmt_UNR
+#define	CGEMMT_UNC		cgemmt_UNC
+#define	CGEMMT_UTN		cgemmt_UTN
+#define	CGEMMT_UTT		cgemmt_UTT
+#define	CGEMMT_UTR		cgemmt_UTR
+#define	CGEMMT_UTC		cgemmt_UTC
+#define	CGEMMT_URN		cgemmt_URN
+#define	CGEMMT_URT		cgemmt_URT
+#define	CGEMMT_URR		cgemmt_URR
+#define	CGEMMT_URC		cgemmt_URC
+#define	CGEMMT_UCN		cgemmt_UCN
+#define	CGEMMT_UCT		cgemmt_UCT
+#define	CGEMMT_UCR		cgemmt_UCR
+#define	CGEMMT_UCC		cgemmt_UCC
+#define	CGEMMT_LNN		cgemmt_LNN
+#define	CGEMMT_LNT		cgemmt_LNT
+#define	CGEMMT_LNR		cgemmt_LNR
+#define	CGEMMT_LNC		cgemmt_LNC
+#define	CGEMMT_LTN		cgemmt_LTN
+#define	CGEMMT_LTT		cgemmt_LTT
+#define	CGEMMT_LTR		cgemmt_LTR
+#define	CGEMMT_LTC		cgemmt_LTC
+#define	CGEMMT_LRN		cgemmt_LRN
+#define	CGEMMT_LRT		cgemmt_LRT
+#define	CGEMMT_LRR		cgemmt_LRR
+#define	CGEMMT_LRC		cgemmt_LRC
+#define	CGEMMT_LCN		cgemmt_LCN
+#define	CGEMMT_LCT		cgemmt_LCT
+#define	CGEMMT_LCR		cgemmt_LCR
+#define	CGEMMT_LCC		cgemmt_LCC
+
+#define	CGEMMT_KERNEL_UCN	cgemmt_kernel_UCN
+#define	CGEMMT_KERNEL_UNC	cgemmt_kernel_UNC
+#define	CGEMMT_KERNEL_UCC	cgemmt_kernel_UCC
+#define	CGEMMT_KERNEL_LCN	cgemmt_kernel_LCN
+#define	CGEMMT_KERNEL_LNC	cgemmt_kernel_LNC
+#define	CGEMMT_KERNEL_LCC	cgemmt_kernel_LCC
 
 #define	CHERK_UN		cherk_UN
 #define	CHERK_LN		cherk_LN

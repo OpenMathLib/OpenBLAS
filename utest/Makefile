@@ -5,8 +5,8 @@ DIR_EXT=test_extensions
 override TARGET_ARCH=
 override TARGET_MACH=
 
-UTESTBIN=openblas_utest
-UTESTEXTBIN=openblas_utest_ext
+UTESTBIN=openblas_utest$(EXE)
+UTESTEXTBIN=openblas_utest_ext$(EXE)
 
 .PHONY : all
 .NOTPARALLEL : all run_test $(UTESTBIN) $(UTESTEXTBIN)
@@ -14,7 +14,7 @@ UTESTEXTBIN=openblas_utest_ext
 include $(TOPDIR)/Makefile.system
 
 OBJS=utest_main.o test_min.o test_amax.o test_ismin.o test_rotmg.o test_axpy.o test_dotu.o test_dsdot.o test_swap.o test_rot.o test_dnrm2.o test_zscal.o \
-     test_amin.o test_axpby.o test_gemv.o
+     test_amin.o test_axpby.o test_gemv.o test_trmv.o test_gemm.o test_matrix_packing.o
 #test_rot.o test_swap.o test_axpy.o test_dotu.o test_dsdot.o test_fork.o
 OBJS_EXT=utest_main.o $(DIR_EXT)/xerbla.o $(DIR_EXT)/common.o 
 OBJS_EXT+=$(DIR_EXT)/test_isamin.o $(DIR_EXT)/test_idamin.o $(DIR_EXT)/test_icamin.o $(DIR_EXT)/test_izamin.o 
@@ -30,6 +30,7 @@ OBJS_EXT+=$(DIR_EXT)/test_cgemv_t.o $(DIR_EXT)/test_zgemv_t.o $(DIR_EXT)/test_cg
 OBJS_EXT+=$(DIR_EXT)/test_sgemmt.o $(DIR_EXT)/test_dgemmt.o $(DIR_EXT)/test_cgemmt.o $(DIR_EXT)/test_zgemmt.o
 OBJS_EXT+=$(DIR_EXT)/test_ztrmv.o $(DIR_EXT)/test_ctrmv.o $(DIR_EXT)/test_ztrsv.o $(DIR_EXT)/test_ctrsv.o
 OBJS_EXT+=$(DIR_EXT)/test_zgemm.o $(DIR_EXT)/test_cgemm.o $(DIR_EXT)/test_zgbmv.o $(DIR_EXT)/test_cgbmv.o
+OBJS_EXT+=$(DIR_EXT)/test_bgemm.o
 
 ifneq ($(NO_LAPACK), 1)
 OBJS += test_potrs.o
@@ -51,6 +52,7 @@ OBJS += test_post_fork_async.o
 endif
 endif
 OBJS += test_post_fork.o
+OBJS += test_coretype.o
 endif
 
 ifeq ($(C_COMPILER), PGI)
