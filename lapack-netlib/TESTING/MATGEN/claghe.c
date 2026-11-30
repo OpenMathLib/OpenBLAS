@@ -241,6 +241,41 @@ typedef struct Namelist Namelist;
 
 /* procedure parameter types for -A and -C++ */
 
+static inline void cdotc_(complex *z, integer *n_, complex *x, integer *incx_, complex *y, integer *incy_) {
+        integer n = *n_, incx = *incx_, incy = *incy_, i;
+#ifdef _MSC_VER
+        _Fcomplex zdotc = {0.0, 0.0};
+        if (incx == 1 && incy == 1) {
+                for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
+                        zdotc._Val[0] += Cf(&x[i])._Val[0] * Cf(&y[i])._Val[0]
+                                + Cf(&x[i])._Val[1] * Cf(&y[i])._Val[1];
+                        zdotc._Val[1] += Cf(&x[i])._Val[0] * Cf(&y[i])._Val[1]
+                                - Cf(&x[i])._Val[1] * Cf(&y[i])._Val[0];
+                }
+        } else {
+                for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
+                        zdotc._Val[0] += Cf(&x[i*incx])._Val[0] * Cf(&y[i*incy])._Val[0]
+                                + Cf(&x[i*incx])._Val[1] * Cf(&y[i*incy])._Val[1];
+                        zdotc._Val[1] += Cf(&x[i*incx])._Val[0] * Cf(&y[i*incy])._Val[1]
+                                - Cf(&x[i*incx])._Val[1] * Cf(&y[i*incy])._Val[0];
+                }
+        }
+        pCf(z) = zdotc;
+}
+#else
+        _Complex float zdotc = 0.0;
+        if (incx == 1 && incy == 1) {
+                for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
+                        zdotc += conjf(Cf(&x[i])) * Cf(&y[i]);
+                }
+        } else {
+                for (i=0;i<n;i++) { /* zdotc = zdotc + dconjg(x(i))* y(i) */
+                        zdotc += conjf(Cf(&x[i*incx])) * Cf(&y[i*incy]);
+                }
+        }
+        z->r = creal(zdotc); z->i = cimag(zdotc);
+}
+#endif
 
 
 
