@@ -25,17 +25,22 @@ LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
 THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 *****************************************************************************/
 
-/* A panels of the SME2 kernels (sme2_gemm_packed.h) from op(A) with contiguous columns. */
-/* bfloat16 A panels of the SME2 sbgemm kernel from op(A) with contiguous columns. */
+/* Small-matrix GEMM C = alpha A B + beta C (gemm_small_kernel_neon.h). */
 
 #include "common.h"
-#include "sme2_sbgemm_copy.h"
+#include "gemm_small_kernel_neon.h"
 
-int CNAME(BLASLONG m, BLASLONG n, IFLOAT *a, BLASLONG lda, IFLOAT *b) {
-  for (BLASLONG j0 = 0; j0 < n; j0 += S2BC_W) {
-    const BLASLONG w = n - j0 < S2BC_W ? n - j0 : S2BC_W;
-    s2bc_cols(m, w, a + j0 * lda, lda, b);
-    b += m * w;
-  }
+#ifdef B0
+int CNAME(BLASLONG M, BLASLONG N, BLASLONG K, IFLOAT *A, BLASLONG lda, FLOAT alpha, IFLOAT *B, BLASLONG ldb, FLOAT *C,
+          BLASLONG ldc)
+#else
+int CNAME(BLASLONG M, BLASLONG N, BLASLONG K, IFLOAT *A, BLASLONG lda, FLOAT alpha, IFLOAT *B, BLASLONG ldb, FLOAT beta,
+          FLOAT *C, BLASLONG ldc)
+#endif
+{
+#ifdef B0
+  const FLOAT beta = ZERO;
+#endif
+  sk_gemm_n(0, M, N, K, alpha, A, lda, B, ldb, beta, C, ldc);
   return 0;
 }

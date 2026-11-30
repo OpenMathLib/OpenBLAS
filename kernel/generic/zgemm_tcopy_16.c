@@ -25,17 +25,20 @@ LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
 THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 *****************************************************************************/
 
-/* A panels of the SME2 kernels (sme2_gemm_packed.h) from op(A) with contiguous columns. */
-/* bfloat16 A panels of the SME2 sbgemm kernel from op(A) with contiguous rows. */
+/* Panels of 16 complex columns of op(A) with contiguous rows, then 8, 4, 2, 1 (the layout of zgemm_ncopy_16.c). */
 
 #include "common.h"
-#include "sme2_sbgemm_copy.h"
 
-int CNAME(BLASLONG m, BLASLONG n, IFLOAT *a, BLASLONG lda, IFLOAT *b) {
-  for (BLASLONG j0 = 0; j0 < n; j0 += S2BC_W) {
-    const BLASLONG w = n - j0 < S2BC_W ? n - j0 : S2BC_W;
-    s2bc_rows(m, w, a + j0, lda, b);
-    b += m * w;
+int CNAME(BLASLONG m, BLASLONG n, FLOAT *a, BLASLONG lda, FLOAT *b) {
+  for (BLASLONG j0 = 0; j0 < n;) {
+    BLASLONG w = 16;
+    while (w > n - j0) w /= 2;
+    for (BLASLONG l = 0; l < m; ++l) {
+      const FLOAT *src = a + 2 * (j0 + l * lda);
+      for (BLASLONG c = 0; c < 2 * w; ++c) b[c] = src[c];
+      b += 2 * w;
+    }
+    j0 += w;
   }
   return 0;
 }

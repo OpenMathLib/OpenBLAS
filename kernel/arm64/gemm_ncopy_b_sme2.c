@@ -25,19 +25,12 @@ LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
 THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 *****************************************************************************/
 
-/* A panels of the SME2 kernels (sme2_gemm_packed.h) from op(A) with contiguous columns. */
-/* bfloat16 B panels of the SME2 sbgemm kernel from op(B) with contiguous columns,
-   in [k][w] groups like the A panels (the generic ncopy packs column-major groups). */
+/* B panels of the SME2 kernels (GEMM_DEFAULT_UNROLL_N columns, then 8/4/2/1) from op(B) with contiguous columns. */
 
 #include "common.h"
-#include "sme2_sbgemm_copy.h"
+#include "sme2_gemm_copy.h"
 
-int CNAME(BLASLONG m, BLASLONG n, IFLOAT *a, BLASLONG lda, IFLOAT *b) {
-  for (BLASLONG j0 = 0; j0 < n;) {
-    const BLASLONG w = s2bc_wn(n, j0);
-    s2bc_cols(m, w, a + j0 * lda, lda, b);
-    b += m * w;
-    j0 += w;
-  }
+int CNAME(BLASLONG m, BLASLONG n, FLOAT *a, BLASLONG lda, FLOAT *b) {
+  s2c_b_panels(0, m, n, a, lda, b);
   return 0;
 }
