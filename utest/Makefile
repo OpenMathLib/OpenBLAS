@@ -33,7 +33,7 @@ OBJS_EXT+=$(DIR_EXT)/test_zgemm.o $(DIR_EXT)/test_cgemm.o $(DIR_EXT)/test_zgbmv.
 OBJS_EXT+=$(DIR_EXT)/test_bgemm.o
 
 ifneq ($(NO_LAPACK), 1)
-OBJS += test_potrs.o
+OBJS += test_potrs.o test_potrf_workarea.o
 OBJS_EXT += $(DIR_EXT)/test_zspmv.o $(DIR_EXT)/test_cspmv.o $(DIR_EXT)/test_zsbmv.o $(DIR_EXT)/test_csbmv.o
 ifneq ($(NO_CBLAS), 1)
 ifneq ($(NO_LAPACKE), 1)
