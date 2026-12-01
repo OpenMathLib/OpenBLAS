@@ -213,6 +213,17 @@ if(MSVC)
   set( CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE ${PROJECT_BINARY_DIR}/lib/Release)
 endif ()
 
+# Turn off test_prep targets. With CMake 4.5 this is
+# on by default, and the test targets with colons in
+# lapack-netlib are not allowed, see:
+#
+# https://github.com/OpenMathLib/OpenBLAS/issues/6294
+#
+# If a user wants these targets, they can re-enable them with
+# -DCMAKE_SKIP_TEST_PREP_TARGETS=OFF and should use the Ninja generator,
+# which does not have this restriction.
+set(CMAKE_SKIP_TEST_PREP_TARGETS ON)
+
 # get obj vars into format that add_library likes: $<TARGET_OBJS:objlib> (see http://www.cmake.org/cmake/help/v3.0/command/add_library.html)
 set(TARGET_OBJS "")
 foreach (SUBDIR ${SUBDIRS})
