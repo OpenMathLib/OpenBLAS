@@ -222,7 +222,9 @@ endif ()
 # If a user wants these targets, they can re-enable them with
 # -DCMAKE_SKIP_TEST_PREP_TARGETS=OFF and should use the Ninja generator,
 # which does not have this restriction.
-set(CMAKE_SKIP_TEST_PREP_TARGETS ON)
+if(NOT DEFINED CMAKE_SKIP_TEST_PREP_TARGETS)
+  set(CMAKE_SKIP_TEST_PREP_TARGETS ON)
+endif()
 
 # get obj vars into format that add_library likes: $<TARGET_OBJS:objlib> (see http://www.cmake.org/cmake/help/v3.0/command/add_library.html)
 set(TARGET_OBJS "")
