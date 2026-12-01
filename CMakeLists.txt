@@ -213,16 +213,9 @@ if(MSVC)
   set( CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE ${PROJECT_BINARY_DIR}/lib/Release)
 endif ()
 
-# Turn off test_prep targets. With CMake 4.5 this is
-# on by default, and the test targets with colons in
-# lapack-netlib are not allowed, see:
-#
-# https://github.com/OpenMathLib/OpenBLAS/issues/6294
-#
-# If a user wants these targets, they can re-enable them with
-# -DCMAKE_SKIP_TEST_PREP_TARGETS=OFF and should use the Ninja generator,
-# which does not have this restriction.
-if(NOT DEFINED CMAKE_SKIP_TEST_PREP_TARGETS)
+# Makefile generators cannot create test_prep targets for LAPACK test names
+# containing colons (#6294). CMake reads this setting from the top-level directory.
+if(CMAKE_GENERATOR MATCHES "Makefiles$" AND NOT DEFINED CMAKE_SKIP_TEST_PREP_TARGETS)
   set(CMAKE_SKIP_TEST_PREP_TARGETS ON)
 endif()
 
