@@ -178,7 +178,12 @@ blasint CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa,
 		    a + (is + j * lda) * COMPSIZE, lda, 0);
 
 	if (is < j + bk + min_j) {
-	  GEMM_OTCOPY(bk, min_i, a + (is + j * lda) * COMPSIZE, lda, sb2 + bk * (is - j - bk) * COMPSIZE);
+	  /* Pack only the rows of the first tile: sb2 has room for min_j of
+	     them, and the SYRK kernel below reads no more than that. */
+	  BLASLONG min_ii = j + bk + min_j - is;
+	  if (min_ii > min_i) min_ii = min_i;
+
+	  GEMM_OTCOPY(bk, min_ii, a + (is + j * lda) * COMPSIZE, lda, sb2 + bk * (is - j - bk) * COMPSIZE);
 	}
 
 	SYRK_KERNEL_L(min_i, min_j, bk, dm1,
