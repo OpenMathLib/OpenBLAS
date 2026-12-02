@@ -165,6 +165,7 @@
       SUBROUTINE CCHKPB( DOTYPE, NN, NVAL, NNB, NBVAL, NNS, NSVAL,
      $                   THRESH, TSTERR, NMAX, A, AFAC, AINV, B, X,
      $                   XACT, WORK, RWORK, NOUT )
+      IMPLICIT NONE
 *
 *  -- LAPACK test routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -189,7 +190,7 @@
       REAL               ONE, ZERO
       PARAMETER          ( ONE = 1.0E+0, ZERO = 0.0E+0 )
       INTEGER            NTYPES, NTESTS
-      PARAMETER          ( NTYPES = 8, NTESTS = 7 )
+      PARAMETER          ( NTYPES = 9, NTESTS = 7 )
       INTEGER            NBW
       PARAMETER          ( NBW = 4 )
 *     ..
@@ -202,6 +203,7 @@
      $                   LDA, LDAB, MODE, N, NB, NERRS, NFAIL, NIMAT,
      $                   NKD, NRHS, NRUN
       REAL               AINVNM, ANORM, CNDNUM, RCOND, RCONDC
+      REAL               RNAN, RONE
 *     ..
 *     .. Local Arrays ..
       INTEGER            ISEED( 4 ), ISEEDY( 4 ), KDVAL( NBW )
@@ -218,7 +220,7 @@
      $                   CPBTRS, CSWAP, XLAENV
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          CMPLX, MAX, MIN
+      INTRINSIC          CMPLX, MAX, MIN, SQRT
 *     ..
 *     .. Scalars in Common ..
       LOGICAL            LERR, OK
@@ -398,6 +400,22 @@
                      CALL CLAIPD( N, A( KD+1 ), LDAB, 0 )
                   ELSE
                      CALL CLAIPD( N, A( 1 ), LDAB, 0 )
+                  END IF
+*
+*                 Type 9:  put a NaN on the last diagonal entry.  The
+*                 factorization must report it like a nonpositive
+*                 pivot.
+*
+                  IF( IMAT.EQ.9 ) THEN
+                     IZERO = N
+                     RONE = ONE
+                     RNAN = SQRT( -RONE )
+                     IF( IUPLO.EQ.1 ) THEN
+                        IOFF = ( N-1 )*LDAB + KD + 1
+                     ELSE
+                        IOFF = ( N-1 )*LDAB + 1
+                     END IF
+                     A( IOFF ) = RNAN
                   END IF
 *
 *                 Do for each value of NB in NBVAL

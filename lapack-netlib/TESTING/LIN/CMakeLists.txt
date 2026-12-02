@@ -242,6 +242,8 @@ macro(add_lin_executable name)
   target_link_libraries(${name} ${LIBNAMEPREFIX}openblas${LIBNAMESUFFIX}${SUFFIX64_UNDERSCORE})
 endmacro()
 
+add_lin_executable(xalaerh test_alaerh.f90 alaerh.f aladhd.f alahd.f)
+
 if(BUILD_SINGLE)
   add_lin_executable(xlintsts ${ALINTST} ${SLINTST} ${SCLNTST})
   add_lin_executable(xlintstrfs ${SLINTSTRFP})
