@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download ZPTTRF + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/zpttrf.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/zpttrf.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -85,10 +83,11 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup complex16PTcomputational
+*> \ingroup pttrf
 *
 *  =====================================================================
       SUBROUTINE ZPTTRF( N, D, E, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK computational routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -105,6 +104,8 @@
 *  =====================================================================
 *
 *     .. Parameters ..
+      INTEGER            DP
+      PARAMETER          ( DP = KIND( 0.0D0 ) )
       DOUBLE PRECISION   ZERO
       PARAMETER          ( ZERO = 0.0D+0 )
 *     ..
@@ -112,11 +113,15 @@
       INTEGER            I, I4
       DOUBLE PRECISION   EII, EIR, F, G
 *     ..
+*     .. External Functions ..
+      LOGICAL            DISNAN
+      EXTERNAL           DISNAN
+*     ..
 *     .. External Subroutines ..
       EXTERNAL           XERBLA
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          DBLE, DCMPLX, DIMAG, MOD
+      INTRINSIC          AIMAG, CMPLX, DBLE, MOD
 *     ..
 *     .. Executable Statements ..
 *
@@ -138,15 +143,15 @@
 *
       I4 = MOD( N-1, 4 )
       DO 10 I = 1, I4
-         IF( D( I ).LE.ZERO ) THEN
+         IF( D( I ).LE.ZERO.OR.DISNAN( D( I ) ) ) THEN
             INFO = I
             GO TO 30
          END IF
          EIR = DBLE( E( I ) )
-         EII = DIMAG( E( I ) )
+         EII = AIMAG( E( I ) )
          F = EIR / D( I )
          G = EII / D( I )
-         E( I ) = DCMPLX( F, G )
+         E( I ) = CMPLX( F, G, KIND=DP )
          D( I+1 ) = D( I+1 ) - F*EIR - G*EII
    10 CONTINUE
 *
@@ -155,7 +160,7 @@
 *        Drop out of the loop if d(i) <= 0: the matrix is not positive
 *        definite.
 *
-         IF( D( I ).LE.ZERO ) THEN
+         IF( D( I ).LE.ZERO.OR.DISNAN( D( I ) ) ) THEN
             INFO = I
             GO TO 30
          END IF
@@ -163,13 +168,13 @@
 *        Solve for e(i) and d(i+1).
 *
          EIR = DBLE( E( I ) )
-         EII = DIMAG( E( I ) )
+         EII = AIMAG( E( I ) )
          F = EIR / D( I )
          G = EII / D( I )
-         E( I ) = DCMPLX( F, G )
+         E( I ) = CMPLX( F, G, KIND=DP )
          D( I+1 ) = D( I+1 ) - F*EIR - G*EII
 *
-         IF( D( I+1 ).LE.ZERO ) THEN
+         IF( D( I+1 ).LE.ZERO.OR.DISNAN( D( I+1 ) ) ) THEN
             INFO = I + 1
             GO TO 30
          END IF
@@ -177,13 +182,13 @@
 *        Solve for e(i+1) and d(i+2).
 *
          EIR = DBLE( E( I+1 ) )
-         EII = DIMAG( E( I+1 ) )
+         EII = AIMAG( E( I+1 ) )
          F = EIR / D( I+1 )
          G = EII / D( I+1 )
-         E( I+1 ) = DCMPLX( F, G )
+         E( I+1 ) = CMPLX( F, G, KIND=DP )
          D( I+2 ) = D( I+2 ) - F*EIR - G*EII
 *
-         IF( D( I+2 ).LE.ZERO ) THEN
+         IF( D( I+2 ).LE.ZERO.OR.DISNAN( D( I+2 ) ) ) THEN
             INFO = I + 2
             GO TO 30
          END IF
@@ -191,13 +196,13 @@
 *        Solve for e(i+2) and d(i+3).
 *
          EIR = DBLE( E( I+2 ) )
-         EII = DIMAG( E( I+2 ) )
+         EII = AIMAG( E( I+2 ) )
          F = EIR / D( I+2 )
          G = EII / D( I+2 )
-         E( I+2 ) = DCMPLX( F, G )
+         E( I+2 ) = CMPLX( F, G, KIND=DP )
          D( I+3 ) = D( I+3 ) - F*EIR - G*EII
 *
-         IF( D( I+3 ).LE.ZERO ) THEN
+         IF( D( I+3 ).LE.ZERO.OR.DISNAN( D( I+3 ) ) ) THEN
             INFO = I + 3
             GO TO 30
          END IF
@@ -205,16 +210,16 @@
 *        Solve for e(i+3) and d(i+4).
 *
          EIR = DBLE( E( I+3 ) )
-         EII = DIMAG( E( I+3 ) )
+         EII = AIMAG( E( I+3 ) )
          F = EIR / D( I+3 )
          G = EII / D( I+3 )
-         E( I+3 ) = DCMPLX( F, G )
+         E( I+3 ) = CMPLX( F, G, KIND=DP )
          D( I+4 ) = D( I+4 ) - F*EIR - G*EII
    20 CONTINUE
 *
 *     Check d(n) for positive definiteness.
 *
-      IF( D( N ).LE.ZERO )
+      IF( D( N ).LE.ZERO.OR.DISNAN( D( N ) ) )
      $   INFO = N
 *
    30 CONTINUE

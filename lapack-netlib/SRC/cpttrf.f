@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download CPTTRF + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/cpttrf.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/cpttrf.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -85,10 +83,11 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup complexPTcomputational
+*> \ingroup pttrf
 *
 *  =====================================================================
       SUBROUTINE CPTTRF( N, D, E, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK computational routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -111,6 +110,10 @@
 *     .. Local Scalars ..
       INTEGER            I, I4
       REAL               EII, EIR, F, G
+*     ..
+*     .. External Functions ..
+      LOGICAL            SISNAN
+      EXTERNAL           SISNAN
 *     ..
 *     .. External Subroutines ..
       EXTERNAL           XERBLA
@@ -138,7 +141,7 @@
 *
       I4 = MOD( N-1, 4 )
       DO 10 I = 1, I4
-         IF( D( I ).LE.ZERO ) THEN
+         IF( D( I ).LE.ZERO.OR.SISNAN( D( I ) ) ) THEN
             INFO = I
             GO TO 20
          END IF
@@ -155,7 +158,7 @@
 *        Drop out of the loop if d(i) <= 0: the matrix is not positive
 *        definite.
 *
-         IF( D( I ).LE.ZERO ) THEN
+         IF( D( I ).LE.ZERO.OR.SISNAN( D( I ) ) ) THEN
             INFO = I
             GO TO 20
          END IF
@@ -169,7 +172,7 @@
          E( I ) = CMPLX( F, G )
          D( I+1 ) = D( I+1 ) - F*EIR - G*EII
 *
-         IF( D( I+1 ).LE.ZERO ) THEN
+         IF( D( I+1 ).LE.ZERO.OR.SISNAN( D( I+1 ) ) ) THEN
             INFO = I+1
             GO TO 20
          END IF
@@ -183,7 +186,7 @@
          E( I+1 ) = CMPLX( F, G )
          D( I+2 ) = D( I+2 ) - F*EIR - G*EII
 *
-         IF( D( I+2 ).LE.ZERO ) THEN
+         IF( D( I+2 ).LE.ZERO.OR.SISNAN( D( I+2 ) ) ) THEN
             INFO = I+2
             GO TO 20
          END IF
@@ -197,7 +200,7 @@
          E( I+2 ) = CMPLX( F, G )
          D( I+3 ) = D( I+3 ) - F*EIR - G*EII
 *
-         IF( D( I+3 ).LE.ZERO ) THEN
+         IF( D( I+3 ).LE.ZERO.OR.SISNAN( D( I+3 ) ) ) THEN
             INFO = I+3
             GO TO 20
          END IF
@@ -214,7 +217,7 @@
 *
 *     Check d(n) for positive definiteness.
 *
-      IF( D( N ).LE.ZERO )
+      IF( D( N ).LE.ZERO.OR.SISNAN( D( N ) ) )
      $   INFO = N
 *
    20 CONTINUE
