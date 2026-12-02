@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download ZLARFG + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/zlarfg.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/zlarfg.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -99,10 +97,11 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup complex16OTHERauxiliary
+*> \ingroup larfg
 *
 *  =====================================================================
       SUBROUTINE ZLARFG( N, ALPHA, X, INCX, TAU )
+      IMPLICIT NONE
 *
 *  -- LAPACK auxiliary routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -119,8 +118,11 @@
 *  =====================================================================
 *
 *     .. Parameters ..
-      DOUBLE PRECISION   ONE, ZERO
-      PARAMETER          ( ONE = 1.0D+0, ZERO = 0.0D+0 )
+      INTEGER            DP
+      PARAMETER          ( DP = KIND( 0.0D0 ) )
+      DOUBLE PRECISION   ONE, ZERO, HALF
+      PARAMETER          ( ONE = 1.0D+0, ZERO = 0.0D+0,
+     $                   HALF = 0.5D+0 )
 *     ..
 *     .. Local Scalars ..
       INTEGER            J, KNT
@@ -132,7 +134,7 @@
       EXTERNAL           DLAMCH, DLAPY3, DZNRM2, ZLADIV
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          ABS, DBLE, DCMPLX, DIMAG, SIGN
+      INTRINSIC          ABS, AIMAG, CMPLX, DBLE, HUGE, SIGN
 *     ..
 *     .. External Subroutines ..
       EXTERNAL           ZDSCAL, ZSCAL
@@ -146,7 +148,7 @@
 *
       XNORM = DZNRM2( N-1, X, INCX )
       ALPHR = DBLE( ALPHA )
-      ALPHI = DIMAG( ALPHA )
+      ALPHI = AIMAG( ALPHA )
 *
       IF( XNORM.EQ.ZERO .AND. ALPHI.EQ.ZERO ) THEN
 *
@@ -178,18 +180,33 @@
 *           New BETA is at most 1, at least SAFMIN
 *
             XNORM = DZNRM2( N-1, X, INCX )
-            ALPHA = DCMPLX( ALPHR, ALPHI )
+            ALPHA = CMPLX( ALPHR, ALPHI, KIND=DP )
+            BETA = -SIGN( DLAPY3( ALPHR, ALPHI, XNORM ), ALPHR )
+         ELSE IF( ABS( BETA ).GT.HALF*HUGE( ZERO ) ) THEN
+*
+*           |ALPHA| <= |BETA|, so ALPHA-BETA can overflow only when
+*           |BETA| > HUGE/2; scale X down and recompute them.
+*
+            KNT = -1
+            CALL ZDSCAL( N-1, SAFMIN, X, INCX )
+            ALPHI = ALPHI*SAFMIN
+            ALPHR = ALPHR*SAFMIN
+            XNORM = DZNRM2( N-1, X, INCX )
+            ALPHA = CMPLX( ALPHR, ALPHI, KIND=DP )
             BETA = -SIGN( DLAPY3( ALPHR, ALPHI, XNORM ), ALPHR )
          END IF
-         TAU = DCMPLX( ( BETA-ALPHR ) / BETA, -ALPHI / BETA )
-         ALPHA = ZLADIV( DCMPLX( ONE ), ALPHA-BETA )
+         TAU = CMPLX( ( BETA-ALPHR ) / BETA, -ALPHI / BETA, KIND=DP )
+         ALPHA = ZLADIV( CMPLX( ONE, KIND=DP ), ALPHA-BETA )
          CALL ZSCAL( N-1, ALPHA, X, INCX )
 *
-*        If ALPHA is subnormal, it may lose relative accuracy
+*        Undo the scaling.  If ALPHA is subnormal, it may lose relative
+*        accuracy
 *
          DO 20 J = 1, KNT
             BETA = BETA*SAFMIN
  20      CONTINUE
+         IF( KNT.LT.0 )
+     $      BETA = BETA*RSAFMN
          ALPHA = BETA
       END IF
 *

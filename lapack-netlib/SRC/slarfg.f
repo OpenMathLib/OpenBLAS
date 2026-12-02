@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download SLARFG + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/slarfg.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/slarfg.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -99,10 +97,11 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup realOTHERauxiliary
+*> \ingroup larfg
 *
 *  =====================================================================
       SUBROUTINE SLARFG( N, ALPHA, X, INCX, TAU )
+      IMPLICIT NONE
 *
 *  -- LAPACK auxiliary routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -119,8 +118,9 @@
 *  =====================================================================
 *
 *     .. Parameters ..
-      REAL               ONE, ZERO
-      PARAMETER          ( ONE = 1.0E+0, ZERO = 0.0E+0 )
+      REAL               ONE, ZERO, HALF
+      PARAMETER          ( ONE = 1.0E+0, ZERO = 0.0E+0,
+     $                   HALF = 0.5E+0 )
 *     ..
 *     .. Local Scalars ..
       INTEGER            J, KNT
@@ -131,7 +131,7 @@
       EXTERNAL           SLAMCH, SLAPY2, SNRM2
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          ABS, SIGN
+      INTRINSIC          ABS, HUGE, SIGN
 *     ..
 *     .. External Subroutines ..
       EXTERNAL           SSCAL
@@ -174,15 +174,29 @@
 *
             XNORM = SNRM2( N-1, X, INCX )
             BETA = -SIGN( SLAPY2( ALPHA, XNORM ), ALPHA )
+         ELSE IF( ABS( BETA ).GT.HALF*HUGE( ZERO ) ) THEN
+*
+*           |ALPHA| <= |BETA|, so ALPHA-BETA can overflow only when
+*           |BETA| > HUGE/2; scale X down and recompute them.
+*
+            RSAFMN = ONE / SAFMIN
+            KNT = -1
+            CALL SSCAL( N-1, SAFMIN, X, INCX )
+            ALPHA = ALPHA*SAFMIN
+            XNORM = SNRM2( N-1, X, INCX )
+            BETA = -SIGN( SLAPY2( ALPHA, XNORM ), ALPHA )
          END IF
          TAU = ( BETA-ALPHA ) / BETA
          CALL SSCAL( N-1, ONE / ( ALPHA-BETA ), X, INCX )
 *
-*        If ALPHA is subnormal, it may lose relative accuracy
+*        Undo the scaling.  If ALPHA is subnormal, it may lose relative
+*        accuracy
 *
          DO 20 J = 1, KNT
             BETA = BETA*SAFMIN
  20      CONTINUE
+         IF( KNT.LT.0 )
+     $      BETA = BETA*RSAFMN
          ALPHA = BETA
       END IF
 *
