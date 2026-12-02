@@ -72,7 +72,7 @@ blasint CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa,
 
     ajj = *(aoffset + j * 2) - ajj;
 
-    if (ajj <= 0){
+    if (ajj <= 0|| ajj!=ajj){
       *(aoffset + j * 2 + 0) = ajj;
       *(aoffset + j * 2 + 1) = ZERO;
       return j + 1;
