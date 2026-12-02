@@ -175,6 +175,7 @@
      $                   DDRVPP, DDRVPT, DDRVSP, DDRVSY, DDRVSY_ROOK,
      $                   DDRVSY_RK, DDRVSY_AA, ILAVER, DCHKLQTP,
      $                   DCHKQRT, DCHKQRTP, DCHKLQT, DCHKTSQR,
+     $                   SET_LAPACK_XERBLA, XER_REPLACE,
      $                   DCHKSY_AA_2STAGE, DDRVSY_AA_2STAGE
 *     ..
 *     .. Scalars in Common ..
@@ -234,6 +235,7 @@
 *
 *     .. Executable Statements ..
 *
+      CALL SET_LAPACK_XERBLA(XER_REPLACE)
       S1 = DSECND( )
       LDA = NMAX
       FATAL = .FALSE.
@@ -880,7 +882,7 @@
 *
 *        QR:  QR factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN
@@ -897,7 +899,7 @@
 *
 *        LQ:  LQ factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN
@@ -914,7 +916,7 @@
 *
 *        QL:  QL factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN
@@ -931,7 +933,7 @@
 *
 *        RQ:  RQ factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN

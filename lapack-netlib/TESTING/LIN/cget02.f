@@ -131,6 +131,7 @@
 *  =====================================================================
       SUBROUTINE CGET02( TRANS, M, N, NRHS, A, LDA, X, LDX, B, LDB,
      $                   RWORK, RESID )
+      IMPLICIT NONE
 *
 *  -- LAPACK test routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -167,7 +168,7 @@
       EXTERNAL           CGEMM
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          MAX
+      INTRINSIC          HUGE, MAX
 *     ..
 *     .. Executable Statements ..
 *
@@ -186,15 +187,16 @@
          N2 = N
       END IF
 *
-*     Exit with RESID = 1/EPS if ANORM = 0.
+*     Exit with RESID = 1/EPS if ANORM is zero or nonfinite.
 *
       EPS = SLAMCH( 'Epsilon' )
       IF( LSAME( TRANS, 'N' ) ) THEN
-      ANORM = CLANGE( '1', M, N, A, LDA, RWORK )
+         ANORM = CLANGE( '1', M, N, A, LDA, RWORK )
       ELSE
          ANORM = CLANGE( 'I', M, N, A, LDA, RWORK )
       END IF
-      IF( ANORM.LE.ZERO ) THEN
+      IF( .NOT.( ANORM.GT.ZERO .AND.
+     $           ANORM.LE.HUGE( ANORM ) ) ) THEN
          RESID = ONE / EPS
          RETURN
       END IF
@@ -211,8 +213,12 @@
       DO 10 J = 1, NRHS
          BNORM = SCASUM( N1, B( 1, J ), 1 )
          XNORM = SCASUM( N2, X( 1, J ), 1 )
-         IF( XNORM.LE.ZERO ) THEN
+*        Reject nonfinite norms before MAX can hide a NaN ratio.
+         IF( .NOT.( XNORM.GT.ZERO .AND.
+     $              XNORM.LE.HUGE( XNORM ) .AND.
+     $              BNORM.LE.HUGE( BNORM ) ) ) THEN
             RESID = ONE / EPS
+            RETURN
          ELSE
             RESID = MAX( RESID, ( ( BNORM/ANORM )/XNORM )/EPS )
          END IF

@@ -183,6 +183,7 @@
      $                   ZDRVSY_ROOK, ZDRVSY_RK, ZDRVSY_AA,
      $                   ZDRVSY_AA_2STAGE, ILAVER, ZCHKQRT, ZCHKQRTP,
      $                   ZCHKLQT, ZCHKLQTP, ZCHKTSQR,
+     $                   SET_LAPACK_XERBLA, XER_REPLACE,
      $                   ZCHKHE_AA_2STAGE, ZCHKSY_AA_2STAGE
 *     ..
 *     .. Scalars in Common ..
@@ -241,6 +242,7 @@
 *     ..
 *     .. Executable Statements ..
 *
+      CALL SET_LAPACK_XERBLA(XER_REPLACE)
       S1 = DSECND( )
       LDA = NMAX
       FATAL = .FALSE.
@@ -1037,7 +1039,7 @@
 *
 *        QR:  QR factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN
@@ -1054,7 +1056,7 @@
 *
 *        LQ:  LQ factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN
@@ -1071,7 +1073,7 @@
 *
 *        QL:  QL factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN
@@ -1088,7 +1090,7 @@
 *
 *        RQ:  RQ factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN

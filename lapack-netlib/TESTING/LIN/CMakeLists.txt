@@ -261,11 +261,13 @@ endif()
 if(BUILD_COMPLEX)
   add_lin_executable(xlintstc ${ALINTST} ${CLINTST} ${SCLNTST})
   add_lin_executable(xlintstrfc ${CLINTSTRFP})
+  add_lin_executable(xrq_helpers_c ctest_rq_helpers.f90 cgerqs.f cget02.f xerbla.f)
 endif()
 
 if(BUILD_COMPLEX16)
   add_lin_executable(xlintstz ${ALINTST} ${ZLINTST} ${DZLNTST})
   add_lin_executable(xlintstrfz ${ZLINTSTRFP})
+  add_lin_executable(xrq_helpers_z ztest_rq_helpers.f90 zgerqs.f zget02.f xerbla.f)
 endif()
 
 if(BUILD_COMPLEX AND BUILD_COMPLEX16)

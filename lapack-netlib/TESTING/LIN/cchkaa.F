@@ -181,6 +181,7 @@
      $                   CDRVLS, CDRVPB, CDRVPO, CDRVPP, CDRVPT, CDRVSP,
      $                   CDRVSY, CDRVSY_ROOK, CDRVSY_RK, CDRVSY_AA,
      $                   ILAVER, CCHKQRT, CCHKQRTP,
+     $                   SET_LAPACK_XERBLA, XER_REPLACE,
      $                   CCHKLQT, CCHKLQTP, CCHKTSQR,
      $                   CCHKHE_AA_2STAGE, CDRVHE_AA_2STAGE,
      $                   CCHKSY_AA_2STAGE, CDRVSY_AA_2STAGE
@@ -241,6 +242,7 @@
 *     ..
 *     .. Executable Statements ..
 *
+      CALL SET_LAPACK_XERBLA(XER_REPLACE)
       S1 = SECOND( )
       LDA = NMAX
       FATAL = .FALSE.
@@ -1038,7 +1040,7 @@
 *
 *        QR:  QR factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN
@@ -1055,7 +1057,7 @@
 *
 *        LQ:  LQ factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN
@@ -1072,7 +1074,7 @@
 *
 *        QL:  QL factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN
@@ -1089,7 +1091,7 @@
 *
 *        RQ:  RQ factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN

@@ -29,7 +29,8 @@
 *>     min || A*X - B ||
 *> using the QL factorization
 *>     A = Q*L
-*> computed by SGEQLF.
+*> computed by SGEQLF. Large right hand sides are scaled before
+*> applying Q, and the solution is returned at the original scale.
 *> \endverbatim
 *
 *  Arguments:
@@ -119,6 +120,7 @@
 *  =====================================================================
       SUBROUTINE SGEQLS( M, N, NRHS, A, LDA, TAU, B, LDB, WORK, LWORK,
      $                   INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK test routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -138,8 +140,18 @@
       REAL               ONE
       PARAMETER          ( ONE = 1.0E+0 )
 *     ..
+*     .. Local Scalars ..
+      REAL               BIGNUM, BNRM
+*     ..
+*     .. Local Arrays ..
+      REAL               RWORK( 1 )
+*     ..
+*     .. External Functions ..
+      REAL               SLAMCH, SLANGE
+      EXTERNAL           SLAMCH, SLANGE
+*     ..
 *     .. External Subroutines ..
-      EXTERNAL           SORMQL, STRSM, XERBLA
+      EXTERNAL           SLASCL, SORMQL, STRSM, XER_REPLACE
 *     ..
 *     .. Intrinsic Functions ..
       INTRINSIC          MAX
@@ -164,7 +176,7 @@
          INFO = -10
       END IF
       IF( INFO.NE.0 ) THEN
-         CALL XERBLA( 'SGEQLS', -INFO )
+         CALL XER_REPLACE( 'SGEQLS', -INFO )
          RETURN
       END IF
 *
@@ -172,6 +184,15 @@
 *
       IF( N.EQ.0 .OR. NRHS.EQ.0 .OR. M.EQ.0 )
      $   RETURN
+*
+*     Scale large right hand sides before applying Q: tau*w can
+*     overflow even when Q' * B and the solution are representable.
+*
+      BNRM = SLANGE( 'M', M, NRHS, B, LDB, RWORK )
+      BIGNUM = SLAMCH( 'Precision' ) / SLAMCH( 'Safe minimum' )
+      IF( BNRM.GT.BIGNUM )
+     $   CALL SLASCL( 'G', 0, 0, BNRM, BIGNUM, M, NRHS, B, LDB,
+     $                INFO )
 *
 *     B := Q' * B
 *
@@ -182,6 +203,10 @@
 *
       CALL STRSM( 'Left', 'Lower', 'No transpose', 'Non-unit', N, NRHS,
      $            ONE, A( M-N+1, 1 ), LDA, B( M-N+1, 1 ), LDB )
+*
+      IF( BNRM.GT.BIGNUM )
+     $   CALL SLASCL( 'G', 0, 0, BIGNUM, BNRM, M, NRHS, B, LDB,
+     $                INFO )
 *
       RETURN
 *

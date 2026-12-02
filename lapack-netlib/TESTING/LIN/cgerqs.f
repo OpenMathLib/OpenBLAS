@@ -29,7 +29,8 @@
 *>     min || A*X - B ||
 *> using the RQ factorization
 *>     A = R*Q
-*> computed by CGERQF.
+*> computed by CGERQF. The triangular solve uses scaled
+*> complex division to avoid intermediate overflow.
 *> \endverbatim
 *
 *  Arguments:
@@ -119,6 +120,7 @@
 *  =====================================================================
       SUBROUTINE CGERQS( M, N, NRHS, A, LDA, TAU, B, LDB, WORK, LWORK,
      $                   INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK test routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -135,12 +137,18 @@
 *  =====================================================================
 *
 *     .. Parameters ..
-      COMPLEX            CZERO, CONE
-      PARAMETER          ( CZERO = ( 0.0E+0, 0.0E+0 ),
-     $                   CONE = ( 1.0E+0, 0.0E+0 ) )
+      COMPLEX            CZERO
+      PARAMETER          ( CZERO = ( 0.0E+0, 0.0E+0 ) )
+*     ..
+*     .. Local Scalars ..
+      INTEGER            I, J
+*     ..
+*     .. External Functions ..
+      COMPLEX            CLADIV
+      EXTERNAL           CLADIV
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           CLASET, CTRSM, CUNMRQ, XERBLA
+      EXTERNAL           CAXPY, CLASET, CUNMRQ, XER_REPLACE
 *     ..
 *     .. Intrinsic Functions ..
       INTRINSIC          MAX
@@ -165,7 +173,7 @@
          INFO = -10
       END IF
       IF( INFO.NE.0 ) THEN
-         CALL XERBLA( 'CGERQS', -INFO )
+         CALL XER_REPLACE( 'CGERQS', -INFO )
          RETURN
       END IF
 *
@@ -176,8 +184,17 @@
 *
 *     Solve R*X = B(n-m+1:n,:)
 *
-      CALL CTRSM( 'Left', 'Upper', 'No transpose', 'Non-unit', M, NRHS,
-     $            CONE, A( 1, N-M+1 ), LDA, B( N-M+1, 1 ), LDB )
+*     LADIV avoids overflow in intrinsic complex division. Scaling
+*     all of B instead could erase small solution components.
+*
+      DO 20 J = 1, NRHS
+         DO 10 I = M, 1, -1
+            B( N-M+I, J ) = CLADIV( B( N-M+I, J ),
+     $                              A( I, N-M+I ) )
+            CALL CAXPY( I-1, -B( N-M+I, J ), A( 1, N-M+I ),
+     $                  1, B( N-M+1, J ), 1 )
+   10    CONTINUE
+   20 CONTINUE
 *
 *     Set B(1:n-m,:) to zero
 *
