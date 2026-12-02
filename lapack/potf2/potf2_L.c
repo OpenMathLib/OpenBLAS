@@ -71,7 +71,7 @@ blasint CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa,
 
     ajj = *(aoffset + j) - DOTU_K(j, a + j, lda, a + j, lda);
 
-    if (ajj <= 0){
+    if (ajj <= 0|| ajj!=ajj){
       *(aoffset + j) = ajj;
       return j + 1;
     }
