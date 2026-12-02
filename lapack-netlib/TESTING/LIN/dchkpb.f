@@ -169,6 +169,7 @@
       SUBROUTINE DCHKPB( DOTYPE, NN, NVAL, NNB, NBVAL, NNS, NSVAL,
      $                   THRESH, TSTERR, NMAX, A, AFAC, AINV, B, X,
      $                   XACT, WORK, RWORK, IWORK, NOUT )
+      IMPLICIT NONE
 *
 *  -- LAPACK test routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -192,7 +193,7 @@
       DOUBLE PRECISION   ONE, ZERO
       PARAMETER          ( ONE = 1.0D+0, ZERO = 0.0D+0 )
       INTEGER            NTYPES, NTESTS
-      PARAMETER          ( NTYPES = 8, NTESTS = 7 )
+      PARAMETER          ( NTYPES = 9, NTESTS = 7 )
       INTEGER            NBW
       PARAMETER          ( NBW = 4 )
 *     ..
@@ -205,6 +206,7 @@
      $                   LDA, LDAB, MODE, N, NB, NERRS, NFAIL, NIMAT,
      $                   NKD, NRHS, NRUN
       DOUBLE PRECISION   AINVNM, ANORM, CNDNUM, RCOND, RCONDC
+      DOUBLE PRECISION   RNAN, RONE
 *     ..
 *     .. Local Arrays ..
       INTEGER            ISEED( 4 ), ISEEDY( 4 ), KDVAL( NBW )
@@ -221,7 +223,7 @@
      $                   DSWAP, XLAENV
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          MAX, MIN
+      INTRINSIC          MAX, MIN, SQRT
 *     ..
 *     .. Scalars in Common ..
       LOGICAL            LERR, OK
@@ -394,6 +396,22 @@
                         CALL DSWAP( I2-IZERO+1, A( IOFF ), 1,
      $                              WORK( IW ), 1 )
                      END IF
+                  END IF
+*
+*                 Type 9:  put a NaN on the last diagonal entry.  The
+*                 factorization must report it like a nonpositive
+*                 pivot.
+*
+                  IF( IMAT.EQ.9 ) THEN
+                     IZERO = N
+                     RONE = ONE
+                     RNAN = SQRT( -RONE )
+                     IF( IUPLO.EQ.1 ) THEN
+                        IOFF = ( N-1 )*LDAB + KD + 1
+                     ELSE
+                        IOFF = ( N-1 )*LDAB + 1
+                     END IF
+                     A( IOFF ) = RNAN
                   END IF
 *
 *                 Do for each value of NB in NBVAL
