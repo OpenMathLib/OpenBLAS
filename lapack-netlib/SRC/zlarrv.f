@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download ZLARRV + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/zlarrv.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/zlarrv.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -266,7 +264,7 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup complex16OTHERauxiliary
+*> \ingroup larrv
 *
 *> \par Contributors:
 *  ==================
@@ -283,6 +281,7 @@
      $                   RTOL1, RTOL2, W, WERR, WGAP,
      $                   IBLOCK, INDEXW, GERS, Z, LDZ, ISUPPZ,
      $                   WORK, IWORK, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK auxiliary routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -303,6 +302,8 @@
 *  =====================================================================
 *
 *     .. Parameters ..
+      INTEGER            DP
+      PARAMETER          ( DP = KIND( 0.0D0 ) )
       INTEGER            MAXITR
       PARAMETER          ( MAXITR = 10 )
       COMPLEX*16         CZERO
@@ -334,12 +335,13 @@
       EXTERNAL           DLAMCH
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           DCOPY, DLARRB, DLARRF, ZDSCAL, ZLAR1V,
+      EXTERNAL           DCOPY, DLARRB, DLARRF, ZDSCAL,
+     $                   ZLAR1V,
      $                   ZLASET
 *     ..
 *     .. Intrinsic Functions ..
       INTRINSIC ABS, DBLE, MAX, MIN
-      INTRINSIC DCMPLX
+      INTRINSIC CMPLX
 *     ..
 *     .. Executable Statements ..
 *     ..
@@ -461,7 +463,7 @@
 *        This is for a 1x1 block
          IF( IBEGIN.EQ.IEND ) THEN
             DONE = DONE+1
-            Z( IBEGIN, WBEGIN ) = DCMPLX( ONE, ZERO )
+            Z( IBEGIN, WBEGIN ) = CMPLX( ONE, ZERO, KIND=DP )
             ISUPPZ( 2*WBEGIN-1 ) = IBEGIN
             ISUPPZ( 2*WBEGIN ) = IBEGIN
             W( WBEGIN ) = W( WBEGIN ) + SIGMA
@@ -702,6 +704,10 @@
      $                       WERR(WBEGIN),WORK( INDWRK ),
      $                       IWORK( IINDWK ), PIVMIN, SPDIAM,
      $                       IN, IINFO )
+                        IF( IINFO.NE.0 ) THEN
+                           INFO = -1
+                           RETURN
+                        END IF
  55                  CONTINUE
 *
                      IF((WBEGIN+NEWLST-1.LT.DOL).OR.
@@ -733,17 +739,18 @@
 *                    workspace
                      DO 56 K = 1, IN-1
                         Z( IBEGIN+K-1, NEWFTT ) =
-     $                     DCMPLX( WORK( INDIN1+K-1 ), ZERO )
+     $                     CMPLX( WORK( INDIN1+K-1 ), ZERO, KIND=DP )
                         Z( IBEGIN+K-1, NEWFTT+1 ) =
-     $                     DCMPLX( WORK( INDIN2+K-1 ), ZERO )
+     $                     CMPLX( WORK( INDIN2+K-1 ), ZERO, KIND=DP )
    56                CONTINUE
                      Z( IEND, NEWFTT ) =
-     $                  DCMPLX( WORK( INDIN1+IN-1 ), ZERO )
+     $                  CMPLX( WORK( INDIN1+IN-1 ), ZERO, KIND=DP )
                      IF( IINFO.EQ.0 ) THEN
 *                       a new RRR for the cluster was found by DLARRF
 *                       update shift and store it
                         SSIGMA = SIGMA + TAU
-                        Z( IEND, NEWFTT+1 ) = DCMPLX( SSIGMA, ZERO )
+                        Z( IEND, NEWFTT+1 ) = CMPLX( SSIGMA, ZERO,
+     $                    KIND=DP )
 *                       WORK() are the midpoints and WERR() the semi-width
 *                       Note that the entries in W are unchanged.
                         DO 116 K = NEWFST, NEWLST
