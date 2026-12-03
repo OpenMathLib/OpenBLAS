@@ -180,8 +180,7 @@
      $                   CDRVHE_ROOK, CDRVHE_RK, CDRVHE_AA, CDRVHP,
      $                   CDRVLS, CDRVPB, CDRVPO, CDRVPP, CDRVPT, CDRVSP,
      $                   CDRVSY, CDRVSY_ROOK, CDRVSY_RK, CDRVSY_AA,
-     $                   ILAVER, CCHKQRT, CCHKQRTP,
-     $                   SET_LAPACK_XERBLA, XER_REPLACE,
+     $                   ILAVER, CCHKQRT, CCHKQRTP, XERBLA,
      $                   CCHKLQT, CCHKLQTP, CCHKTSQR,
      $                   CCHKHE_AA_2STAGE, CDRVHE_AA_2STAGE,
      $                   CCHKSY_AA_2STAGE, CDRVSY_AA_2STAGE
@@ -242,7 +241,6 @@
 *     ..
 *     .. Executable Statements ..
 *
-      CALL SET_LAPACK_XERBLA(XER_REPLACE)
       S1 = SECOND( )
       LDA = NMAX
       FATAL = .FALSE.
