@@ -643,12 +643,15 @@
       PARAMETER          ( CREL = .FALSE. )
 *     ..
 *     .. Local Scalars ..
+      CHARACTER          JOBZ
+      INTEGER            JOBNUM
       LOGICAL            BADNN, TRYRAC
       INTEGER            I, IINFO, IL, IMODE, INDE, INDRWK, ITEMP,
      $                   ITYPE, IU, J, JC, JR, JSIZE, JTYPE, LGN,
      $                   LIWEDC, LOG2UI, LRWEDC, LWEDC, M, M2, M3,
      $                   MTYPES, N, NAP, NBLOCK, NERRS, NMATS, NMAX,
      $                   NSPLIT, NTEST, NTESTT
+      DOUBLE PRECISION   RNAN, RONE
       DOUBLE PRECISION   ABSTOL, ANINV, ANORM, COND, OVFL, RTOVFL,
      $                   RTUNFL, TEMP1, TEMP2, TEMP3, TEMP4, ULP,
      $                   ULPINV, UNFL, VL, VU
@@ -675,7 +678,7 @@
      $                   ZUNGTR, ZUPGTR
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          ABS, DBLE, DCONJG, INT, LOG, MAX, MIN, SQRT
+      INTRINSIC          ABS, CONJG, DBLE, INT, LOG, MAX, MIN, SQRT
 *     ..
 *     .. Data statements ..
       DATA               KTYPE / 1, 2, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 8,
@@ -912,7 +915,7 @@
                   IF( TEMP1.GT.HALF*TEMP2 ) THEN
                      A( I-1, I ) = A( I-1, I )*
      $                             ( HALF*TEMP2 / ( UNFL+TEMP1 ) )
-                     A( I, I-1 ) = DCONJG( A( I-1, I ) )
+                     A( I, I-1 ) = CONJG( A( I-1, I ) )
                   END IF
    90          CONTINUE
 *
@@ -2049,9 +2052,57 @@
 *
 *     Summary
 *
+*
+*     ZSTEMR must return for a tridiagonal matrix that contains a NaN
+*     instead of widening a bracket forever.  A NaN pivot is never
+*     counted, so the Sturm count of such a matrix never reaches the
+*     index of the wanted eigenvalue, and the widening loops of
+*     DLARRB, which refines the eigenvalues of a representation, and
+*     of DLARRJ, which refines them on the matrix itself when no
+*     eigenvectors are wanted, can only be ended by a bound on the
+*     step.  Any nonnegative INFO is accepted: the test is that the
+*     call returns at all.
+*
+      IF( NMAX.GE.3 .AND. LRWORK.GE.18*NMAX .AND.
+     $    LIWORK.GE.12*NMAX .AND.
+     $    ILAENV( 10, 'ZSTEMR', 'VA', 1, 0, 0, 0 ).EQ.1 .AND.
+     $    ILAENV( 11, 'ZSTEMR', 'VA', 1, 0, 0, 0 ).EQ.1 ) THEN
+         N = NMAX
+         RONE = ONE
+         RNAN = SQRT( -RONE )
+         DO 330 JOBNUM = 1, 2
+            IF( JOBNUM.EQ.1 ) THEN
+               JOBZ = 'V'
+            ELSE
+               JOBZ = 'N'
+            END IF
+            DO 320 J = 1, N
+               SD( J ) = DBLE( J )
+               SE( J ) = ONE / DBLE( J+1 )
+  320       CONTINUE
+            SD( 1 ) = RNAN
+            SE( N ) = ZERO
+            VL = ZERO
+            VU = ZERO
+            IL = 0
+            IU = 0
+            TRYRAC = .TRUE.
+            CALL ZSTEMR( JOBZ, 'A', N, SD, SE, VL, VU, IL, IU, M,
+     $                   WR, Z, LDU, N, IWORK( 1 ), TRYRAC, RWORK,
+     $                   LRWORK, IWORK( 2*N+1 ), LIWORK-2*N, IINFO )
+            IF( IINFO.LT.0 ) THEN
+               WRITE( NOUNIT, FMT = 9986 )JOBZ, IINFO
+               NERRS = NERRS + 1
+            END IF
+            NTESTT = NTESTT + 1
+  330    CONTINUE
+      END IF
+*
       CALL DLASUM( 'ZST', NOUNIT, NERRS, NTESTT )
       RETURN
 *
+ 9986 FORMAT( ' ZCHKST: ZSTEMR( ', A1, ', A ) on a matrix with a',
+     $      ' NaN returned INFO=', I6 )
  9982 FORMAT( ' ZCHKST: ZSTEDC( V ) with N=', I5, ' returned INFO=',
      $      I6 )
  9981 FORMAT( ' ZCHKST: ZSTEDC( V ) with N=', I5, ' overwrote ', I6,
