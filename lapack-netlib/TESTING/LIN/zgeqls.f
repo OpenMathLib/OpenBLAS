@@ -149,7 +149,7 @@
       EXTERNAL           DLAMCH
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           XER_REPLACE, ZLASCL, ZTRSM, ZUNMQL
+      EXTERNAL           XERBLA, ZLASCL, ZTRSM, ZUNMQL
 *     ..
 *     .. Intrinsic Functions ..
       INTRINSIC          ABS, AIMAG, DBLE, MAX
@@ -174,7 +174,7 @@
          INFO = -10
       END IF
       IF( INFO.NE.0 ) THEN
-         CALL XER_REPLACE( 'ZGEQLS', -INFO )
+         CALL XERBLA( 'ZGEQLS', -INFO )
          RETURN
       END IF
 *

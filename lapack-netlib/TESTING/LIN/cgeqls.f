@@ -149,7 +149,7 @@
       EXTERNAL           SLAMCH
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           CLASCL, CTRSM, CUNMQL, XER_REPLACE
+      EXTERNAL           CLASCL, CTRSM, CUNMQL, XERBLA
 *     ..
 *     .. Intrinsic Functions ..
       INTRINSIC          ABS, AIMAG, MAX, REAL
@@ -174,7 +174,7 @@
          INFO = -10
       END IF
       IF( INFO.NE.0 ) THEN
-         CALL XER_REPLACE( 'CGEQLS', -INFO )
+         CALL XERBLA( 'CGEQLS', -INFO )
          RETURN
       END IF
 *
