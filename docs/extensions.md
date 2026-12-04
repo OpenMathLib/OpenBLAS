@@ -16,6 +16,15 @@ This page documents those non-standard APIs.
 | cblas_?gemm_batch | s,d,c,z,b | `gemm` with several groups of input data |
 | cblas_?gemm_batch_strided | s,d,c,z,b | `gemm` with groups of data stored at fixed offsets in the input arrays |
 
+### Complex GEADD operations on A
+
+For `cblas_cgeadd` and `cblas_zgeadd` with `transC=CblasNoTrans`, the operation
+is `C = alpha*op(A) + beta*C`. The `transA` argument selects `A`, `A^T`,
+`conj(A)`, or `conj(A)^T` with `CblasNoTrans`, `CblasTrans`,
+`CblasConjNoTrans`, or `CblasConjTrans`, respectively. The Fortran-style
+`cgeadd` and `zgeadd` interfaces use `N`, `T`, `R`, or `C` for these A
+operations, accepting either letter case.
+
 ## bfloat16 functionality
 
 BLAS-like and conversion functions for `bfloat16` (available when OpenBLAS was compiled with `BUILD_BFLOAT16=1`):

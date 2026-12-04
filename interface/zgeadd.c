@@ -62,6 +62,8 @@ void NAME(blasint *M, blasint *N, FLOAT *ALPHA, FLOAT *a, blasint *LDA,
   blasint ldc = *LDC; 
 
   blasint info;
+  int conja = (*TRANS_A == 'C') || (*TRANS_A == 'c') ||
+              (*TRANS_A == 'R') || (*TRANS_A == 'r');
 char transa = (*TRANS_A == 'T') || (*TRANS_A == 't') || (*TRANS_A == 'C') || (*TRANS_A == 'c');
 char transc = (*TRANS_C == 'T') || (*TRANS_C == 't') || (*TRANS_C == 'C') || (*TRANS_C == 'c');
 
@@ -112,6 +114,7 @@ void CNAME(enum CBLAS_ORDER order,
 	   FLOAT  *c, blasint ldc){ */
 
   blasint info, t;
+  int conja = (transa == CblasConjNoTrans) || (transa == CblasConjTrans);
 
   PRINT_DEBUG_CNAME;
 
@@ -178,10 +181,11 @@ if ( (transc == CblasNoTrans) || (transc == CblasConjNoTrans) ) {
   GEADD_K(m,n,ALPHA[0],ALPHA[1], a, lda, BETA[0], BETA[1], c, ldc,
         
           #ifdef CBLAS
-          (transa == CblasTrans) || (transa == CblasConjTrans),
+          /* Bit 0 transposes A; bit 1 conjugates it. */
+          ((transa == CblasTrans) || (transa == CblasConjTrans)) | (conja << 1),
           (transc == CblasTrans) || (transc == CblasConjTrans)
 #else
-          transa, transc
+          transa | (conja << 1), transc
 #endif
           );
 
