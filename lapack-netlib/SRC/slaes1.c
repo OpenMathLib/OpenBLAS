@@ -43,7 +43,7 @@ typedef int logical;
 typedef short int shortlogical;
 typedef char logical1;
 typedef char integer1;
-
+typedef int ftnlen;
 #define TRUE_ (1)
 #define FALSE_ (0)
 
@@ -261,10 +261,10 @@ static integer c_n1 = -1;
     integer i__1;
 
     /* Local variables */
-    extern /* Subroutine */ void slaed8_br__(integer *, integer *, integer *, 
+    extern /* Subroutine */ void slaed8_br_(integer *, integer *, integer *, 
 	    real *, real *, integer *, integer *, real *, integer *, real *, 
 	    real *, real *, integer *, real *, integer *, integer *, integer *
-	    , real *, integer *, integer *, integer *), slaed9_br__(integer *,
+	    , real *, integer *, integer *, integer *), slaed9_br_(integer *,
 	     integer *, real *, real *, integer *, real *, integer *, real *, 
 	    real *, real *, real *, real *, real *, real *, real *, integer *)
 	    ;
@@ -341,7 +341,7 @@ static integer c_n1 = -1;
 /*     GIVNUM -> DREC(1:2N); these are kept as the record. */
 
     rhow = *rho;
-    slaed8_br__(&c__2, k, n, &d__[1], &work[iq], &c__2, &indxq[1], &rhow, 
+    slaed8_br_(&c__2, k, n, &d__[1], &work[iq], &c__2, &indxq[1], &rhow, 
 	    cutpnt, &work[iz], &work[idlm], &work[iq2], &c__2, &work[iw], &
 	    irec[1], ngiv, &irec[*n + 1], &drec[1], &iwork[1], &iwork[*n + 1],
 	     info);
@@ -366,7 +366,7 @@ static integer c_n1 = -1;
 
 /*        Secular roots, corrected weights and the two parent rows. */
 
-	slaed9_br__(k, &c__2, &d__[1], &work[iq2], &c__2, &work[iq], &c__2, &
+	slaed9_br_(k, &c__2, &d__[1], &work[iq2], &c__2, &work[iq], &c__2, &
 		rhow, &work[idlm], &work[iw], &work[idel], &work[iwp], &work[
 		iwsgn], &work[itau], &work[inear], info);
 	if (*info != 0) {

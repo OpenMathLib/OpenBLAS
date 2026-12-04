@@ -41,7 +41,7 @@ typedef int logical;
 typedef short int shortlogical;
 typedef char logical1;
 typedef char integer1;
-
+typedef int ftnlen;
 #define TRUE_ (1)
 #define FALSE_ (0)
 
@@ -52,18 +52,6 @@ typedef char integer1;
 
 #define VOID void
 
-union Multitype {	/* for multiple entry points */
-	integer1 g;
-	shortint h;
-	integer i;
-	/* longint j; */
-	real r;
-	doublereal d;
-	complex c;
-	doublecomplex z;
-	};
-
-typedef union Multitype Multitype;
 
 struct Vardesc {	/* for Namelist */
 	char *name;
@@ -270,7 +258,7 @@ static real c_b13 = 0.f;
     if (*kb <= 0) {
 	return;
     }
-    nleaf = pow_ii(&c__2, tlvls);
+    nleaf = pow_ii(c__2, *tlvls);
 
 /*     A single leaf: copy selected columns of its checkpoint. */
 

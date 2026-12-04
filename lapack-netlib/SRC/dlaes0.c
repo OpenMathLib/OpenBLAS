@@ -41,7 +41,7 @@ typedef int logical;
 typedef short int shortlogical;
 typedef char logical1;
 typedef char integer1;
-
+typedef int ftnlen;
 #define TRUE_ (1)
 #define FALSE_ (0)
 
@@ -51,19 +51,6 @@ typedef char integer1;
 #endif
 
 #define VOID void
-
-union Multitype {	/* for multiple entry points */
-	integer1 g;
-	shortint h;
-	integer i;
-	/* longint j; */
-	real r;
-	doublereal d;
-	complex c;
-	doublecomplex z;
-	};
-
-typedef union Multitype Multitype;
 
 struct Vardesc {	/* for Namelist */
 	char *name;
@@ -335,7 +322,7 @@ L10:
 	    submat = iwork[i__] + 1;
 	    matsiz = iwork[i__ + 1] - iwork[i__];
 	}
-	h__ = pow_ii(&c__2, tlvls) + i__;
+	h__ = pow_ii(c__2, *tlvls) + i__;
 	if (*dptr - 1 + matsiz * matsiz > *ldrec) {
 	    *info = -1;
 	    return;
@@ -390,7 +377,7 @@ L70:
 		++curprb;
 	    }
 	    i__2 = *tlvls - curlvl;
-	    h__ = pow_ii(&c__2, &i__2) + curprb;
+	    h__ = pow_ii(c__2, i__2) + curprb;
 	    i__2 = *lirec - *iptr + 1;
 	    i__3 = *ldrec - *dptr + 1;
 	    dlaes1_(&matsiz, &msd2, &d__[submat], &indxq[submat], &e[submat + 

@@ -41,7 +41,7 @@ typedef int logical;
 typedef short int shortlogical;
 typedef char logical1;
 typedef char integer1;
-
+typedef int ftnlen;
 #define TRUE_ (1)
 #define FALSE_ (0)
 
@@ -52,19 +52,6 @@ typedef char integer1;
 
 
 #define VOID void
-
-union Multitype {	/* for multiple entry points */
-	integer1 g;
-	shortint h;
-	integer i;
-	/* longint j; */
-	real r;
-	doublereal d;
-	complex c;
-	doublecomplex z;
-	};
-
-typedef union Multitype Multitype;
 
 struct Vardesc {	/* for Namelist */
 	char *name;
@@ -599,7 +586,7 @@ L50:
 		    start], &sz, info);
 	    iwork[ibtlv + nblock - 1] = tlv;
 	    i__1 = tlv + 1;
-	    ntptr += (pow_ii(&c__2, &i__1) - 1) * 7;
+	    ntptr += (pow_ii(c__2, i__1) - 1) * 7;
 	}
 	start = finish + 1;
 	goto L40;

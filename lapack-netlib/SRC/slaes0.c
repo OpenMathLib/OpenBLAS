@@ -345,7 +345,7 @@ L10:
 	    submat = iwork[i__] + 1;
 	    matsiz = iwork[i__ + 1] - iwork[i__];
 	}
-	h__ = pow_ii(&c__2, tlvls) + i__;
+	h__ = pow_ii(c__2, *tlvls) + i__;
 	if (*dptr - 1 + matsiz * matsiz > *ldrec) {
 	    *info = -1;
 	    return;
@@ -400,7 +400,7 @@ L70:
 		++curprb;
 	    }
 	    i__2 = *tlvls - curlvl;
-	    h__ = pow_ii(&c__2, &i__2) + curprb;
+	    h__ = pow_ii(c__2, i__2) + curprb;
 	    i__2 = *lirec - *iptr + 1;
 	    i__3 = *ldrec - *dptr + 1;
 	    slaes1_(&matsiz, &msd2, &d__[submat], &indxq[submat], &e[submat + 
