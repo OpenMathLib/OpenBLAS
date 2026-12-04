@@ -262,7 +262,7 @@ static doublereal c_b11 = 0.;
     /* Function Body */
     *info = 0;
     if (*n <= 0 || *nc <= 0) {
-	return 0;
+	return;
     }
     ds = *ngiv << 1;
 
@@ -275,7 +275,7 @@ static doublereal c_b11 = 0.;
 	    dlaed4_(k, &jj, &drec[ds + 1], &drec[ds + *k + 1], &panel[(jj - 1)
 		     * *k + 1], &drec[ds + (*k << 1) + 1], &dlam, info);
 	    if (*info != 0) {
-		return 0;
+		return;
 	    }
 /* L10: */
 	}
@@ -327,7 +327,7 @@ static doublereal c_b11 = 0.;
 	    }
 /* L40: */
 	}
-	return 0;
+	return;
     }
 
 /*     Step 1: TMP(1:K,:) = Y * C(1:K,:). */
@@ -404,7 +404,7 @@ static doublereal c_b11 = 0.;
 	}
 /* L90: */
     }
-    return 0;
+    return;
 
 /*     End of DLAES3 */
 

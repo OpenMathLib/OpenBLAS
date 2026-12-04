@@ -330,7 +330,7 @@ L10:
 	h__ = pow_ii(&c__2, tlvls) + i__;
 	if (*dptr - 1 + matsiz * matsiz > *ldrec) {
 	    *info = -1;
-	    return 0;
+	    return;
 	}
 	ssteqr_("I", &matsiz, &d__[submat], &e[submat], &drec[*dptr], &matsiz,
 		 &work[1], info);
@@ -341,7 +341,7 @@ L10:
 	    } else {
 		*info = submat * (*n + 1) + submat + matsiz - 1;
 	    }
-	    return 0;
+	    return;
 	}
 	nt[h__ * nt_dim1 + 1] = submat;
 	nt[h__ * nt_dim1 + 2] = matsiz;
@@ -398,7 +398,7 @@ L70:
 			*info = submat * (*n + 1) + submat + matsiz - 1;
 		    }
 		}
-		return 0;
+		return;
 	    }
 	    nt[h__ * nt_dim1 + 1] = submat;
 	    nt[h__ * nt_dim1 + 2] = matsiz;
@@ -416,7 +416,7 @@ L70:
 	++curlvl;
 	goto L70;
     }
-    return 0;
+    return;
 
 /*     End of SLAES0 */
 

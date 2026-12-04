@@ -252,7 +252,7 @@ static doublereal c_b13 = 0.;
     /* Function Body */
     *info = 0;
     if (*kb <= 0) {
-	return 0;
+	return;
     }
     nleaf = pow_ii(&c__2, tlvls);
 
@@ -270,7 +270,7 @@ static doublereal c_b13 = 0.;
 	    }
 /* L20: */
 	}
-	return 0;
+	return;
     }
 
 /*     Root: generate only the columns selected by the implicit S. */
@@ -279,7 +279,7 @@ static doublereal c_b13 = 0.;
 	    6]], &drec[nt[nt_dim1 + 7]], kb, &icol[1], &c__[c_offset], n, &
 	    tmp[tmp_offset], n, &panel[1], nb, info);
     if (*info != 0) {
-	return 0;
+	return;
     }
 
 /*     Heap order visits every parent before its children. All KB */
@@ -293,7 +293,7 @@ static doublereal c_b13 = 0.;
 		h__ * nt_dim1 + 7]], kb, &icol[1], &c__[r0 + c_dim1], n, &tmp[
 		tmp_offset], n, &panel[1], nb, info);
 	if (*info != 0) {
-	    return 0;
+	    return;
 	}
 /* L30: */
     }
@@ -333,6 +333,6 @@ static doublereal c_b13 = 0.;
 	}
 /* L70: */
     }
-    return 0;
+    return;
 } /* dlaes2_ */
 

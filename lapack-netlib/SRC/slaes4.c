@@ -255,7 +255,7 @@ typedef struct Namelist Namelist;
 	s[i__] /= temp;
 /* L20: */
     }
-    return 0;
+    return;
 
 /*     End of SLAES4 */
 

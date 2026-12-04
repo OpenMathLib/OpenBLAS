@@ -259,7 +259,7 @@ static real c_b11 = 0.f;
     /* Function Body */
     *info = 0;
     if (*n <= 0 || *nc <= 0) {
-	return 0;
+	return;
     }
     ds = *ngiv << 1;
 
@@ -272,7 +272,7 @@ static real c_b11 = 0.f;
 	    slaed4_(k, &jj, &drec[ds + 1], &drec[ds + *k + 1], &panel[(jj - 1)
 		     * *k + 1], &drec[ds + (*k << 1) + 1], &dlam, info);
 	    if (*info != 0) {
-		return 0;
+		return;
 	    }
 /* L10: */
 	}
@@ -324,7 +324,7 @@ static real c_b11 = 0.f;
 	    }
 /* L40: */
 	}
-	return 0;
+	return;
     }
 
 /*     Step 1: TMP(1:K,:) = Y * C(1:K,:). */
@@ -401,7 +401,7 @@ static real c_b11 = 0.f;
 	}
 /* L90: */
     }
-    return 0;
+    return;
 
 /*     End of SLAES3 */
 

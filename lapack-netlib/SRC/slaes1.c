@@ -297,11 +297,11 @@ static integer c_n1 = -1;
     *liu = 0;
     *ldu = 0;
     if (*n <= 0) {
-	return 0;
+	return;
     }
     if (*lirec < *n * 3 || *ldrec < *n * 7) {
 	*info = -1;
-	return 0;
+	return;
     }
 
 /*     Workspace: Z, DLAMBDA, W (N each), Q, Q2 (2*N each), */
@@ -346,7 +346,7 @@ static integer c_n1 = -1;
 	    irec[1], ngiv, &irec[*n + 1], &drec[1], &iwork[1], &iwork[*n + 1],
 	     info);
     if (*info != 0) {
-	return 0;
+	return;
     }
     ds = *ngiv << 1;
     *liu = *n + (*ngiv << 1);
@@ -370,7 +370,7 @@ static integer c_n1 = -1;
 		rhow, &work[idlm], &work[iw], &work[idel], &work[iwp], &work[
 		iwsgn], &work[itau], &work[inear], info);
 	if (*info != 0) {
-	    return 0;
+	    return;
 	}
 
 	if (*k >= 3) {
@@ -400,7 +400,7 @@ static integer c_n1 = -1;
 	bhi[j] = work[iq + (j - 1 << 1) + 1];
 /* L40: */
     }
-    return 0;
+    return;
 
 /*     End of SLAES1 */
 

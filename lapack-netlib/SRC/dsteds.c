@@ -460,13 +460,13 @@ L25:
     if (*info != 0) {
 	i__1 = -(*info);
 	xerbla_("DSTEDS", &i__1, (ftnlen)6);
-	return 0;
+	return;
     } else if (lquery) {
-	return 0;
+	return;
     }
 
     if (*n == 0) {
-	return 0;
+	return;
     }
     if (*m > 0) {
 	dlaset_("A", n, m, &c_b15, &c_b15, &z__[z_offset], ldz);
@@ -475,7 +475,7 @@ L25:
 	if (*m == 1) {
 	    z__[z_dim1 + 1] = 1.;
 	}
-	return 0;
+	return;
     }
 
 /*     Real workspace layout. */
@@ -519,7 +519,7 @@ L25:
 	    z__[isel[i__] + i__ * z_dim1] = 1.;
 /* L30: */
 	}
-	return 0;
+	return;
     }
 
 /*     First pass on each unreduced block (splitting test of DSTEDC). */
@@ -735,7 +735,7 @@ L180:
 L200:
     work[1] = droundup_lwork__(&lwmin);
     iwork[1] = liwmin;
-    return 0;
+    return;
 
 /*     End of DSTEDS */
 
