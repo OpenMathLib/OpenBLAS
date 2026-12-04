@@ -308,3 +308,8 @@ hheei <hheei@users.noreply.github.com>
 
 * Ryan Curtin <ryan@ratml.org>
   * [2026-11-27] Fix TRMM kernels for mips architectures.
+
+* David Heffernan <https://github.com/davidheff>
+  * [2026-08-11] Take the float format from <float.h> in the C_LAPACK dlamch/slamch
+  * [2026-08-13] Make the AVX-512 asum/sum kernels independent of buffer alignment
+  * [2026-12-03] Fix core name reported for Prescott with DYNAMIC_LIST
