@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download SLALSD + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/slalsd.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/slalsd.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -145,6 +143,8 @@
 *>          INFO is INTEGER
 *>         = 0:  successful exit.
 *>         < 0:  if INFO = -i, the i-th argument had an illegal value.
+*>               INFO = -5 or -6 if D or E contains a NaN or an
+*>               infinity; XERBLA is not called in that case.
 *>         > 0:  The algorithm failed to compute a singular value while
 *>               working on the submatrix lying in rows and columns
 *>               INFO/(N+1) through MOD(INFO,N+1).
@@ -158,7 +158,7 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup realOTHERcomputational
+*> \ingroup lalsd
 *
 *> \par Contributors:
 *  ==================
@@ -170,6 +170,7 @@
 *  =====================================================================
       SUBROUTINE SLALSD( UPLO, SMLSIZ, N, NRHS, D, E, B, LDB, RCOND,
      $                   RANK, WORK, IWORK, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK computational routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -200,15 +201,18 @@
 *     ..
 *     .. External Functions ..
       INTEGER            ISAMAX
-      REAL               SLAMCH, SLANST
-      EXTERNAL           ISAMAX, SLAMCH, SLANST
+      REAL               SLAMCH, SLANGE, SLANST
+      LOGICAL            SISNAN, LSAME
+      EXTERNAL           ISAMAX, SLAMCH, SLANGE, SLANST, SISNAN,
+     $                   LSAME
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           SCOPY, SGEMM, SLACPY, SLALSA, SLARTG, SLASCL,
+      EXTERNAL           SCOPY, SGEMM, SLACPY, SLALSA, SLARTG,
+     $                   SLASCL,
      $                   SLASDA, SLASDQ, SLASET, SLASRT, SROT, XERBLA
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          ABS, INT, LOG, REAL, SIGN
+      INTRINSIC          ABS, INT, LOG, MAX, REAL, SIGN
 *     ..
 *     .. Executable Statements ..
 *
@@ -242,14 +246,30 @@
 *
 *     Quick return if possible.
 *
-      IF( N.EQ.0 ) THEN
+      IF( N.EQ.0 )
+     $   RETURN
+*
+*     Return INFO = -5 or -6, without calling XERBLA, if D or E
+*     contains a NaN or an infinity.
+*
+      ORGNRM = SLANGE( 'M', N, 1, D, N, WORK )
+      IF( SISNAN( ORGNRM ) .OR. ORGNRM.GT.SLAMCH( 'Overflow' ) ) THEN
+         INFO = -5
          RETURN
-      ELSE IF( N.EQ.1 ) THEN
+      END IF
+      ORGNRM = SLANGE( 'M', N-1, 1, E, MAX( 1, N-1 ), WORK )
+      IF( SISNAN( ORGNRM ) .OR. ORGNRM.GT.SLAMCH( 'Overflow' ) ) THEN
+         INFO = -6
+         RETURN
+      END IF
+*
+      IF( N.EQ.1 ) THEN
          IF( D( 1 ).EQ.ZERO ) THEN
             CALL SLASET( 'A', 1, NRHS, ZERO, ZERO, B, LDB )
          ELSE
             RANK = 1
-            CALL SLASCL( 'G', 0, 0, D( 1 ), ONE, 1, NRHS, B, LDB, INFO )
+            CALL SLASCL( 'G', 0, 0, D( 1 ), ONE, 1, NRHS, B, LDB,
+     $                   INFO )
             D( 1 ) = ABS( D( 1 ) )
          END IF
          RETURN
@@ -257,7 +277,7 @@
 *
 *     Rotate the matrix if it is lower bidiagonal.
 *
-      IF( UPLO.EQ.'L' ) THEN
+      IF( LSAME( UPLO, 'L' ) ) THEN
          DO 10 I = 1, N - 1
             CALL SLARTG( D( I ), E( I ), CS, SN, R )
             D( I ) = R
@@ -275,7 +295,8 @@
                DO 20 J = 1, N - 1
                   CS = WORK( J*2-1 )
                   SN = WORK( J*2 )
-                  CALL SROT( 1, B( J, I ), 1, B( J+1, I ), 1, CS, SN )
+                  CALL SROT( 1, B( J, I ), 1, B( J+1, I ), 1, CS,
+     $                       SN )
    20          CONTINUE
    30       CONTINUE
          END IF
@@ -299,7 +320,8 @@
       IF( N.LE.SMLSIZ ) THEN
          NWORK = 1 + N*N
          CALL SLASET( 'A', N, N, ZERO, ONE, WORK, N )
-         CALL SLASDQ( 'U', 0, N, N, 0, NRHS, D, E, WORK, N, WORK, N, B,
+         CALL SLASDQ( 'U', 0, N, N, 0, NRHS, D, E, WORK, N, WORK, N,
+     $                B,
      $                LDB, WORK( NWORK ), INFO )
          IF( INFO.NE.0 ) THEN
             RETURN
@@ -307,14 +329,17 @@
          TOL = RCND*ABS( D( ISAMAX( N, D, 1 ) ) )
          DO 40 I = 1, N
             IF( D( I ).LE.TOL ) THEN
-               CALL SLASET( 'A', 1, NRHS, ZERO, ZERO, B( I, 1 ), LDB )
+               CALL SLASET( 'A', 1, NRHS, ZERO, ZERO, B( I, 1 ),
+     $                      LDB )
             ELSE
-               CALL SLASCL( 'G', 0, 0, D( I ), ONE, 1, NRHS, B( I, 1 ),
+               CALL SLASCL( 'G', 0, 0, D( I ), ONE, 1, NRHS, B( I,
+     $                      1 ),
      $                      LDB, INFO )
                RANK = RANK + 1
             END IF
    40    CONTINUE
-         CALL SGEMM( 'T', 'N', N, NRHS, N, ONE, WORK, N, B, LDB, ZERO,
+         CALL SGEMM( 'T', 'N', N, NRHS, N, ONE, WORK, N, B, LDB,
+     $               ZERO,
      $               WORK( NWORK ), N )
          CALL SLACPY( 'A', N, NRHS, WORK( NWORK ), N, B, LDB )
 *
@@ -462,7 +487,8 @@
 *        subproblems were not solved explicitly.
 *
          IF( ABS( D( I ) ).LE.TOL ) THEN
-            CALL SLASET( 'A', 1, NRHS, ZERO, ZERO, WORK( BX+I-1 ), N )
+            CALL SLASET( 'A', 1, NRHS, ZERO, ZERO, WORK( BX+I-1 ),
+     $                   N )
          ELSE
             RANK = RANK + 1
             CALL SLASCL( 'G', 0, 0, D( I ), ONE, 1, NRHS,
@@ -486,7 +512,8 @@
      $                  WORK( VT+ST1 ), N, WORK( BXST ), N, ZERO,
      $                  B( ST, 1 ), LDB )
          ELSE
-            CALL SLALSA( ICMPQ2, SMLSIZ, NSIZE, NRHS, WORK( BXST ), N,
+            CALL SLALSA( ICMPQ2, SMLSIZ, NSIZE, NRHS, WORK( BXST ),
+     $                   N,
      $                   B( ST, 1 ), LDB, WORK( U+ST1 ), N,
      $                   WORK( VT+ST1 ), IWORK( K+ST1 ),
      $                   WORK( DIFL+ST1 ), WORK( DIFR+ST1 ),
