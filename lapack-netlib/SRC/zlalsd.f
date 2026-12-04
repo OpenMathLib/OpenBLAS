@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download ZLALSD + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/zlalsd.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/zlalsd.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -153,6 +151,8 @@
 *>          INFO is INTEGER
 *>         = 0:  successful exit.
 *>         < 0:  if INFO = -i, the i-th argument had an illegal value.
+*>               INFO = -5 or -6 if D or E contains a NaN or an
+*>               infinity; XERBLA is not called in that case.
 *>         > 0:  The algorithm failed to compute a singular value while
 *>               working on the submatrix lying in rows and columns
 *>               INFO/(N+1) through MOD(INFO,N+1).
@@ -166,7 +166,7 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup complex16OTHERcomputational
+*> \ingroup lalsd
 *
 *> \par Contributors:
 *  ==================
@@ -178,6 +178,7 @@
 *  =====================================================================
       SUBROUTINE ZLALSD( UPLO, SMLSIZ, N, NRHS, D, E, B, LDB, RCOND,
      $                   RANK, WORK, RWORK, IWORK, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK computational routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -197,6 +198,8 @@
 *  =====================================================================
 *
 *     .. Parameters ..
+      INTEGER            DP
+      PARAMETER          ( DP = KIND( 0.0D0 ) )
       DOUBLE PRECISION   ZERO, ONE, TWO
       PARAMETER          ( ZERO = 0.0D0, ONE = 1.0D0, TWO = 2.0D0 )
       COMPLEX*16         CZERO
@@ -213,16 +216,19 @@
 *     ..
 *     .. External Functions ..
       INTEGER            IDAMAX
-      DOUBLE PRECISION   DLAMCH, DLANST
-      EXTERNAL           IDAMAX, DLAMCH, DLANST
+      DOUBLE PRECISION   DLAMCH, DLANGE, DLANST
+      LOGICAL            DISNAN, LSAME
+      EXTERNAL           IDAMAX, DLAMCH, DLANGE, DLANST, DISNAN,
+     $                   LSAME
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           DGEMM, DLARTG, DLASCL, DLASDA, DLASDQ, DLASET,
+      EXTERNAL           DGEMM, DLARTG, DLASCL, DLASDA, DLASDQ,
+     $                   DLASET,
      $                   DLASRT, XERBLA, ZCOPY, ZDROT, ZLACPY, ZLALSA,
      $                   ZLASCL, ZLASET
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          ABS, DBLE, DCMPLX, DIMAG, INT, LOG, SIGN
+      INTRINSIC          ABS, AIMAG, CMPLX, DBLE, INT, LOG, MAX, SIGN
 *     ..
 *     .. Executable Statements ..
 *
@@ -256,14 +262,30 @@
 *
 *     Quick return if possible.
 *
-      IF( N.EQ.0 ) THEN
+      IF( N.EQ.0 )
+     $   RETURN
+*
+*     Return INFO = -5 or -6, without calling XERBLA, if D or E
+*     contains a NaN or an infinity.
+*
+      ORGNRM = DLANGE( 'M', N, 1, D, N, RWORK )
+      IF( DISNAN( ORGNRM ) .OR. ORGNRM.GT.DLAMCH( 'Overflow' ) ) THEN
+         INFO = -5
          RETURN
-      ELSE IF( N.EQ.1 ) THEN
+      END IF
+      ORGNRM = DLANGE( 'M', N-1, 1, E, MAX( 1, N-1 ), RWORK )
+      IF( DISNAN( ORGNRM ) .OR. ORGNRM.GT.DLAMCH( 'Overflow' ) ) THEN
+         INFO = -6
+         RETURN
+      END IF
+*
+      IF( N.EQ.1 ) THEN
          IF( D( 1 ).EQ.ZERO ) THEN
             CALL ZLASET( 'A', 1, NRHS, CZERO, CZERO, B, LDB )
          ELSE
             RANK = 1
-            CALL ZLASCL( 'G', 0, 0, D( 1 ), ONE, 1, NRHS, B, LDB, INFO )
+            CALL ZLASCL( 'G', 0, 0, D( 1 ), ONE, 1, NRHS, B, LDB,
+     $                   INFO )
             D( 1 ) = ABS( D( 1 ) )
          END IF
          RETURN
@@ -271,7 +293,7 @@
 *
 *     Rotate the matrix if it is lower bidiagonal.
 *
-      IF( UPLO.EQ.'L' ) THEN
+      IF( LSAME( UPLO, 'L' ) ) THEN
          DO 10 I = 1, N - 1
             CALL DLARTG( D( I ), E( I ), CS, SN, R )
             D( I ) = R
@@ -289,7 +311,8 @@
                DO 20 J = 1, N - 1
                   CS = RWORK( J*2-1 )
                   SN = RWORK( J*2 )
-                  CALL ZDROT( 1, B( J, I ), 1, B( J+1, I ), 1, CS, SN )
+                  CALL ZDROT( 1, B( J, I ), 1, B( J+1, I ), 1, CS,
+     $                        SN )
    20          CONTINUE
    30       CONTINUE
          END IF
@@ -343,7 +366,7 @@
          DO 70 JCOL = 1, NRHS
             DO 60 JROW = 1, N
                J = J + 1
-               RWORK( J ) = DIMAG( B( JROW, JCOL ) )
+               RWORK( J ) = AIMAG( B( JROW, JCOL ) )
    60       CONTINUE
    70    CONTINUE
          CALL DGEMM( 'T', 'N', N, NRHS, N, ONE, RWORK( IRWU ), N,
@@ -354,17 +377,19 @@
             DO 80 JROW = 1, N
                JREAL = JREAL + 1
                JIMAG = JIMAG + 1
-               B( JROW, JCOL ) = DCMPLX( RWORK( JREAL ),
-     $                           RWORK( JIMAG ) )
+               B( JROW, JCOL ) = CMPLX( RWORK( JREAL ), RWORK( JIMAG ),
+     $                           KIND=DP )
    80       CONTINUE
    90    CONTINUE
 *
          TOL = RCND*ABS( D( IDAMAX( N, D, 1 ) ) )
          DO 100 I = 1, N
             IF( D( I ).LE.TOL ) THEN
-               CALL ZLASET( 'A', 1, NRHS, CZERO, CZERO, B( I, 1 ), LDB )
+               CALL ZLASET( 'A', 1, NRHS, CZERO, CZERO, B( I, 1 ),
+     $                      LDB )
             ELSE
-               CALL ZLASCL( 'G', 0, 0, D( I ), ONE, 1, NRHS, B( I, 1 ),
+               CALL ZLASCL( 'G', 0, 0, D( I ), ONE, 1, NRHS, B( I,
+     $                      1 ),
      $                      LDB, INFO )
                RANK = RANK + 1
             END IF
@@ -390,7 +415,7 @@
          DO 140 JCOL = 1, NRHS
             DO 130 JROW = 1, N
                J = J + 1
-               RWORK( J ) = DIMAG( B( JROW, JCOL ) )
+               RWORK( J ) = AIMAG( B( JROW, JCOL ) )
   130       CONTINUE
   140    CONTINUE
          CALL DGEMM( 'T', 'N', N, NRHS, N, ONE, RWORK( IRWVT ), N,
@@ -401,8 +426,8 @@
             DO 150 JROW = 1, N
                JREAL = JREAL + 1
                JIMAG = JIMAG + 1
-               B( JROW, JCOL ) = DCMPLX( RWORK( JREAL ),
-     $                           RWORK( JIMAG ) )
+               B( JROW, JCOL ) = CMPLX( RWORK( JREAL ), RWORK( JIMAG ),
+     $                           KIND=DP )
   150       CONTINUE
   160    CONTINUE
 *
@@ -530,7 +555,7 @@
                DO 210 JCOL = 1, NRHS
                   DO 200 JROW = ST, ST + NSIZE - 1
                      J = J + 1
-                     RWORK( J ) = DIMAG( B( JROW, JCOL ) )
+                     RWORK( J ) = AIMAG( B( JROW, JCOL ) )
   200             CONTINUE
   210          CONTINUE
                CALL DGEMM( 'T', 'N', NSIZE, NRHS, NSIZE, ONE,
@@ -542,8 +567,8 @@
                   DO 220 JROW = ST, ST + NSIZE - 1
                      JREAL = JREAL + 1
                      JIMAG = JIMAG + 1
-                     B( JROW, JCOL ) = DCMPLX( RWORK( JREAL ),
-     $                                 RWORK( JIMAG ) )
+                     B( JROW, JCOL ) = CMPLX( RWORK( JREAL ),
+     $                                 RWORK( JIMAG ), KIND=DP )
   220             CONTINUE
   230          CONTINUE
 *
@@ -593,7 +618,8 @@
 *        subproblems were not solved explicitly.
 *
          IF( ABS( D( I ) ).LE.TOL ) THEN
-            CALL ZLASET( 'A', 1, NRHS, CZERO, CZERO, WORK( BX+I-1 ), N )
+            CALL ZLASET( 'A', 1, NRHS, CZERO, CZERO, WORK( BX+I-1 ),
+     $                   N )
          ELSE
             RANK = RANK + 1
             CALL ZLASCL( 'G', 0, 0, D( I ), ONE, 1, NRHS,
@@ -639,7 +665,7 @@
                J = J + N
                DO 280 JROW = 1, NSIZE
                   JIMAG = JIMAG + 1
-                  RWORK( JIMAG ) = DIMAG( WORK( J+JROW ) )
+                  RWORK( JIMAG ) = AIMAG( WORK( J+JROW ) )
   280          CONTINUE
   290       CONTINUE
             CALL DGEMM( 'T', 'N', NSIZE, NRHS, NSIZE, ONE,
@@ -651,12 +677,13 @@
                DO 300 JROW = ST, ST + NSIZE - 1
                   JREAL = JREAL + 1
                   JIMAG = JIMAG + 1
-                  B( JROW, JCOL ) = DCMPLX( RWORK( JREAL ),
-     $                              RWORK( JIMAG ) )
+                  B( JROW, JCOL ) = CMPLX( RWORK( JREAL ),
+     $                              RWORK( JIMAG ), KIND=DP )
   300          CONTINUE
   310       CONTINUE
          ELSE
-            CALL ZLALSA( ICMPQ2, SMLSIZ, NSIZE, NRHS, WORK( BXST ), N,
+            CALL ZLALSA( ICMPQ2, SMLSIZ, NSIZE, NRHS, WORK( BXST ),
+     $                   N,
      $                   B( ST, 1 ), LDB, RWORK( U+ST1 ), N,
      $                   RWORK( VT+ST1 ), IWORK( K+ST1 ),
      $                   RWORK( DIFL+ST1 ), RWORK( DIFR+ST1 ),
