@@ -133,11 +133,28 @@ typedef struct Namelist Namelist;
 #define myexit_() break;
 #define mycycle_() continue;
 #define myceiling_(w) {ceil(w)}
-#define myhuge_(w) {HUGE_VAL}
-//static float myhuge_(float *w) {return(HUGE_VALF);}
+static integer myhuge_(integer *w) {return(HUGE_VAL);}
 #define myscale(w,i) {w*2**i}
 //#define mymaxloc_(w,s,e,n) {if (sizeof(*(w)) == sizeof(double)) dmaxloc_((w),*(s),*(e),n); else dmaxloc_((w),*(s),*(e),n);}
 #define mymaxloc_(w,s,e,n) dmaxloc_(w,*(s),*(e),n)
+
+static integer pow_ii(integer x, integer n) {
+        integer pow; unsigned long int u;
+        if (n <= 0) {
+                if (n == 0 || x == 1) pow = 1;
+                else if (x != -1) pow = x == 0 ? 1/x : 0;
+                else n = -n;
+        }
+        if ((n > 0) || !(n == 0 || x == 1 || x != -1)) {
+                u = n;
+                for(pow = 1; ; ) {
+                        if(u & 01) pow *= x;
+                        if(u >>= 1) x *= x;
+                        else break;
+                }
+        }
+        return pow;
+}
 
 /* Table of constant values */
 
