@@ -116,19 +116,19 @@ add_eig_executable(xeigtsts ${SEIGTST} ${SCIGTST} ${AEIGTST})
 # program's SSTEQR mock without relying on symbol interposition into a shared
 # LAPACK, which Windows DLLs and macOS two-level namespaces do not provide.
 add_eig_executable(test_ssteds_error_locations test_ssteds_error_locations.f90
-  slasum.f ../../SRC/ssteds.f ../../SRC/slaes0.f)
+	slasum.f ../../SRC/ssteds.f ../../SRC/slaes0.f ../../INSTALL/sroundup_lwork.f)
 # The merge-failure test also compiles SLAES1 and SLAED9_BR, the
 # callers of its SLAED4 mock, for the same reason.
 add_eig_executable(test_ssteds_merge_failures test_ssteds_merge_failures.f90
   slasum.f ../../SRC/ssteds.f ../../SRC/slaes0.f
-  ../../SRC/slaes1.f ../../SRC/slaed9_br.f)
+  ../../SRC/slaes1.f ../../SRC/slaed9_br.f ../../INSTALL/sroundup_lwork.f)
 # Compile the driver locally so the test ILAENV is used even when calls
 # inside a shared LAPACK cannot be interposed.  The program registers the
 # test XERBLA itself with SET_LAPACK_XERBLA.
 add_eig_executable(test_ssteds_interfaces test_ssteds_interfaces.f90
   ../../SRC/ssteds.f
   schksteds.f90 sstt21.f sstt22.f slasum.f
-  ilaenv.f xlaenv.f xerbla.f chkxer.f)
+  ilaenv.f xlaenv.f xerbla.f chkxer.f ../../INSTALL/sroundup_lwork.f)
 add_eig_executable(xdmdeigtsts ${SDMDEIGTST} ${AEIGTST})
 add_eig_executable(test_sgges3_scaling test_sgges3_scaling.f90)
 add_eig_executable(test_sgesvj_emptsw test_sgesvj_emptsw.f90)
@@ -148,19 +148,19 @@ add_eig_executable(xeigtstd ${DEIGTST} ${DZIGTST} ${AEIGTST})
 # program's DSTEQR mock without relying on symbol interposition into a shared
 # LAPACK, which Windows DLLs and macOS two-level namespaces do not provide.
 add_eig_executable(test_dsteds_error_locations test_dsteds_error_locations.f90
-  dlasum.f ../../SRC/dsteds.f ../../SRC/dlaes0.f)
+	dlasum.f ../../SRC/dsteds.f ../../SRC/dlaes0.f ../../INSTALL/droundup_lwork.f)
 # The merge-failure test also compiles DLAES1 and DLAED9_BR, the
 # callers of its DLAED4 mock, for the same reason.
 add_eig_executable(test_dsteds_merge_failures test_dsteds_merge_failures.f90
   dlasum.f ../../SRC/dsteds.f ../../SRC/dlaes0.f
-  ../../SRC/dlaes1.f ../../SRC/dlaed9_br.f)
+  ../../SRC/dlaes1.f ../../SRC/dlaed9_br.f ../../INSTALL/droundup_lwork.f)
 # Compile the driver locally so the test ILAENV is used even when calls
 # inside a shared LAPACK cannot be interposed.  The program registers the
 # test XERBLA itself with SET_LAPACK_XERBLA.
 add_eig_executable(test_dsteds_interfaces test_dsteds_interfaces.f90
   ../../SRC/dsteds.f
   dchksteds.f90 dstt21.f dstt22.f dlasum.f
-  ilaenv.f xlaenv.f xerbla.f chkxer.f)
+  ilaenv.f xlaenv.f xerbla.f chkxer.f ../../INSTALL/droundup_lwork.f)
 add_eig_executable(xdmdeigtstd ${DDMDEIGTST} ${AEIGTST})
 add_eig_executable(test_dgges3_scaling test_dgges3_scaling.f90)
 add_eig_executable(test_dgesvj_emptsw test_sgesvj_emptsw.f90)
