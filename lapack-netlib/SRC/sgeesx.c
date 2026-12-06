@@ -671,7 +671,7 @@ f"> */
 		lwrk = f2cmax(i__1,i__2);
 	    }
 	    if (wantsv || wantsb) {
-		liwrk = *n * *n / 4;
+		liwrk = f2cmax(1, (*n * *n / 4));
 	    }
 	}
 	iwork[1] = liwrk;
@@ -954,7 +954,7 @@ L20:
 
     work[1] = (real) maxwrk;
     if (wantsv || wantsb) {
-	iwork[1] = *sdim * (*n - *sdim);
+	iwork[1] = f2cmax(1, (*sdim * (*n - *sdim));
     } else {
 	iwork[1] = 1;
     }

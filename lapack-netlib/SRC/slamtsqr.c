@@ -490,7 +490,7 @@ static integer c__0 = 0;
     if (left) {
 	lw = *n * *nb;
     } else {
-	lw = *mb * *nb;
+	lw = *m * *nb;
     }
 
     *info = 0;

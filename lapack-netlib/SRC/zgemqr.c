@@ -484,7 +484,7 @@ typedef struct Namelist Namelist;
 	lw = *n * nb;
 	mn = *m;
     } else {
-	lw = mb * nb;
+	lw = m * nb;
 	mn = *n;
     }
 

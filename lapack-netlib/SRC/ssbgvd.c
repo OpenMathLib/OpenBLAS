@@ -534,7 +534,11 @@ f"> */
     *info = 0;
     if (*n <= 1) {
 	liwmin = 1;
-	lwmin = 1;
+	if (wantz) {
+	    lwmin = 1 + (*n <<1);
+	} else {
+	    lwmin = 1;
+	}
     } else if (wantz) {
 	liwmin = *n * 5 + 3;
 /* Computing 2nd power */

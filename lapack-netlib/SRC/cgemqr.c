@@ -472,7 +472,7 @@ typedef struct Namelist Namelist;
 	lw = *n * nb;
 	mn = *m;
     } else {
-	lw = mb * nb;
+	lw = m * nb;
 	mn = *n;
     }
 
@@ -503,7 +503,7 @@ typedef struct Namelist Namelist;
 	*info = -9;
     } else if (*ldc < f2cmax(1,*m)) {
 	*info = -11;
-    } else if (*lwork < f2cmax(1,lw) && ! lquery) {
+    } else if (*lwork < lwmin && ! lquery) {
 	*info = -13;
     }
 

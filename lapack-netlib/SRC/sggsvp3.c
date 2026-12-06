@@ -531,7 +531,7 @@ static real c_b24 = 1.f;
 	    slapmt_(logical *, integer *, integer *, real *, integer *, 
 	    integer *);
     logical forwrd;
-    integer lwkopt;
+    integer lwkopt, lwmin;
     logical lquery;
 
 
@@ -575,6 +575,24 @@ static real c_b24 = 1.f;
     lquery = *lwork == -1;
     lwkopt = 1;
 
+/*     SGEQP3 needs 3*N+1, the unblocked QR, RQ and */
+/*     orthogonal-transformation routines need M or N, and */
+/*     SORG2R needs P to form V. */
+
+    if (*n > 0 && f2cmax(*m,*p) > 0) {
+       if (wantv) {
+/* Computing MAX */
+           i__1 = f2cmax(*m,*p), i__2 = *n * 3 + 1;
+           lwmin = f2cmax(i__1,i__2);
+       } else {
+/* Computing MAX */
+           i__1 = *m, i__2 = *n * 3 + 1;
+           lwmin = f2cmax(i__1,i__2);
+       }
+    } else {
+       lwmin = 1;
+    }
+
 /*     Test the input arguments */
 
     *info = 0;
@@ -600,7 +618,7 @@ static real c_b24 = 1.f;
 	*info = -18;
     } else if (*ldq < 1 || (wantq && *ldq < *n)) {
 	*info = -20;
-    } else if (*lwork < 1 && ! lquery) {
+    } else if (*lwork < lwmin && ! lquery) {
 	*info = -24;
     }
 
@@ -625,7 +643,7 @@ static real c_b24 = 1.f;
 /* Computing MAX */
 	i__1 = lwkopt, i__2 = (integer) work[1];
 	lwkopt = f2cmax(i__1,i__2);
-	lwkopt = f2cmax(1,lwkopt);
+	lwkopt = f2cmax(lwmin,lwkopt);
 	work[1] = (real) lwkopt;
     }
 

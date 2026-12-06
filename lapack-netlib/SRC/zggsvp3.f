@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download ZGGSVP3 + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/zggsvp3.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/zggsvp3.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -233,7 +231,10 @@
 *> \param[in] LWORK
 *> \verbatim
 *>          LWORK is INTEGER
-*>          The dimension of the array WORK. LWORK >= 1.
+*>          The dimension of the array WORK.
+*>          If N > 0 and MAX(M,P) > 0, LWORK >= MAX(M,P,N+1) if
+*>          JOBV = 'V', and LWORK >= MAX(M,N+1) otherwise.
+*>          LWORK >= 1 if N = 0 or MAX(M,P) = 0.
 *>
 *>          If LWORK = -1, then a workspace query is assumed; the routine
 *>          only calculates the optimal size of the WORK array, returns
@@ -298,24 +299,27 @@
 *  =====================================================================
 *
 *     .. Parameters ..
+      INTEGER            DP
+      PARAMETER          ( DP = KIND( 0.0D0 ) )
       COMPLEX*16         CZERO, CONE
       PARAMETER          ( CZERO = ( 0.0D+0, 0.0D+0 ),
      $                   CONE = ( 1.0D+0, 0.0D+0 ) )
 *     ..
 *     .. Local Scalars ..
       LOGICAL            FORWRD, WANTQ, WANTU, WANTV, LQUERY
-      INTEGER            I, J, LWKOPT
+      INTEGER            I, J, LWKOPT, LWMIN
 *     ..
 *     .. External Functions ..
       LOGICAL            LSAME
       EXTERNAL           LSAME
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           XERBLA, ZGEQP3, ZGEQR2, ZGERQ2, ZLACPY, ZLAPMT,
+      EXTERNAL           XERBLA, ZGEQP3, ZGEQR2, ZGERQ2, ZLACPY,
+     $                   ZLAPMT,
      $                   ZLASET, ZUNG2R, ZUNM2R, ZUNMR2
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          ABS, DBLE, DIMAG, MAX, MIN
+      INTRINSIC          ABS, AIMAG, DBLE, MAX, MIN
 *     ..
 *     .. Executable Statements ..
 *
@@ -327,6 +331,20 @@
       FORWRD = .TRUE.
       LQUERY = ( LWORK.EQ.-1 )
       LWKOPT = 1
+*
+*     ZGEQP3 needs N+1, the unblocked QR, RQ and
+*     unitary-transformation routines need M or N, and
+*     ZUNG2R needs P to form V.
+*
+      IF( N.GT.0 .AND. MAX( M, P ).GT.0 ) THEN
+         IF( WANTV ) THEN
+            LWMIN = MAX( M, P, N+1 )
+         ELSE
+            LWMIN = MAX( M, N+1 )
+         END IF
+      ELSE
+         LWMIN = 1
+      END IF
 *
 *     Test the input arguments
 *
@@ -353,14 +371,15 @@
          INFO = -18
       ELSE IF( LDQ.LT.1 .OR. ( WANTQ .AND. LDQ.LT.N ) ) THEN
          INFO = -20
-      ELSE IF( LWORK.LT.1 .AND. .NOT.LQUERY ) THEN
-         INFO = -24
+      ELSE IF( LWORK.LT.LWMIN .AND. .NOT.LQUERY ) THEN
+         INFO = -25
       END IF
 *
 *     Compute workspace
 *
       IF( INFO.EQ.0 ) THEN
-         CALL ZGEQP3( P, N, B, LDB, IWORK, TAU, WORK, -1, RWORK, INFO )
+         CALL ZGEQP3( P, N, B, LDB, IWORK, TAU, WORK, -1, RWORK,
+     $                INFO )
          LWKOPT = INT( WORK ( 1 ) )
          IF( WANTV ) THEN
             LWKOPT = MAX( LWKOPT, P )
@@ -370,10 +389,11 @@
          IF( WANTQ ) THEN
             LWKOPT = MAX( LWKOPT, N )
          END IF
-         CALL ZGEQP3( M, N, A, LDA, IWORK, TAU, WORK, -1, RWORK, INFO )
+         CALL ZGEQP3( M, N, A, LDA, IWORK, TAU, WORK, -1, RWORK,
+     $                INFO )
          LWKOPT = MAX( LWKOPT, INT( WORK ( 1 ) ) )
-         LWKOPT = MAX( 1, LWKOPT )
-         WORK( 1 ) = DCMPLX( LWKOPT )
+         LWKOPT = MAX( LWMIN, LWKOPT )
+         WORK( 1 ) = CMPLX( LWKOPT, KIND=DP )
       END IF
 *
       IF( INFO.NE.0 ) THEN
@@ -390,7 +410,8 @@
       DO 10 I = 1, N
          IWORK( I ) = 0
    10 CONTINUE
-      CALL ZGEQP3( P, N, B, LDB, IWORK, TAU, WORK, LWORK, RWORK, INFO )
+      CALL ZGEQP3( P, N, B, LDB, IWORK, TAU, WORK, LWORK, RWORK,
+     $             INFO )
 *
 *     Update A := A*P
 *
@@ -423,7 +444,8 @@
    30    CONTINUE
    40 CONTINUE
       IF( P.GT.L )
-     $   CALL ZLASET( 'Full', P-L, N, CZERO, CZERO, B( L+1, 1 ), LDB )
+     $   CALL ZLASET( 'Full', P-L, N, CZERO, CZERO, B( L+1, 1 ),
+     $                LDB )
 *
       IF( WANTQ ) THEN
 *
@@ -441,7 +463,8 @@
 *
 *        Update A := A*Z**H
 *
-         CALL ZUNMR2( 'Right', 'Conjugate transpose', M, N, L, B, LDB,
+         CALL ZUNMR2( 'Right', 'Conjugate transpose', M, N, L, B,
+     $                LDB,
      $                TAU, A, LDA, WORK, INFO )
          IF( WANTQ ) THEN
 *
@@ -486,7 +509,8 @@
 *
 *     Update A12 := U**H*A12, where A12 = A( 1:M, N-L+1:N )
 *
-      CALL ZUNM2R( 'Left', 'Conjugate transpose', M, L, MIN( M, N-L ),
+      CALL ZUNM2R( 'Left', 'Conjugate transpose', M, L, MIN( M,
+     $             N-L ),
      $             A, LDA, TAU, A( 1, N-L+1 ), LDA, WORK, INFO )
 *
       IF( WANTU ) THEN
@@ -495,7 +519,8 @@
 *
          CALL ZLASET( 'Full', M, M, CZERO, CZERO, U, LDU )
          IF( M.GT.1 )
-     $      CALL ZLACPY( 'Lower', M-1, N-L, A( 2, 1 ), LDA, U( 2, 1 ),
+     $      CALL ZLACPY( 'Lower', M-1, N-L, A( 2, 1 ), LDA, U( 2,
+     $                   1 ),
      $                   LDU )
          CALL ZUNG2R( M, M, MIN( M, N-L ), U, LDU, TAU, WORK, INFO )
       END IF
@@ -516,7 +541,8 @@
    90    CONTINUE
   100 CONTINUE
       IF( M.GT.K )
-     $   CALL ZLASET( 'Full', M-K, N-L, CZERO, CZERO, A( K+1, 1 ), LDA )
+     $   CALL ZLASET( 'Full', M-K, N-L, CZERO, CZERO, A( K+1, 1 ),
+     $                LDA )
 *
       IF( N-L.GT.K ) THEN
 *
@@ -528,7 +554,8 @@
 *
 *           Update Q( 1:N,1:N-L ) = Q( 1:N,1:N-L )*Z1**H
 *
-            CALL ZUNMR2( 'Right', 'Conjugate transpose', N, N-L, K, A,
+            CALL ZUNMR2( 'Right', 'Conjugate transpose', N, N-L, K,
+     $                   A,
      $                   LDA, TAU, Q, LDQ, WORK, INFO )
          END IF
 *
@@ -553,7 +580,8 @@
 *
 *           Update U(:,K+1:M) := U(:,K+1:M)*U1
 *
-            CALL ZUNM2R( 'Right', 'No transpose', M, M-K, MIN( M-K, L ),
+            CALL ZUNM2R( 'Right', 'No transpose', M, M-K, MIN( M-K,
+     $                   L ),
      $                   A( K+1, N-L+1 ), LDA, TAU, U( 1, K+1 ), LDU,
      $                   WORK, INFO )
          END IF
@@ -568,7 +596,7 @@
 *
       END IF
 *
-      WORK( 1 ) = DCMPLX( LWKOPT )
+      WORK( 1 ) = CMPLX( LWKOPT, KIND=DP )
       RETURN
 *
 *     End of ZGGSVP3
