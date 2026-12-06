@@ -1667,6 +1667,15 @@ int get_cpuname(void)
         }
         break;
       }
+      // Unrecognised family 6 model: choose by ISA support. Keep this in
+      // sync with get_coretype().
+      if (support_amx_bf16()) return CPUTYPE_SAPPHIRERAPIDS;
+      if (support_avx512_bf16()) return CPUTYPE_COOPERLAKE;
+      if (support_avx512()) return CPUTYPE_SKYLAKEX;
+      if (support_avx2()) return CPUTYPE_HASWELL;
+      if (support_avx()) return CPUTYPE_SANDYBRIDGE;
+      if (get_cputype(GET_FEATURE) & HAVE_SSE4_1) return CPUTYPE_NEHALEM;
+      if (get_cputype(GET_FEATURE) & HAVE_SSSE3) return CPUTYPE_CORE2;
       break;
     case 0x7:
       return CPUTYPE_ITANIUM;
@@ -2374,6 +2383,7 @@ int get_coretype(void)
           if (support_avx()) return CORE_SANDYBRIDGE;
           else return CORE_NEHALEM;
         }
+        break;
 
       case 11:
         switch (model) {
@@ -2388,6 +2398,7 @@ int get_coretype(void)
           if (support_avx()) return CORE_SANDYBRIDGE;
           else return CORE_NEHALEM;
         }
+        break;
       case 12:
         switch (model) {
         case 6: // Arrow Lake
@@ -2410,7 +2421,19 @@ int get_coretype(void)
           if (support_avx()) return CORE_SANDYBRIDGE;
           else return CORE_NEHALEM;
         }
+        break;
       }
+      // Unrecognised family 6 model: choose by ISA support. Keep this in
+      // sync with get_cpuname(), and do not fall through to the family 15
+      // (Pentium 4) case below.
+      if (support_amx_bf16()) return CORE_SAPPHIRERAPIDS;
+      if (support_avx512_bf16()) return CORE_COOPERLAKE;
+      if (support_avx512()) return CORE_SKYLAKEX;
+      if (support_avx2()) return CORE_HASWELL;
+      if (support_avx()) return CORE_SANDYBRIDGE;
+      if (get_cputype(GET_FEATURE) & HAVE_SSE4_1) return CORE_NEHALEM;
+      if (get_cputype(GET_FEATURE) & HAVE_SSSE3) return CORE_CORE2;
+      break;
     case 15:
       if (model <= 0x2) return CORE_NORTHWOOD;
       if (support_amx_bf16()) return CORE_SAPPHIRERAPIDS;
