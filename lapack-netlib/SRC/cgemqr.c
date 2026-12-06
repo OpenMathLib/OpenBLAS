@@ -430,7 +430,7 @@ typedef struct Namelist Namelist;
 	    );
     extern logical lsame_(char *, char *);
     logical right;
-    integer mb, nb, mn, lw, nblcks;
+    integer mb, nb, mn, lw, nblcks, lwmin;
     extern /* Subroutine */ void xerbla_(char *, integer *, ftnlen);
     logical notran, lquery;
     extern /* Subroutine */ void cgemqrt_(char *, char *, integer *, integer *,
