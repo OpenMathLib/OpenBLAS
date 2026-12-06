@@ -1452,10 +1452,19 @@ int get_cpuname(void)
         case 15:
           //Xeon Processor E7 (Westmere-EX)
           return CPUTYPE_NEHALEM;
+        case 6:
+          // Atom Z600 (Lincroft, Bonnell)
+        case 7:
+          // Atom Z2400 (Penwell, Saltwell)
+          return CPUTYPE_ATOM;
         }
         break;
       case 3: // family 6 exmodel 3
         switch (model) {
+        case 5:
+          // Atom Z2500 (Cloverview, Saltwell)
+        case 6:
+          // Atom D2000/N2000 (Cedarview), S1200 (Centerton), Saltwell
         case 7:
           // Bay Trail
           return CPUTYPE_ATOM;
@@ -2114,11 +2123,21 @@ int get_coretype(void)
         case 15:
           //Xeon Processor E7 (Westmere-EX)
           return CORE_NEHALEM;
+        case 6:
+          // Atom Z600 (Lincroft, Bonnell)
+        case 7:
+          // Atom Z2400 (Penwell, Saltwell)
+          return CORE_ATOM;
         }
         break;
       case 3:
         switch (model) {
+        case 5:
+          // Atom Z2500 (Cloverview, Saltwell)
+        case 6:
+          // Atom D2000/N2000 (Cedarview), S1200 (Centerton), Saltwell
         case 7:
+          // Bay Trail
           return CORE_ATOM;
         case 10:
         case 14:
