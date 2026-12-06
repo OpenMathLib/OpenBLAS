@@ -390,7 +390,7 @@ static doublereal c_b45 = 0.;
 		    c_n1);
 	    lwtrd = ilaenv2stage_(&c__4, "DSYTRD_SB2ST", jobz, n, kd, &ib, &
 		    c_n1);
-	    lwmin = (*n << 1) + lhtrd + lwtrd;
+	    lwmin = (*n << 1) + lhtrd + f2cmax( (*n << 2), lwtrd);
 	    work[1] = (doublereal) lwmin;
 	}
 

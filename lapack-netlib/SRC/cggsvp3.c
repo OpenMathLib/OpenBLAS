@@ -549,7 +549,7 @@ static integer c_n1 = -1;
     extern void clapmt_(logical *, integer *, integer 
 	    *, complex *, integer *, integer *);
     logical forwrd;
-    integer lwkopt;
+    integer lwkopt, lwmin;
     logical lquery;
 
 
@@ -594,6 +594,24 @@ static integer c_n1 = -1;
     lquery = *lwork == -1;
     lwkopt = 1;
 
+/*     CGEQP3 needs N+1, the unblocked QR, RQ and */
+/*     unitary-transformation routines need M or N, and */
+/*     CUNG2R needs P to form V. */
+
+    if (*n > 0 && f2cmax(*m,*p) > 0) {
+       if (wantv) {
+/* Computing MAX */
+           i__1 = f2cmax(*m,*p), i__2 = *n + 1;
+           lwmin = f2cmax(i__1,i__2);
+       } else {
+/* Computing MAX */
+           i__1 = *m, i__2 = *n + 1;
+           lwmin = f2cmax(i__1,i__2);
+       }
+    } else {
+       lwmin = 1;
+    }
+
 /*     Test the input arguments */
 
     *info = 0;
@@ -619,7 +637,7 @@ static integer c_n1 = -1;
 	*info = -18;
     } else if (*ldq < 1 || (wantq && *ldq < *n)) {
 	*info = -20;
-    } else if (*lwork < 1 && ! lquery) {
+    } else if (*lwork < lwmin && ! lquery) {
 	*info = -24;
     }
 
@@ -644,7 +662,7 @@ static integer c_n1 = -1;
 /* Computing MAX */
 	i__1 = lwkopt, i__2 = (integer) work[1].r;
 	lwkopt = f2cmax(i__1,i__2);
-	lwkopt = f2cmax(1,lwkopt);
+	lwkopt = f2cmax(lwmin,lwkopt);
 	q__1.r = (real) lwkopt, q__1.i = 0.f;
 	work[1].r = q__1.r, work[1].i = q__1.i;
     }

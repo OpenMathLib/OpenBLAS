@@ -395,7 +395,8 @@
       EXTERNAL           SSLECT, SLAMCH, SLANGE
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           SCOPY, SGEESX, SGEMM, SLACPY, SORT01, XERBLA
+      EXTERNAL           SCOPY, SGEESX, SGEMM, SLACPY, SORT01,
+     $                   XERBLA
 *     ..
 *     .. Intrinsic Functions ..
       INTRINSIC          ABS, MAX, MIN, REAL, SIGN, SQRT
@@ -442,7 +443,14 @@
 *     Perform tests (1)-(13)
 *
       SELOPT = 0
-      LIWORK = N*N
+*
+*     Take the length of IWORK from a workspace query of SGEESX for
+*     SENSE = 'B', which asks for the most.
+*
+      CALL SGEESX( 'V', 'S', SSLECT, 'B', N, H, LDA, SDIM, WR, WI, VS,
+     $             LDVS, RCONDE, RCONDV, WORK, -1, IWORK, -1, BWORK,
+     $             IINFO )
+      LIWORK = IWORK( 1 )
       DO 120 ISORT = 0, 1
          IF( ISORT.EQ.0 ) THEN
             SORT = 'N'
