@@ -835,7 +835,7 @@ r3.f"> */
 /*     Scale A if f2cmax element outside range [SMLNUM,BIGNUM] */
 
     anrm = zlange_("M", m, n, &a[a_offset], lda, dum);
-    if (disnan(anrm) || anrm > dlamch('Overflow')) {
+    if (disnan_(anrm) || anrm > dlamch_('Overflow')) {
         info= -6;
         return;
     }
