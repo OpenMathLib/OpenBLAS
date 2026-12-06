@@ -954,7 +954,7 @@ L20:
 
     work[1] = (real) maxwrk;
     if (wantsv || wantsb) {
-	iwork[1] = f2cmax(1, (*sdim * (*n - *sdim));
+	iwork[1] = f2cmax(1, (*sdim * (*n - *sdim)));
     } else {
 	iwork[1] = 1;
     }
