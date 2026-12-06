@@ -564,6 +564,7 @@ r3.f"> */
     char jobz[1];
     logical vals;
     extern logical lsame_(char *, char *);
+    extern logical disnan_(doublereal *);
     integer iltgk, itemp, minmn, itaup, itauq, iutgk, itgkz, mnthr;
     logical wantu;
     extern doublereal dlamch_(char *);
@@ -834,6 +835,10 @@ r3.f"> */
 /*     Scale A if f2cmax element outside range [SMLNUM,BIGNUM] */
 
     anrm = zlange_("M", m, n, &a[a_offset], lda, dum);
+    if (disnan(anrm) || anrm > dlamch('Overflow')) {
+        info= -6;
+        return;
+    }
     iscl = 0;
     if (anrm > 0. && anrm < smlnum) {
 	iscl = 1;
