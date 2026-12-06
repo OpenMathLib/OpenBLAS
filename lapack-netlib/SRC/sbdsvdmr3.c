@@ -641,7 +641,7 @@ static integer c__1 = 1;
 /* L5: */
     }
     for (i__ = 1; i__ <= i__1-1; ++i__) {
-        sval = e__[i__];
+        sval = e[i__];
         if (! (sval == sval && abs(sval) <= ovfl)) {
             *info = -6;
             return;
