@@ -457,7 +457,7 @@ typedef logical (*L_fp)();
 	lw = *n * nb;
 	mn = *m;
     } else {
-	lw = m * nb;
+	lw = *m * nb;
 	mn = *n;
     }
 
