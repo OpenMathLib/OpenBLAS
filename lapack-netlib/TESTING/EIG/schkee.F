@@ -1116,7 +1116,6 @@
      $                   SDRVMR3,
      $                   SDRVSX, SDRVVX, SERRBD, SERRED, SERRGG, SERRHS,
      $                   SERRST, ILAVER, XLAENV, SDRGES3, SDRGEV3,
-     $                   SET_LAPACK_XERBLA, XER_REPLACE,
      $                   SCHKST2STG, SDRVST2STG, SCHKSB2STG, SDRVSG2STG
 *     ..
 *     .. Intrinsic Functions ..
@@ -1170,7 +1169,6 @@
 *     ..
 *     .. Executable Statements ..
 *
-      CALL SET_LAPACK_XERBLA(XER_REPLACE)
       A = 0.0
       B = 0.0
       C = 0.0
