@@ -852,6 +852,35 @@ if(NOT NO_LAPACKE)
 endif()
 endif()
 
+# Compile each installed header on its own, so that a header broken by the
+# SYMBOLPREFIX/SYMBOLSUFFIX rewriting above fails the build instead of shipping.
+set(OPENBLAS_HEADER_CHECK_SRCS)
+set(OPENBLAS_HEADER_CHECK_HEADERS)
+if (NOT NOFORTRAN)
+  list(APPEND OPENBLAS_HEADER_CHECK_HEADERS f77blas)
+endif()
+if (NOT NO_CBLAS)
+  list(APPEND OPENBLAS_HEADER_CHECK_HEADERS cblas)
+endif()
+if (NOT NO_LAPACKE)
+  list(APPEND OPENBLAS_HEADER_CHECK_HEADERS lapack lapacke)
+endif()
+foreach (header ${OPENBLAS_HEADER_CHECK_HEADERS})
+  set(src ${CMAKE_BINARY_DIR}/header_check/${header}.c)
+  file(WRITE ${src} "#include \"${header}.h\"\nint openblas_header_check_${header}(void) { return 0; }\n")
+  list(APPEND OPENBLAS_HEADER_CHECK_SRCS ${src})
+endforeach()
+if (OPENBLAS_HEADER_CHECK_SRCS)
+  add_library(openblas_header_check OBJECT ${OPENBLAS_HEADER_CHECK_SRCS})
+  target_include_directories(openblas_header_check BEFORE PRIVATE
+    ${CMAKE_BINARY_DIR}/generated
+    ${CMAKE_BINARY_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/lapack-netlib/LAPACKE/include)
+  if (NOT NO_LAPACKE)
+    add_dependencies(openblas_header_check genlapacke)
+  endif()
+endif()
+
 # Install pkg-config files
 configure_file(${PROJECT_SOURCE_DIR}/cmake/openblas.pc.in ${PROJECT_BINARY_DIR}/openblas${SUFFIX64}.pc @ONLY)
 install (FILES ${PROJECT_BINARY_DIR}/openblas${SUFFIX64}.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig/)
