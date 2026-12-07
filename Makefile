@@ -406,7 +406,7 @@ endif
 
 lapack-test :
 	(cd $(NETLIB_LAPACK_DIR)/TESTING && rm -f x* *.out)
-	$(MAKE) -j 1 -C $(NETLIB_LAPACK_DIR)/TESTING/EIG xeigtstc  xeigtstd  xeigtsts  xeigtstz xdmdeigtsts xdmdeigtstd xdmdeigtstc xdmdeigtstz test_cgges3_scaling test_sgges3_scaling test_dgges3_scaling test_zgges3_scaling test_cgesvj_emptsw test_dgesvj_emptsw test_sgesvj_emptsw test_zgesvj_emptsw test_ssteds_interfaces test_ssteds_error_locations test_ssteds_merge_failures test_dsteds_interfaces test_dsteds_error_locations test_dsteds_merge_failures
+	$(MAKE) -j 1 -C $(NETLIB_LAPACK_DIR)/TESTING/EIG xeigtstc  xeigtstd  xeigtsts  xeigtstz xdmdeigtsts xdmdeigtstd xdmdeigtstc xdmdeigtstz test_cgges3_scaling test_sgges3_scaling test_dgges3_scaling test_zgges3_scaling test_cgesvj_emptsw test_dgesvj_emptsw test_sgesvj_emptsw test_zgesvj_emptsw test_ssteds_interfaces test_ssteds_error_locations test_ssteds_merge_failures test_dsteds_interfaces test_dsteds_error_locations test_dsteds_merge_failures test_ssvd_range_boundaries test_dsvd_range_boundaries test_csvd_range_boundaries test_zsvd_range_boundaries
 
 	$(MAKE) -j 1 -C $(NETLIB_LAPACK_DIR)/TESTING/LIN xlintstc  xlintstd  xlintstds  xlintstrfd  xlintstrfz  xlintsts  xlintstz  xlintstzc xlintstrfs xlintstrfc 
 
