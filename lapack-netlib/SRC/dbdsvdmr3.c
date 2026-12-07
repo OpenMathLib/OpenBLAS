@@ -628,17 +628,18 @@ static integer c__1 = 1;
     for (i__ = 1; i__ <= i__1; ++i__) {
 	sval = d__[i__];
 	if (! (sval == sval && abs(sval) <= ovfl)) {
-	    *info = *n + 1;
+	    *info = -5;
 	    return;
 	}
-	if (i__ < *n) {
-	    sval = e[i__];
-	    if (! (sval == sval && abs(sval) <= ovfl)) {
-		*info = *n + 1;
-		return;
-	    }
-	}
 /* L5: */
+    }
+    for (i__ = 1; i__ <= i__1-1; ++i__) {
+	sval = e[i__];
+	if (! (sval == sval && abs(sval) <= ovfl)) {
+	    *info = -6;
+	    return;
+	}
+/* L6: */
     }
 
     if (*n == 1) {

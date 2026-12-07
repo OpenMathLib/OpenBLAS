@@ -561,6 +561,7 @@ r3.f"> */
     char jobz[1];
     logical vals;
     extern logical lsame_(char *, char *);
+    extern logical sisnan_(real *);
     integer iltgk, itemp, minmn, itaup, itauq, iutgk, itgkz, mnthr;
     logical wantu;
     extern /* Subroutine */ void cgebrd_(integer *, integer *, complex *, 
@@ -830,6 +831,10 @@ r3.f"> */
 /*     Scale A if f2cmax element outside range [SMLNUM,BIGNUM] */
 
     anrm = clange_("M", m, n, &a[a_offset], lda, dum);
+    if (sisnan_(&anrm) || anrm > slamch_("Overflow")) {
+	*info= -6;
+	return;
+    }
     iscl = 0;
     if (anrm > 0.f && anrm < smlnum) {
 	iscl = 1;
