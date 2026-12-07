@@ -232,7 +232,7 @@ zchkdmd.o: zchkdmd.f90
 # Use the local driver object so that it calls the test ILAENV.
 test_ssteds_interfaces: test_ssteds_interfaces.o schksteds.o sstt21.o \
                        sstt22.o slasum.o ilaenv.o xlaenv.o xerbla.o chkxer.o \
-                       ssteds_errloc.o ../$(LAPACKLIB) $(BLASLIB)
+                       ssteds_errloc.o srndup_errloc.o ../$(LAPACKLIB) $(BLASLIB)
 	$(FC) $(FFLAGS) $(LDFLAGS) -o $@ $^
 
 schksteds.o: schksteds.f90
@@ -243,12 +243,14 @@ test_ssteds_interfaces.o: test_ssteds_interfaces.f90
 # SSTEDS and SLAES0 are linked from local objects so that SLAES0 reaches the
 # program's SSTEQR mock without symbol interposition into a shared LAPACK.
 test_ssteds_error_locations: test_ssteds_error_locations.o slasum.o \
-                             ssteds_errloc.o slaes0_errloc.o \
+                             ssteds_errloc.o slaes0_errloc.o srndup_errloc.o \
                              ../$(LAPACKLIB) $(BLASLIB)
 	$(FC) $(FFLAGS) $(LDFLAGS) -o $@ $^
 test_ssteds_error_locations.o: test_ssteds_error_locations.f90
 	$(FC) $(FFLAGS) -c -o $@ $<
 ssteds_errloc.o: $(TOPSRCDIR)/SRC/ssteds.f
+	$(FC) $(FFLAGS) -c -o $@ $<
+srndup_errloc.o: $(TOPSRCDIR)/INSTALL/sroundup_lwork.f
 	$(FC) $(FFLAGS) -c -o $@ $<
 slaes0_errloc.o: $(TOPSRCDIR)/SRC/slaes0.f
 	$(FC) $(FFLAGS) -c -o $@ $<
@@ -258,6 +260,7 @@ slaes0_errloc.o: $(TOPSRCDIR)/SRC/slaes0.f
 test_ssteds_merge_failures: test_ssteds_merge_failures.o slasum.o \
                              ssteds_errloc.o slaes0_errloc.o \
                              slaes1_errloc.o slaed9_br_errloc.o \
+			     srndup_errloc.o \
                              ../$(LAPACKLIB) $(BLASLIB)
 	$(FC) $(FFLAGS) $(LDFLAGS) -o $@ $^
 test_ssteds_merge_failures.o: test_ssteds_merge_failures.f90
@@ -271,7 +274,7 @@ slaed9_br_errloc.o: $(TOPSRCDIR)/SRC/slaed9_br.f
 # Use the local driver object so that it calls the test ILAENV.
 test_dsteds_interfaces: test_dsteds_interfaces.o dchksteds.o dstt21.o \
                        dstt22.o dlasum.o ilaenv.o xlaenv.o xerbla.o chkxer.o \
-                       dsteds_errloc.o ../$(LAPACKLIB) $(BLASLIB)
+                       dsteds_errloc.o drndup_errloc.o ../$(LAPACKLIB) $(BLASLIB)
 	$(FC) $(FFLAGS) $(LDFLAGS) -o $@ $^
 
 dchksteds.o: dchksteds.f90
@@ -282,12 +285,14 @@ test_dsteds_interfaces.o: test_dsteds_interfaces.f90
 # DSTEDS and DLAES0 are linked from local objects so that DLAES0 reaches the
 # program's DSTEQR mock without symbol interposition into a shared LAPACK.
 test_dsteds_error_locations: test_dsteds_error_locations.o dlasum.o \
-                             dsteds_errloc.o dlaes0_errloc.o \
+                             dsteds_errloc.o dlaes0_errloc.o drndup_errloc.o \
                              ../$(LAPACKLIB) $(BLASLIB)
 	$(FC) $(FFLAGS) $(LDFLAGS) -o $@ $^
 test_dsteds_error_locations.o: test_dsteds_error_locations.f90
 	$(FC) $(FFLAGS) -c -o $@ $<
 dsteds_errloc.o: $(TOPSRCDIR)/SRC/dsteds.f
+	$(FC) $(FFLAGS) -c -o $@ $<
+drndup_errloc.o: $(TOPSRCDIR)/INSTALL/droundup_lwork.f
 	$(FC) $(FFLAGS) -c -o $@ $<
 dlaes0_errloc.o: $(TOPSRCDIR)/SRC/dlaes0.f
 	$(FC) $(FFLAGS) -c -o $@ $<
@@ -297,6 +302,7 @@ dlaes0_errloc.o: $(TOPSRCDIR)/SRC/dlaes0.f
 test_dsteds_merge_failures: test_dsteds_merge_failures.o dlasum.o \
                              dsteds_errloc.o dlaes0_errloc.o \
                              dlaes1_errloc.o dlaed9_br_errloc.o \
+			     drndup_errloc.o \
                              ../$(LAPACKLIB) $(BLASLIB)
 	$(FC) $(FFLAGS) $(LDFLAGS) -o $@ $^
 test_dsteds_merge_failures.o: test_dsteds_merge_failures.f90
