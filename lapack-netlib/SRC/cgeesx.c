@@ -633,8 +633,8 @@ f"> */
 
     if (*n == 0) {
 	*sdim = 0;
-	if (wantse || wantsb) rconde = 1.;
-	if (wantsv || wantsb) rcondv = 0.;
+	if (wantse || wantsb) *rconde = 1.;
+	if (wantsv || wantsb) *rcondv = 0.;
 	return;
     }
 

@@ -470,7 +470,7 @@ static integer c__1 = 1;
 		ifail[1] = 0;
 	    }
 	}
-	return 0;
+	return;
     }
 
 /*     Get machine constants. */

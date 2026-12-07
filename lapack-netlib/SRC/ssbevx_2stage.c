@@ -425,7 +425,7 @@ static real c_b45 = 0.f;
 		ifail[1] = 0;
 	    }
 	}
-	return 0;
+	return;
     }
 
 /*     Get machine constants. */
