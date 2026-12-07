@@ -828,7 +828,7 @@ r3.f"> */
 /*     Scale A if f2cmax element outside range [SMLNUM,BIGNUM] */
 
     anrm = slange_("M", m, n, &a[a_offset], lda, dum);
-    if (sisnan_(anrm) || anrm > slamch_('Overflow')) {
+    if (sisnan_(&anrm) || anrm > slamch_("Overflow")) {
         info= -6;
         return;
     }
