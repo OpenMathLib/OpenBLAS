@@ -111,7 +111,7 @@
 *> Path name(s)  Types    Test routine
 *>
 *> ZHS or NEP      21     ZCHKHS
-*> ZST or SEP      21     ZCHKST (routines)
+*> ZST or SEP      23     ZCHKST (routines)
 *>                 18     ZDRVST (drivers)
 *> ZBD or SVD      16     ZCHKBD (routines)
 *>                  5     ZDRVBD (drivers)
@@ -1113,6 +1113,7 @@
      $                   ZDRVMR3,
      $                   ZDRVST, ZDRVSX, ZDRVVX, ZERRBD, ZERRED, ZERRGG,
      $                   ZERRHS, ZERRST, ILAVER, ZDRGES3, ZDRGEV3,
+     $                   SET_LAPACK_XERBLA, XER_REPLACE,
      $                   ZCHKST2STG, ZDRVST2STG, ZCHKHB2STG, ZDRVSG2STG
 *     ..
 *     .. Intrinsic Functions ..
@@ -1176,6 +1177,7 @@
 *     ..
 *     .. Executable Statements ..
 *
+      CALL SET_LAPACK_XERBLA(XER_REPLACE)
       A = 0.0
       B = 0.0
       C = 0.0
@@ -1885,7 +1887,7 @@
 *           NBMIN = minimum block size
 *           NX    = crossover point
 *
-         MAXTYP = 22
+         MAXTYP = 23
          NTYPES = MIN( MAXTYP, NTYPES )
          CALL ALAREQ( C3, NTYPES, DOTYPE, MAXTYP, NIN, NOUT )
          CALL XLAENV( 1, 1 )

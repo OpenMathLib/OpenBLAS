@@ -111,7 +111,7 @@
 *> Path name(s)  Types    Test routine
 *>
 *> CHS or NEP      21     CCHKHS
-*> CST or SEP      21     CCHKST (routines)
+*> CST or SEP      23     CCHKST (routines)
 *>                 18     CDRVST (drivers)
 *> CBD or SVD      16     CCHKBD (routines)
 *>                  5     CDRVBD (drivers)
@@ -1113,6 +1113,7 @@
      $                   CDRVMR3,
      $                   CDRVSX, CDRVVX, CERRBD, CERRED, CERRGG, CERRHS,
      $                   CERRST, ILAVER, XLAENV, CDRGES3, CDRGEV3,
+     $                   SET_LAPACK_XERBLA, XER_REPLACE,
      $                   CCHKST2STG, CDRVST2STG, CCHKHB2STG, CDRVSG2STG
 *     ..
 *     .. Intrinsic Functions ..
@@ -1176,6 +1177,7 @@
 *     ..
 *     .. Executable Statements ..
 *
+      CALL SET_LAPACK_XERBLA(XER_REPLACE)
       A = 0.0
       B = 0.0
       C = 0.0
@@ -1885,7 +1887,7 @@
 *           NBMIN = minimum block size
 *           NX    = crossover point
 *
-         MAXTYP = 22
+         MAXTYP = 23
          NTYPES = MIN( MAXTYP, NTYPES )
          CALL ALAREQ( C3, NTYPES, DOTYPE, MAXTYP, NIN, NOUT )
          CALL XLAENV( 1, 1 )
