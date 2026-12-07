@@ -836,7 +836,7 @@ r3.f"> */
 
     anrm = zlange_("M", m, n, &a[a_offset], lda, dum);
     if (disnan_(&anrm) || anrm > dlamch_("Overflow")) {
-        info= -6;
+        *info= -6;
         return;
     }
     iscl = 0;

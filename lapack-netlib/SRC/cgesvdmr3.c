@@ -832,7 +832,7 @@ r3.f"> */
 
     anrm = clange_("M", m, n, &a[a_offset], lda, dum);
     if (sisnan_(&anrm) || anrm > slamch_("Overflow")) {
-	info= -6;
+	*info= -6;
 	return;
     }
     iscl = 0;
