@@ -579,6 +579,7 @@ f"> */
     integer irange;
     real sgndef;
     extern real slamch_(char *);
+    extern real slanst_(char *, integer *, real *, real *);
     integer wbegin;
     real safmin, spdiam;
     extern /* Subroutine */ void slarra_(integer *, real *, real *, real *, 
@@ -713,6 +714,10 @@ f"> */
 /*     Compute spectral diameter. The Gerschgorin bounds give an */
 /*     estimate that is wrong by at most a factor of SQRT(2) */
     spdiam = gu - gl;
+    if (slanst_("M", n, &d__[1], &e[1]) > slamch_("O")) {
+	*info = 2;
+	return;
+    }
 /*     Compute splitting points */
     slarra_(n, &d__[1], &e[1], &e2[1], spltol, &spdiam, nsplit, &isplit[1], &
 	    iinfo);

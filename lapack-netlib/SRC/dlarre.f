@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download DLARRE + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/dlarre.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/dlarre.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -258,7 +256,8 @@
 *>                for further information.
 *>
 *>          =-1:  Problem in DLARRD.
-*>          = 2:  No base representation could be found in MAXTRY iterations.
+*>          = 2:  No base representation could be found in MAXTRY iterations,
+*>                or the matrix has an infinite entry.
 *>                Increasing MAXTRY and recompilation might be a remedy.
 *>          =-3:  Problem in DLARRB when computing the refined root
 *>                representation for DLASQ2.
@@ -276,7 +275,7 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup OTHERauxiliary
+*> \ingroup larre
 *
 *> \par Further Details:
 *  =====================
@@ -302,6 +301,7 @@
      $                    RTOL1, RTOL2, SPLTOL, NSPLIT, ISPLIT, M,
      $                    W, WERR, WGAP, IBLOCK, INDEXW, GERS, PIVMIN,
      $                    WORK, IWORK, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK auxiliary routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -351,12 +351,13 @@
 *     ..
 *     .. External Functions ..
       LOGICAL            LSAME
-      DOUBLE PRECISION            DLAMCH
-      EXTERNAL           DLAMCH, LSAME
+      DOUBLE PRECISION            DLAMCH, DLANST
+      EXTERNAL           DLAMCH, DLANST, LSAME
 
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           DCOPY, DLARNV, DLARRA, DLARRB, DLARRC, DLARRD,
+      EXTERNAL           DCOPY, DLARNV, DLARRA, DLARRB, DLARRC,
+     $                   DLARRD,
      $                   DLASQ2, DLARRK
 *     ..
 *     .. Intrinsic Functions ..
@@ -442,6 +443,11 @@
 *     Compute spectral diameter. The Gerschgorin bounds give an
 *     estimate that is wrong by at most a factor of SQRT(2)
       SPDIAM = GU - GL
+*     An infinite matrix has no base representation.
+      IF( DLANST( 'M', N, D, E ).GT.DLAMCH( 'O' ) ) THEN
+         INFO = 2
+         RETURN
+      END IF
 
 *     Compute splitting points
       CALL DLARRA( N, D, E, E2, SPLTOL, SPDIAM,
