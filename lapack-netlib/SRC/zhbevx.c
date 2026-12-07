@@ -684,14 +684,19 @@ f"> */
 		*m = 0;
 	    }
 	}
+	if (wantz) {
+	    i__1 = q_dim1 + 1;
+	    q[i__1].r = 1., q[i__1].i = 0.;
+	}
 	if (*m == 1) {
 	    w[1] = ctmp1.r;
 	    if (wantz) {
 		i__1 = z_dim1 + 1;
 		z__[i__1].r = 1., z__[i__1].i = 0.;
+		ifail[1] = 0;
 	    }
 	}
-	return;
+	return 0;
     }
 
 /*     Get machine constants. */

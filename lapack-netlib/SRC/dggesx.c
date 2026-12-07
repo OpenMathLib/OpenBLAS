@@ -838,6 +838,14 @@ f"> */
 
     if (*n == 0) {
 	*sdim = 0;
+	if (wantse || wantsb) {
+		rconde[1] = 1.;
+		rconde[2] = 1.;
+	}
+	if (wantsv || wantsb) {
+		rcondv[1] = 0.;
+		rcondv[2] = 0.;
+	}
 	return;
     }
 
