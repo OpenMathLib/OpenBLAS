@@ -736,7 +736,7 @@ static integer c__2 = 2;
 	} else {
 	    if (wantz) {
 		i__1 = *n << 1;
-		slaset_("F", &i__1, ns, &c_b19, &c_b19, &z__[z_offset], ldz);
+		slaset_("F", &i__1, f2cmin(ns,n), &c_b19, &c_b19, &z__[z_offset], ldz);
 	    }
 	}
     } else if (indsv) {

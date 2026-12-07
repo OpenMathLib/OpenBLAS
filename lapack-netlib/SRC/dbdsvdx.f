@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download DBDSVDX + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/dbdsvdx.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/dbdsvdx.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -102,17 +100,19 @@
 *>          The order of the bidiagonal matrix.  N >= 0.
 *> \endverbatim
 *>
-*> \param[in] D
+*> \param[in,out] D
 *> \verbatim
 *>          D is DOUBLE PRECISION array, dimension (N)
 *>          The n diagonal elements of the bidiagonal matrix B.
+*>          On exit, very small entries are set to 0.
 *> \endverbatim
 *>
-*> \param[in] E
+*> \param[in,out] E
 *> \verbatim
 *>          E is DOUBLE PRECISION array, dimension (max(1,N-1))
 *>          The (n-1) superdiagonal elements of the bidiagonal matrix
 *>          B in elements 1 to N-1.
+*>          On exit, very small entries are set to 0.
 *> \endverbatim
 *>
 *> \param[in] VL
@@ -218,11 +218,12 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup doubleOTHEReigen
+*> \ingroup bdsvdx
 *
 *  =====================================================================
       SUBROUTINE DBDSVDX( UPLO, JOBZ, RANGE, N, D, E, VL, VU, IL, IU,
      $                    NS, S, Z, LDZ, WORK, IWORK, INFO)
+      IMPLICIT NONE
 *
 *  -- LAPACK driver routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -263,10 +264,12 @@
       LOGICAL            LSAME
       INTEGER            IDAMAX
       DOUBLE PRECISION   DDOT, DLAMCH, DNRM2
-      EXTERNAL           IDAMAX, LSAME, DAXPY, DDOT, DLAMCH, DNRM2
+      EXTERNAL           IDAMAX, LSAME, DAXPY, DDOT, DLAMCH,
+     $                   DNRM2
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           DSTEVX, DCOPY, DLASET, DSCAL, DSWAP, XERBLA
+      EXTERNAL           DSTEVX, DCOPY, DLASET, DSCAL, DSWAP,
+     $                   XERBLA
 *     ..
 *     .. Intrinsic Functions ..
       INTRINSIC          ABS, DBLE, SIGN, SQRT
@@ -423,7 +426,10 @@
          IF( NS.EQ.0 ) THEN
             RETURN
          ELSE
-            IF( WANTZ ) CALL DLASET( 'F', N*2, NS, ZERO, ZERO, Z, LDZ )
+*           NS counts each zero singular value twice (+0 and -0 of
+*           the TGK matrix), but at most N columns of Z are used.
+            IF( WANTZ ) CALL DLASET( 'F', N*2, MIN( NS, N ), ZERO,
+     $          ZERO, Z, LDZ )
          END IF
       ELSE IF( INDSV ) THEN
 *
@@ -460,7 +466,8 @@
 *
          IF( VLTGK.EQ.VUTGK ) VLTGK = VLTGK - TOL
 *
-         IF( WANTZ ) CALL DLASET( 'F', N*2, IU-IL+1, ZERO, ZERO, Z, LDZ)
+         IF( WANTZ ) CALL DLASET( 'F', N*2, IU-IL+1, ZERO, ZERO, Z,
+     $       LDZ)
       END IF
 *
 *     Initialize variables and pointers for S, Z, and WORK.
@@ -587,7 +594,8 @@
 *                 WORK( ITEMP: ): 2*5*NTGK
 *                 IWORK( 1: ): 2*6*NTGK
 *
-                  CALL DSTEVX( JOBZ, RNGVX, NTGK, WORK( IDTGK+ISPLT-1 ),
+                  CALL DSTEVX( JOBZ, RNGVX, NTGK,
+     $                         WORK( IDTGK+ISPLT-1 ),
      $                         WORK( IETGK+ISPLT-1 ), VLTGK, VUTGK,
      $                         ILTGK, IUTGK, ABSTOL, NSL, S( ISBEG ),
      $                         Z( IROWZ,ICOLZ ), LDZ, WORK( ITEMP ),
@@ -642,13 +650,15 @@
      $                      ABS( NRMU-ORTOL )*SQRT2.GT.ONE )
      $                      THEN
                            DO J = 0, I-1
-                              ZJTJI = -DDOT( NRU, Z( IROWU, ICOLZ+J ),
+                              ZJTJI = -DDOT( NRU, Z( IROWU,
+     $                                       ICOLZ+J ),
      $                                       2, Z( IROWU, ICOLZ+I ), 2 )
                               CALL DAXPY( NRU, ZJTJI,
      $                                    Z( IROWU, ICOLZ+J ), 2,
      $                                    Z( IROWU, ICOLZ+I ), 2 )
                            END DO
-                           NRMU = DNRM2( NRU, Z( IROWU, ICOLZ+I ), 2 )
+                           NRMU = DNRM2( NRU, Z( IROWU, ICOLZ+I ),
+     $                                   2 )
                            CALL DSCAL( NRU, ONE/NRMU,
      $                                 Z( IROWU,ICOLZ+I ), 2 )
                         END IF
@@ -665,13 +675,15 @@
      $                      ABS( NRMV-ORTOL )*SQRT2.GT.ONE )
      $                      THEN
                            DO J = 0, I-1
-                              ZJTJI = -DDOT( NRV, Z( IROWV, ICOLZ+J ),
+                              ZJTJI = -DDOT( NRV, Z( IROWV,
+     $                                       ICOLZ+J ),
      $                                       2, Z( IROWV, ICOLZ+I ), 2 )
                               CALL DAXPY( NRU, ZJTJI,
      $                                    Z( IROWV, ICOLZ+J ), 2,
      $                                    Z( IROWV, ICOLZ+I ), 2 )
                            END DO
-                           NRMV = DNRM2( NRV, Z( IROWV, ICOLZ+I ), 2 )
+                           NRMV = DNRM2( NRV, Z( IROWV, ICOLZ+I ),
+     $                                   2 )
                            CALL DSCAL( NRV, ONE/NRMV,
      $                                 Z( IROWV,ICOLZ+I ), 2 )
                         END IF
@@ -751,7 +763,8 @@
          IF( K.NE.NS+1-I ) THEN
             S( K ) = S( NS+1-I )
             S( NS+1-I ) = SMIN
-            IF( WANTZ ) CALL DSWAP( N*2, Z( 1,K ), 1, Z( 1,NS+1-I ), 1 )
+            IF( WANTZ ) CALL DSWAP( N*2, Z( 1,K ), 1, Z( 1,NS+1-I ),
+     $          1 )
          END IF
       END DO
 *
