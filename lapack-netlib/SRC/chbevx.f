@@ -297,8 +297,8 @@
       LOGICAL            ALLEIG, INDEIG, LOWER, TEST, VALEIG, WANTZ
       CHARACTER          ORDER
       INTEGER            I, IINFO, INDD, INDE, INDEE, INDIBL,
-     $                   INDISP, INDIWK, INDRWK, INDWRK, ISCALE,
-     $                   ITMP1, J, JJ, NSPLIT
+     $                   INDISP, INDIWK, INDRWK, INDWRK, ISCALE, ITMP1,
+     $                   J, JJ, NSPLIT
       REAL               ABSTLL, ANRM, BIGNUM, EPS, RMAX, RMIN, SAFMIN,
      $                   SIGMA, SMLNUM, TMP1, VLL, VUU
       COMPLEX            CTMP1
@@ -382,10 +382,14 @@
             IF( .NOT.( VL.LT.TMP1 .AND. VU.GE.TMP1 ) )
      $         M = 0
          END IF
+         IF( WANTZ )
+     $      Q( 1, 1 ) = CONE
          IF( M.EQ.1 ) THEN
             W( 1 ) = REAL( CTMP1 )
-            IF( WANTZ )
-     $         Z( 1, 1 ) = CONE
+            IF( WANTZ ) THEN
+               Z( 1, 1 ) = CONE
+               IFAIL( 1 ) = 0
+            END IF
          END IF
          RETURN
       END IF
@@ -409,7 +413,7 @@
       ELSE
          VLL = ZERO
          VUU = ZERO
-      ENDIF
+      END IF
       ANRM = CLANHB( 'M', UPLO, N, KD, AB, LDAB, RWORK )
       IF( ANRM.GT.ZERO .AND. ANRM.LT.RMIN ) THEN
          ISCALE = 1

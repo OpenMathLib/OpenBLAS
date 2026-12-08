@@ -622,7 +622,7 @@ f"> */
     }
 
 /*     Quick return if possible */
-
+    *m = 0;
     if (*n == 0) {
 	return;
     }
