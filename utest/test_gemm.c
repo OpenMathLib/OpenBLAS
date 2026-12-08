@@ -95,4 +95,72 @@ CTEST(sgemm, alpha_zero_nonfinite_ab_beta0)
     GEMM_ALPHA0(cblas_sgemm, float, CblasNoTrans, CblasNoTrans, 17, 19, 23, 0.0f);
 }
 
+/* Exercise small-matrix NN SGEMM fast paths (16x4, 8x8, 8x4, 4x4, and tails)
+ * across ColMajor/RowMajor, beta==0 and beta!=0, non-tight leading dims,
+ * and K mod 4 remainders. */
+CTEST(sgemm, small_matrix_nn)
+{
+    static const int shapes[][3] = {
+        {1, 1, 1}, {3, 5, 7}, {4, 4, 5}, {7, 9, 11},
+        {8, 8, 8}, {8, 12, 13}, {15, 15, 15}, {16, 16, 16},
+        {17, 19, 23}, {24, 11, 17}, {32, 32, 32}, {33, 29, 37},
+        {64, 64, 64}
+    };
+    static float a[72 * 72], b[72 * 72], c[72 * 72], cref[72 * 72];
+    int s, ord, bcase;
+    int nshapes = (int)(sizeof(shapes) / sizeof(shapes[0]));
+
+    for (s = 0; s < nshapes; s++) {
+        int m = shapes[s][0];
+        int n = shapes[s][1];
+        int k = shapes[s][2];
+        float alpha = 1.25f;
+
+        for (ord = 0; ord < 2; ord++) {
+            CBLAS_ORDER order = (ord == 0) ? CblasColMajor : CblasRowMajor;
+            int lda = (order == CblasColMajor) ? (m + 3) : (k + 3);
+            int ldb = (order == CblasColMajor) ? (k + 5) : (n + 5);
+            int ldc = (order == CblasColMajor) ? (m + 7) : (n + 7);
+            int rows_a = (order == CblasColMajor) ? k : m;
+            int cols_a = (order == CblasColMajor) ? lda : lda;
+            int rows_b = (order == CblasColMajor) ? n : k;
+            int rows_c = (order == CblasColMajor) ? n : m;
+
+            for (bcase = 0; bcase < 2; bcase++) {
+                float beta = (bcase == 0) ? 0.0f : -0.75f;
+                int i, j, p;
+
+                for (i = 0; i < rows_a * cols_a; i++)
+                    a[i] = (float)((i * 17 + 3) % 29 - 14) * 0.125f;
+                for (i = 0; i < rows_b * ldb; i++)
+                    b[i] = (float)((i * 13 + 7) % 23 - 11) * 0.125f;
+                for (i = 0; i < rows_c * ldc; i++) {
+                    c[i] = (float)((i * 11 + 5) % 19 - 9) * 0.25f;
+                    cref[i] = c[i];
+                }
+
+                cblas_sgemm(order, CblasNoTrans, CblasNoTrans,
+                            m, n, k, alpha, a, lda, b, ldb, beta, c, ldc);
+
+                for (i = 0; i < m; i++) {
+                    for (j = 0; j < n; j++) {
+                        double sum = 0.0;
+                        double ref;
+                        int idx;
+                        for (p = 0; p < k; p++) {
+                            float av = (order == CblasColMajor) ? a[p * lda + i] : a[i * lda + p];
+                            float bv = (order == CblasColMajor) ? b[j * ldb + p] : b[p * ldb + j];
+                            sum += (double)av * (double)bv;
+                        }
+                        idx = (order == CblasColMajor) ? (j * ldc + i) : (i * ldc + j);
+                        ref = (bcase == 0) ? ((double)alpha * sum)
+                                           : ((double)beta * (double)cref[idx] + (double)alpha * sum);
+                        ASSERT_DBL_NEAR_TOL(ref, (double)c[idx], 1e-3);
+                    }
+                }
+            }
+        }
+    }
+}
+
 #endif
