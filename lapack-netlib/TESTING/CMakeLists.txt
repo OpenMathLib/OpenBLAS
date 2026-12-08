@@ -53,6 +53,7 @@ add_lapack_test(sglm.out glm.in xeigtsts)
 add_lapack_test(sgqr.out gqr.in xeigtsts)
 add_lapack_test(sgsv.out gsv.in xeigtsts)
 add_lapack_test(scsd.out csd.in xeigtsts)
+add_lapack_test(scsd1.out csd1.in xeigtsts)
 add_lapack_test(slse.out lse.in xeigtsts)
 #
 # ======== SINGLE DMD EIG TESTS ===========================
@@ -90,6 +91,7 @@ add_lapack_test(dglm.out glm.in xeigtstd)
 add_lapack_test(dgqr.out gqr.in xeigtstd)
 add_lapack_test(dgsv.out gsv.in xeigtstd)
 add_lapack_test(dcsd.out csd.in xeigtstd)
+add_lapack_test(dcsd1.out csd1.in xeigtstd)
 add_lapack_test(dlse.out lse.in xeigtstd)
 #
 # ======== DOUBLE DMD EIG TESTS ===========================
@@ -125,6 +127,7 @@ add_lapack_test(cglm.out glm.in xeigtstc)
 add_lapack_test(cgqr.out gqr.in xeigtstc)
 add_lapack_test(cgsv.out gsv.in xeigtstc)
 add_lapack_test(ccsd.out csd.in xeigtstc)
+add_lapack_test(ccsd1.out csd1.in xeigtstc)
 add_lapack_test(clse.out lse.in xeigtstc)
 #
 # ======== COMPLEX DMD EIG TESTS ===========================
@@ -162,6 +165,7 @@ add_lapack_test(zglm.out glm.in xeigtstz)
 add_lapack_test(zgqr.out gqr.in xeigtstz)
 add_lapack_test(zgsv.out gsv.in xeigtstz)
 add_lapack_test(zcsd.out csd.in xeigtstz)
+add_lapack_test(zcsd1.out csd1.in xeigtstz)
 add_lapack_test(zlse.out lse.in xeigtstz)
 #
 # ======== COMPLEX16 DMD EIG TESTS ===========================
