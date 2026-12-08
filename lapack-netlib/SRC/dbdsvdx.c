@@ -609,7 +609,7 @@ static integer c__2 = 2;
 	    *ns = 1;
 	    s[1] = abs(d__[1]);
 	} else {
-	    if (*vl < abs(d__[1]) && *vu >= abs(d__[1])) {
+	    if (*vl <= abs(d__[1]) && *vu > abs(d__[1])) {
 		*ns = 1;
 		s[1] = abs(d__[1]);
 	    }

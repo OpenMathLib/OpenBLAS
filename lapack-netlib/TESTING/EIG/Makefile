@@ -131,11 +131,11 @@ all: single complex double complex16
 
 .PHONY: single complex double complex16
 single: xeigtsts xdmdeigtsts test_sgges3_scaling test_ssteds_interfaces test_ssteds_error_locations \
-        test_ssteds_merge_failures
-complex: xeigtstc xdmdeigtstc test_cgges3_scaling
+        test_ssteds_merge_failures test_ssvd_range_boundaries
+complex: xeigtstc xdmdeigtstc test_cgges3_scaling test_csvd_range_boundaries
 double: xeigtstd xdmdeigtstd test_dgges3_scaling test_dsteds_interfaces test_dsteds_error_locations \
-        test_dsteds_merge_failures
-complex16: xeigtstz xdmdeigtstz test_zgges3_scaling
+        test_dsteds_merge_failures test_dsvd_range_boundaries
+complex16: xeigtstz xdmdeigtstz test_zgges3_scaling test_zsvd_range_boundaries
 
 xdmdeigtsts: $(SDMDEIGTST) $(AEIGTST) $(TMGLIB) ../$(LAPACKLIB) $(BLASLIB)
 	$(LOADER) $(FFLAGS) $(LDFLAGS) -o $@ $^
@@ -183,6 +183,15 @@ test_cgesvj_emptsw: test_cgesvj_emptsw.f90 ../$(LAPACKLIB)
 	$(LOADER) $(FFLAGS) $(LDFLAGS) -o $@ $^
 
 test_zgesvj_emptsw: test_zgesvj_emptsw.f90 ../$(LAPACKLIB)
+	$(LOADER) $(FFLAGS) $(LDFLAGS) -o $@ $^
+
+test_ssvd_range_boundaries: test_ssvd_range_boundaries.f90 ../$(LAPACKLIB)
+	$(LOADER) $(FFLAGS) $(LDFLAGS) -o $@ $^
+test_csvd_range_boundaries: test_csvd_range_boundaries.f90 ../$(LAPACKLIB)
+	$(LOADER) $(FFLAGS) $(LDFLAGS) -o $@ $^
+test_dsvd_range_boundaries: test_dsvd_range_boundaries.f90 ../$(LAPACKLIB)
+	$(LOADER) $(FFLAGS) $(LDFLAGS) -o $@ $^
+test_zsvd_range_boundaries: test_zsvd_range_boundaries.f90 ../$(LAPACKLIB)
 	$(LOADER) $(FFLAGS) $(LDFLAGS) -o $@ $^
 
 $(SDMDEIGTST): $(FRC)

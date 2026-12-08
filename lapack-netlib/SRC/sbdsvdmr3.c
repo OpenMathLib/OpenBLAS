@@ -655,7 +655,7 @@ static integer c__1 = 1;
 	    *ns = 1;
 	    s[1] = sval;
 	} else {
-	    if (*vl < sval && *vu >= sval) {
+	    if (*vl <= sval && *vu > sval) {
 		*ns = 1;
 		s[1] = sval;
 	    }
