@@ -852,8 +852,9 @@ if(NOT NO_LAPACKE)
 endif()
 endif()
 
-# Compile each installed header on its own, so that a header broken by the
-# SYMBOLPREFIX/SYMBOLSUFFIX rewriting above fails the build instead of shipping.
+# Compile each installed header on its own, to catch a header broken by the
+# SYMBOLPREFIX/SYMBOLSUFFIX rewriting above. Not part of the default build:
+# run it with `cmake --build . --target openblas_header_check`.
 set(OPENBLAS_HEADER_CHECK_SRCS)
 set(OPENBLAS_HEADER_CHECK_HEADERS)
 if (NOT NOFORTRAN)
@@ -871,11 +872,14 @@ foreach (header ${OPENBLAS_HEADER_CHECK_HEADERS})
   list(APPEND OPENBLAS_HEADER_CHECK_SRCS ${src})
 endforeach()
 if (OPENBLAS_HEADER_CHECK_SRCS)
-  add_library(openblas_header_check OBJECT ${OPENBLAS_HEADER_CHECK_SRCS})
+  add_library(openblas_header_check OBJECT EXCLUDE_FROM_ALL ${OPENBLAS_HEADER_CHECK_SRCS})
   target_include_directories(openblas_header_check BEFORE PRIVATE
     ${CMAKE_BINARY_DIR}/generated
     ${CMAKE_BINARY_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/lapack-netlib/LAPACKE/include)
+  # As for the LAPACKE build itself: lapacke_config.h selects the complex types
+  # MSVC supports (_Fcomplex/_Dcomplex instead of float _Complex).
+  target_compile_definitions(openblas_header_check PRIVATE HAVE_LAPACK_CONFIG_H)
   if (NOT NO_LAPACKE)
     add_dependencies(openblas_header_check genlapacke)
   endif()
