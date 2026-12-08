@@ -112,6 +112,7 @@ EIG_STANDARD_SETS: "Tuple[Tuple[str, bool, str], ...]" = (
     ("gqr", True, "Generalized QR and RQ factorization routines"),
     ("gsv", True, "Generalized Singular Value Decomposition routines"),
     ("csd", True, "CS Decomposition routines"),
+    ("csd1", True, "Scalar CS Decomposition"),
     ("lse", True, "Constrained Linear Least Squares routines"),
 )
 
