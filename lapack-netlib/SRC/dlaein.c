@@ -226,8 +226,6 @@ typedef struct Namelist Namelist;
 */
 
 
-
-
 /* Table of constant values */
 
 static integer c__1 = 1;
@@ -240,7 +238,6 @@ iteration. */
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download DLAEIN + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/dlaein.
 f"> */
@@ -251,7 +248,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/dlaein.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -398,9 +394,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date December 2016 */
-
-/* > \ingroup doubleOTHERauxiliary */
+/* > \ingroup laein */
 
 /*  ===================================================================== */
 /* Subroutine */ void dlaein_(logical *rightv, logical *noinit, integer *n, 
@@ -414,36 +408,33 @@ f"> */
     doublereal d__1, d__2, d__3, d__4;
 
     /* Local variables */
-    integer ierr;
+    integer i__, j;
+    doublereal w, x, y;
+    integer i1, i2, i3;
+    doublereal w1, ei, ej, xi, xr, rec;
+    integer its, ierr;
     doublereal temp, norm, vmax;
     extern doublereal dnrm2_(integer *, doublereal *, integer *);
-    integer i__, j;
     extern /* Subroutine */ void dscal_(integer *, doublereal *, doublereal *, 
 	    integer *);
-    doublereal scale, w, x, y;
+    doublereal scale;
     extern doublereal dasum_(integer *, doublereal *, integer *);
     char trans[1];
-    doublereal vcrit;
-    integer i1, i2, i3;
-    doublereal rootn, vnorm, w1;
+    doublereal vcrit, rootn;
     extern doublereal dlapy2_(doublereal *, doublereal *);
-    doublereal ei, ej, absbii, absbjj, xi;
+    doublereal v0norm, v1norm, absbii, absbjj;
     extern integer idamax_(integer *, doublereal *, integer *);
     extern /* Subroutine */ void dladiv_(doublereal *, doublereal *, 
-	    doublereal *, doublereal *, doublereal *, doublereal *);
-    doublereal xr;
-    extern /* Subroutine */ void dlatrs_(char *, char *, char *, char *, 
-	    integer *, doublereal *, integer *, doublereal *, doublereal *, 
-	    doublereal *, integer *);
+	    doublereal *, doublereal *, doublereal *, doublereal *), dlatrs_(
+	    char *, char *, char *, char *, integer *, doublereal *, integer *
+	    , doublereal *, doublereal *, doublereal *, integer *);
     char normin[1];
-    doublereal nrmsml, growto, rec;
-    integer its;
+    doublereal nrmsml, growto;
 
 
-/*  -- LAPACK auxiliary routine (version 3.7.0) -- */
+/*  -- LAPACK auxiliary routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -451,23 +442,28 @@ f"> */
 
     /* Parameter adjustments */
     h_dim1 = *ldh;
-    h_offset = 1 + h_dim1 * 1;
+    h_offset = 1 + h_dim1;
     h__ -= h_offset;
     --vr;
     --vi;
     b_dim1 = *ldb;
-    b_offset = 1 + b_dim1 * 1;
+    b_offset = 1 + b_dim1;
     b -= b_offset;
     --work;
 
     /* Function Body */
     *info = 0;
 
-/*     GROWTO is the threshold used in the acceptance test for an */
-/*     eigenvector. */
+/*     Each starting vector gets one solve, from v0 to v1.  The residual */
+/*     of v1 is SCALE times the norm of v0, over the norm of v1, so the */
+/*     acceptance test below requires the growth V1NORM/(SCALE*V0NORM) */
+/*     to be at least 1/(10*N*EPS3).  For a real eigenvalue it is */
+/*     written with the ratio V0NORM/(N*EPS3), which is of order one, */
+/*     because the reciprocal of N*EPS3 overflows when EPS3 is small. */
+/*     A starting vector that has underflowed to zero (V0NORM = 0) is */
+/*     not accepted. */
 
     rootn = sqrt((doublereal) (*n));
-    growto = .1 / rootn;
 /* Computing MAX */
     d__1 = 1., d__2 = *eps3 * rootn;
     nrmsml = f2cmax(d__1,d__2) * *smlnum;
@@ -503,8 +499,8 @@ f"> */
 
 /*           Scale supplied initial vector. */
 
-	    vnorm = dnrm2_(n, &vr[1], &c__1);
-	    d__1 = *eps3 * rootn / f2cmax(vnorm,nrmsml);
+	    v0norm = dnrm2_(n, &vr[1], &c__1);
+	    d__1 = *eps3 * rootn / f2cmax(v0norm,nrmsml);
 	    dscal_(n, &d__1, &vr[1], &c__1);
 	}
 
@@ -606,6 +602,7 @@ f"> */
 	*(unsigned char *)normin = 'N';
 	i__1 = *n;
 	for (its = 1; its <= i__1; ++its) {
+	    v0norm = dasum_(n, &vr[1], &c__1);
 
 /*           Solve U*x = scale*v for a right eigenvector */
 /*             or U**T*x = scale*v for a left eigenvector, */
@@ -617,8 +614,9 @@ f"> */
 
 /*           Test for sufficient growth in the norm of v. */
 
-	    vnorm = dasum_(n, &vr[1], &c__1);
-	    if (vnorm >= growto * scale) {
+	    v1norm = dasum_(n, &vr[1], &c__1);
+	    if (v0norm > 0. && v1norm >= scale * .1 * (v0norm / ((doublereal) 
+		    (*n) * *eps3))) {
 		goto L120;
 	    }
 
@@ -649,6 +647,15 @@ L120:
     } else {
 
 /*        Complex eigenvalue. */
+
+/*        The growth test of this path still uses the threshold */
+/*        GROWTO = 1/(10*N*EPS3), formed as a reciprocal, which */
+/*        overflows for a very small EPS3.  The pivot test below treats */
+/*        pivots up to SMLNUM as zero.  SMLNUM is an absolute floor, so */
+/*        this path cannot give a meaningful vector once the norm of H */
+/*        is about SMLNUM or less, whatever the growth test does. */
+
+	growto = .1 / ((doublereal) (*n) * *eps3);
 
 	if (*noinit) {
 
@@ -838,6 +845,7 @@ L120:
 
 	i__1 = *n;
 	for (its = 1; its <= i__1; ++its) {
+	    v0norm = dasum_(n, &vr[1], &c__1) + dasum_(n, &vi[1], &c__1);
 	    scale = 1.;
 	    vmax = 1.;
 	    vcrit = *bignum;
@@ -925,8 +933,8 @@ L120:
 
 /*           Test for sufficient growth in the norm of (VR,VI). */
 
-	    vnorm = dasum_(n, &vr[1], &c__1) + dasum_(n, &vi[1], &c__1);
-	    if (vnorm >= growto * scale) {
+	    v1norm = dasum_(n, &vr[1], &c__1) + dasum_(n, &vi[1], &c__1);
+	    if (v1norm >= growto * scale * v0norm) {
 		goto L280;
 	    }
 
@@ -954,18 +962,18 @@ L280:
 
 /*        Normalize eigenvector. */
 
-	vnorm = 0.;
+	v1norm = 0.;
 	i__1 = *n;
 	for (i__ = 1; i__ <= i__1; ++i__) {
 /* Computing MAX */
-	    d__3 = vnorm, d__4 = (d__1 = vr[i__], abs(d__1)) + (d__2 = vi[i__]
-		    , abs(d__2));
-	    vnorm = f2cmax(d__3,d__4);
+	    d__3 = v1norm, d__4 = (d__1 = vr[i__], abs(d__1)) + (d__2 = vi[
+		    i__], abs(d__2));
+	    v1norm = f2cmax(d__3,d__4);
 /* L290: */
 	}
-	d__1 = 1. / vnorm;
+	d__1 = 1. / v1norm;
 	dscal_(n, &d__1, &vr[1], &c__1);
-	d__1 = 1. / vnorm;
+	d__1 = 1. / v1norm;
 	dscal_(n, &d__1, &vi[1], &c__1);
 
     }

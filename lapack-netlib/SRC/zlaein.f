@@ -165,15 +165,16 @@
 *  =====================================================================
 *
 *     .. Parameters ..
-      DOUBLE PRECISION   ONE, TENTH
-      PARAMETER          ( ONE = 1.0D+0, TENTH = 1.0D-1 )
+      DOUBLE PRECISION   RZERO, ONE, TENTH
+      PARAMETER          ( RZERO = 0.0D+0, ONE = 1.0D+0,
+     $                   TENTH = 1.0D-1 )
       COMPLEX*16         ZERO
       PARAMETER          ( ZERO = ( 0.0D+0, 0.0D+0 ) )
 *     ..
 *     .. Local Scalars ..
       CHARACTER          NORMIN, TRANS
       INTEGER            I, IERR, ITS, J
-      DOUBLE PRECISION   GROWTO, NRMSML, ROOTN, RTEMP, SCALE, V0NORM,
+      DOUBLE PRECISION   NRMSML, ROOTN, RTEMP, SCALE, V0NORM,
      $                   V1NORM
       COMPLEX*16         CDUM, EI, EJ, TEMP, X
 *     ..
@@ -187,25 +188,27 @@
       EXTERNAL           ZDSCAL, ZLATRS
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          ABS, DBLE, DIMAG, MAX, SQRT
+      INTRINSIC          ABS, AIMAG, DBLE, MAX, SQRT
 *     ..
 *     .. Statement Functions ..
       DOUBLE PRECISION   CABS1
 *     ..
 *     .. Statement Function definitions ..
-      CABS1( CDUM ) = ABS( DBLE( CDUM ) ) + ABS( DIMAG( CDUM ) )
+      CABS1( CDUM ) = ABS( DBLE( CDUM ) ) + ABS( AIMAG( CDUM ) )
 *     ..
 *     .. Executable Statements ..
 *
       INFO = 0
 *
 *     Each starting vector gets one solve, from v0 to v1.  The residual
-*     of v1 is SCALE times the norm of v0, over the norm of v1, so
-*     GROWTO is the growth V1NORM/(SCALE*V0NORM) that the acceptance
-*     test below requires.
+*     of v1 is SCALE times the norm of v0, over the norm of v1, so the
+*     acceptance test below requires the growth V1NORM/(SCALE*V0NORM)
+*     to be at least 1/(10*N*EPS3).  It is written with the ratio
+*     V0NORM/(N*EPS3), which is of order one, because the reciprocal
+*     of N*EPS3 overflows when EPS3 is small.  A starting vector that
+*     has underflowed to zero (V0NORM = 0) is not accepted.
 *
       ROOTN = SQRT( DBLE( N ) )
-      GROWTO = TENTH / ( DBLE( N )*EPS3 )
       NRMSML = MAX( ONE, EPS3*ROOTN )*SMLNUM
 *
 *     Form B = H - W*I (except that the subdiagonal elements are not
@@ -326,7 +329,9 @@
 *        Test for sufficient growth in the norm of v.
 *
          V1NORM = DZASUM( N, V, 1 )
-         IF( V1NORM.GE.GROWTO*SCALE*V0NORM )
+         IF( V0NORM.GT.RZERO .AND.
+     $       V1NORM.GE.( TENTH*SCALE )*
+     $       ( V0NORM / ( DBLE( N )*EPS3 ) ) )
      $      GO TO 120
 *
 *        Choose new orthogonal starting vector and try again.
