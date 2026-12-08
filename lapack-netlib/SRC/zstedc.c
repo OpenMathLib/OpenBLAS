@@ -510,6 +510,7 @@ f"> */
     integer i__, j, k, m;
     doublereal p;
     extern logical lsame_(char *, char *);
+    extern logical disnan_(doublereal *);
     integer lwmin = 0, start;
     extern /* Subroutine */ void zswap_(integer *, doublecomplex *, integer *, 
 	    doublecomplex *, integer *), zlaed0_(integer *, integer *, 
@@ -736,7 +737,7 @@ L40:
 	    if (finish < *n) {
 		tiny = eps * sqrt((d__1 = d__[finish], abs(d__1))) * sqrt((
 			d__2 = d__[finish + 1], abs(d__2)));
-		if ((d__1 = e[finish], abs(d__1)) > tiny) {
+		if ((d__1 = e[finish], !(abs(d__1) <= tiny))) {
 		    ++finish;
 		    goto L40;
 		}
@@ -750,6 +751,10 @@ L40:
 /*              Scale. */
 
 		orgnrm = dlanst_("M", &m, &d__[start], &e[start]);
+		if (disnan_(&orgnrm)) {
+			*info = start * (*n+1) + finish;
+			goto L70;
+		}
 		dlascl_("G", &c__0, &c__0, &orgnrm, &c_b18, &m, &c__1, &d__[
 			start], &m, info);
 		i__1 = m - 1;
