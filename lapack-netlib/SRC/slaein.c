@@ -228,13 +228,6 @@ typedef logical (*L_fp)(...);
 #else
 typedef logical (*L_fp)();
 #endif
-/*  -- translated by f2c (version 20000121).
-   You must link the resulting object file with the libraries:
-	-lf2c -lm   (in that order)
-*/
-
-
-
 
 /* Table of constant values */
 
@@ -248,7 +241,6 @@ iteration. */
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download SLAEIN + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/slaein.
 f"> */
@@ -259,7 +251,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/slaein.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -406,9 +397,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date December 2016 */
-
-/* > \ingroup realOTHERauxiliary */
+/* > \ingroup laein */
 
 /*  ===================================================================== */
 /* Subroutine */ void slaein_(logical *rightv, logical *noinit, integer *n, 
@@ -421,19 +410,21 @@ f"> */
     real r__1, r__2, r__3, r__4;
 
     /* Local variables */
-    integer ierr;
+    integer i__, j;
+    real w, x, y;
+    integer i1, i2, i3;
+    real w1, ei, ej, xi, xr, rec;
+    integer its, ierr;
     real temp, norm, vmax;
     extern real snrm2_(integer *, real *, integer *);
-    integer i__, j;
-    real scale, w, x, y;
+    real scale;
     extern /* Subroutine */ void sscal_(integer *, real *, real *, integer *);
     char trans[1];
     real vcrit;
     extern real sasum_(integer *, real *, integer *);
-    integer i1, i2, i3;
-    real rootn, vnorm, w1;
+    real rootn;
     extern real slapy2_(real *, real *);
-    real ei, ej, absbii, absbjj, xi, xr;
+    real v0norm, v1norm, absbii, absbjj;
     extern integer isamax_(integer *, real *, integer *);
     extern /* Subroutine */ void sladiv_(real *, real *, real *, real *, real *
 	    , real *);
@@ -441,14 +432,12 @@ f"> */
     real nrmsml;
     extern /* Subroutine */ void slatrs_(char *, char *, char *, char *, 
 	    integer *, real *, integer *, real *, real *, real *, integer *);
-    real growto, rec;
-    integer its;
+    real growto;
 
 
-/*  -- LAPACK auxiliary routine (version 3.7.0) -- */
+/*  -- LAPACK auxiliary routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -456,23 +445,28 @@ f"> */
 
     /* Parameter adjustments */
     h_dim1 = *ldh;
-    h_offset = 1 + h_dim1 * 1;
+    h_offset = 1 + h_dim1;
     h__ -= h_offset;
     --vr;
     --vi;
     b_dim1 = *ldb;
-    b_offset = 1 + b_dim1 * 1;
+    b_offset = 1 + b_dim1;
     b -= b_offset;
     --work;
 
     /* Function Body */
     *info = 0;
 
-/*     GROWTO is the threshold used in the acceptance test for an */
-/*     eigenvector. */
+/*     Each starting vector gets one solve, from v0 to v1.  The residual */
+/*     of v1 is SCALE times the norm of v0, over the norm of v1, so the */
+/*     acceptance test below requires the growth V1NORM/(SCALE*V0NORM) */
+/*     to be at least 1/(10*N*EPS3).  For a real eigenvalue it is */
+/*     written with the ratio V0NORM/(N*EPS3), which is of order one, */
+/*     because the reciprocal of N*EPS3 overflows when EPS3 is small. */
+/*     A starting vector that has underflowed to zero (V0NORM = 0) is */
+/*     not accepted. */
 
     rootn = sqrt((real) (*n));
-    growto = .1f / rootn;
 /* Computing MAX */
     r__1 = 1.f, r__2 = *eps3 * rootn;
     nrmsml = f2cmax(r__1,r__2) * *smlnum;
@@ -508,8 +502,8 @@ f"> */
 
 /*           Scale supplied initial vector. */
 
-	    vnorm = snrm2_(n, &vr[1], &c__1);
-	    r__1 = *eps3 * rootn / f2cmax(vnorm,nrmsml);
+	    v0norm = snrm2_(n, &vr[1], &c__1);
+	    r__1 = *eps3 * rootn / f2cmax(v0norm,nrmsml);
 	    sscal_(n, &r__1, &vr[1], &c__1);
 	}
 
@@ -611,6 +605,7 @@ f"> */
 	*(unsigned char *)normin = 'N';
 	i__1 = *n;
 	for (its = 1; its <= i__1; ++its) {
+	    v0norm = sasum_(n, &vr[1], &c__1);
 
 /*           Solve U*x = scale*v for a right eigenvector */
 /*             or U**T*x = scale*v for a left eigenvector, */
@@ -622,8 +617,9 @@ f"> */
 
 /*           Test for sufficient growth in the norm of v. */
 
-	    vnorm = sasum_(n, &vr[1], &c__1);
-	    if (vnorm >= growto * scale) {
+	    v1norm = sasum_(n, &vr[1], &c__1);
+	    if (v0norm > 0.f && v1norm >= scale * .1f * (v0norm / ((real) (*n)
+		     * *eps3))) {
 		goto L120;
 	    }
 
@@ -654,6 +650,15 @@ L120:
     } else {
 
 /*        Complex eigenvalue. */
+
+/*        The growth test of this path still uses the threshold */
+/*        GROWTO = 1/(10*N*EPS3), formed as a reciprocal, which */
+/*        overflows for a very small EPS3.  The pivot test below treats */
+/*        pivots up to SMLNUM as zero.  SMLNUM is an absolute floor, so */
+/*        this path cannot give a meaningful vector once the norm of H */
+/*        is about SMLNUM or less, whatever the growth test does. */
+
+	growto = .1f / ((real) (*n) * *eps3);
 
 	if (*noinit) {
 
@@ -844,6 +849,7 @@ L120:
 
 	i__1 = *n;
 	for (its = 1; its <= i__1; ++its) {
+	    v0norm = sasum_(n, &vr[1], &c__1) + sasum_(n, &vi[1], &c__1);
 	    scale = 1.f;
 	    vmax = 1.f;
 	    vcrit = *bignum;
@@ -931,8 +937,8 @@ L120:
 
 /*           Test for sufficient growth in the norm of (VR,VI). */
 
-	    vnorm = sasum_(n, &vr[1], &c__1) + sasum_(n, &vi[1], &c__1);
-	    if (vnorm >= growto * scale) {
+	    v1norm = sasum_(n, &vr[1], &c__1) + sasum_(n, &vi[1], &c__1);
+	    if (v1norm >= growto * scale * v0norm) {
 		goto L280;
 	    }
 
@@ -960,18 +966,18 @@ L280:
 
 /*        Normalize eigenvector. */
 
-	vnorm = 0.f;
+	v1norm = 0.f;
 	i__1 = *n;
 	for (i__ = 1; i__ <= i__1; ++i__) {
 /* Computing MAX */
-	    r__3 = vnorm, r__4 = (r__1 = vr[i__], abs(r__1)) + (r__2 = vi[i__]
-		    , abs(r__2));
-	    vnorm = f2cmax(r__3,r__4);
+	    r__3 = v1norm, r__4 = (r__1 = vr[i__], abs(r__1)) + (r__2 = vi[
+		    i__], abs(r__2));
+	    v1norm = f2cmax(r__3,r__4);
 /* L290: */
 	}
-	r__1 = 1.f / vnorm;
+	r__1 = 1.f / v1norm;
 	sscal_(n, &r__1, &vr[1], &c__1);
-	r__1 = 1.f / vnorm;
+	r__1 = 1.f / v1norm;
 	sscal_(n, &r__1, &vi[1], &c__1);
 
     }
