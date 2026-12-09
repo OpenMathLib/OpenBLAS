@@ -32,7 +32,7 @@
 
 #include "lapacke_utils.h"
 
-lapack_int LAPACKE_dsysvxx( int matrix_layout, char fact, char uplo,
+lapack_int API_SUFFIX(LAPACKE_dsysvxx)( int matrix_layout, char fact, char uplo,
                             lapack_int n, lapack_int nrhs, double* a,
                             lapack_int lda, double* af, lapack_int ldaf,
                             lapack_int* ipiv, char* equed, double* s, double* b,
@@ -46,30 +46,30 @@ lapack_int LAPACKE_dsysvxx( int matrix_layout, char fact, char uplo,
     lapack_int* iwork = NULL;
     double* work = NULL;
     if( matrix_layout != LAPACK_COL_MAJOR && matrix_layout != LAPACK_ROW_MAJOR ) {
-        LAPACKE_xerbla( "LAPACKE_dsysvxx", -1 );
+        API_SUFFIX(LAPACKE_xerbla)( "LAPACKE_dsysvxx", -1 );
         return -1;
     }
 #ifndef LAPACK_DISABLE_NAN_CHECK
     if( LAPACKE_get_nancheck() ) {
         /* Optionally check input matrices for NaNs */
-        if( LAPACKE_dsy_nancheck( matrix_layout, uplo, n, a, lda ) ) {
+        if( API_SUFFIX(LAPACKE_dsy_nancheck)( matrix_layout, uplo, n, a, lda ) ) {
             return -6;
         }
-        if( LAPACKE_lsame( fact, 'f' ) ) {
-            if( LAPACKE_dsy_nancheck( matrix_layout, uplo, n, af, ldaf ) ) {
+        if( API_SUFFIX(LAPACKE_lsame)( fact, 'f' ) ) {
+            if( API_SUFFIX(LAPACKE_dsy_nancheck)( matrix_layout, uplo, n, af, ldaf ) ) {
                 return -8;
             }
         }
-        if( LAPACKE_dge_nancheck( matrix_layout, n, nrhs, b, ldb ) ) {
+        if( API_SUFFIX(LAPACKE_dge_nancheck)( matrix_layout, n, nrhs, b, ldb ) ) {
             return -13;
         }
         if( nparams>0 ) {
-            if( LAPACKE_d_nancheck( nparams, params, 1 ) ) {
+            if( API_SUFFIX(LAPACKE_d_nancheck)( nparams, params, 1 ) ) {
                 return -24;
             }
         }
-        if( LAPACKE_lsame( fact, 'f' ) ) {
-            if( LAPACKE_d_nancheck( n, s, 1 ) ) {
+        if( API_SUFFIX(LAPACKE_lsame)( fact, 'f' ) ) {
+            if( API_SUFFIX(LAPACKE_d_nancheck)( n, s, 1 ) ) {
                 return -12;
             }
         }
@@ -81,13 +81,13 @@ lapack_int LAPACKE_dsysvxx( int matrix_layout, char fact, char uplo,
         info = LAPACK_WORK_MEMORY_ERROR;
         goto exit_level_0;
     }
-    work = (double*)LAPACKE_malloc( sizeof(double) * MAX(1,4*n) );
+    work = (double*)LAPACKE_malloc( sizeof(double) * MAX(1,5*n) );
     if( work == NULL ) {
         info = LAPACK_WORK_MEMORY_ERROR;
         goto exit_level_1;
     }
     /* Call middle-level interface */
-    info = LAPACKE_dsysvxx_work( matrix_layout, fact, uplo, n, nrhs, a, lda, af,
+    info = API_SUFFIX(LAPACKE_dsysvxx_work)( matrix_layout, fact, uplo, n, nrhs, a, lda, af,
                                  ldaf, ipiv, equed, s, b, ldb, x, ldx, rcond,
                                  rpvgrw, berr, n_err_bnds, err_bnds_norm,
                                  err_bnds_comp, nparams, params, work, iwork );
@@ -97,7 +97,7 @@ exit_level_1:
     LAPACKE_free( iwork );
 exit_level_0:
     if( info == LAPACK_WORK_MEMORY_ERROR ) {
-        LAPACKE_xerbla( "LAPACKE_dsysvxx", info );
+        API_SUFFIX(LAPACKE_xerbla)( "LAPACKE_dsysvxx", info );
     }
     return info;
 }
