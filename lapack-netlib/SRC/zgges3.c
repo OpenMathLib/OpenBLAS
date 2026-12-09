@@ -865,11 +865,11 @@ f"> */
 /*        Undo scaling on eigenvalues before selecting */
 
 	if (ilascl) {
-	    zlascl_("G", &c__0, &c__0, &anrm, &anrmto, n, &c__1, &alpha[1], n,
+	    zlascl_("G", &c__0, &c__0, &anrmto, &anrm, n, &c__1, &alpha[1], n,
 		     &ierr);
 	}
 	if (ilbscl) {
-	    zlascl_("G", &c__0, &c__0, &bnrm, &bnrmto, n, &c__1, &beta[1], n, 
+	    zlascl_("G", &c__0, &c__0, &bnrmto, &bnrm, n, &c__1, &beta[1], n, 
 		    &ierr);
 	}
 
