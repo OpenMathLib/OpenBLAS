@@ -32,7 +32,7 @@
 
 #include "lapacke_utils.h"
 
-lapack_int LAPACKE_zpteqr( int matrix_layout, char compz, lapack_int n,
+lapack_int API_SUFFIX(LAPACKE_zpteqr)( int matrix_layout, char compz, lapack_int n,
                            double* d, double* e, lapack_complex_double* z,
                            lapack_int ldz )
 {
@@ -41,31 +41,29 @@ lapack_int LAPACKE_zpteqr( int matrix_layout, char compz, lapack_int n,
     lapack_int lwork;
     double* work = NULL;
     if( matrix_layout != LAPACK_COL_MAJOR && matrix_layout != LAPACK_ROW_MAJOR ) {
-        LAPACKE_xerbla( "LAPACKE_zpteqr", -1 );
+        API_SUFFIX(LAPACKE_xerbla)( "LAPACKE_zpteqr", -1 );
         return -1;
     }
 #ifndef LAPACK_DISABLE_NAN_CHECK
     if( LAPACKE_get_nancheck() ) {
         /* Optionally check input matrices for NaNs */
-        if( LAPACKE_d_nancheck( n, d, 1 ) ) {
+        if( API_SUFFIX(LAPACKE_d_nancheck)( n, d, 1 ) ) {
             return -4;
         }
-        if( LAPACKE_d_nancheck( n-1, e, 1 ) ) {
+        if( API_SUFFIX(LAPACKE_d_nancheck)( n-1, e, 1 ) ) {
             return -5;
         }
-        if( LAPACKE_lsame( compz, 'v' ) ) {
-            if( LAPACKE_zge_nancheck( matrix_layout, n, n, z, ldz ) ) {
+        if( API_SUFFIX(LAPACKE_lsame)( compz, 'v' ) ) {
+            if( API_SUFFIX(LAPACKE_zge_nancheck)( matrix_layout, n, n, z, ldz ) ) {
                 return -6;
             }
         }
     }
 #endif
     /* Additional scalars initializations for work arrays */
-    if( LAPACKE_lsame( compz, 'n' ) ) {
-        lwork = 1;
-    } else {
-        lwork = MAX(1,4*n-4);
-    }
+    /* WORK(4*N) for every compz: with compz = 'n', ?pteqr computes the
+     * eigenvalues with ?lasq1 (through ?bdsqr), which uses all of it. */
+    lwork = MAX(1,4*n);
     /* Allocate memory for working array(s) */
     work = (double*)LAPACKE_malloc( sizeof(double) * lwork );
     if( work == NULL ) {
@@ -73,12 +71,12 @@ lapack_int LAPACKE_zpteqr( int matrix_layout, char compz, lapack_int n,
         goto exit_level_0;
     }
     /* Call middle-level interface */
-    info = LAPACKE_zpteqr_work( matrix_layout, compz, n, d, e, z, ldz, work );
+    info = API_SUFFIX(LAPACKE_zpteqr_work)( matrix_layout, compz, n, d, e, z, ldz, work );
     /* Release memory and exit */
     LAPACKE_free( work );
 exit_level_0:
     if( info == LAPACK_WORK_MEMORY_ERROR ) {
-        LAPACKE_xerbla( "LAPACKE_zpteqr", info );
+        API_SUFFIX(LAPACKE_xerbla)( "LAPACKE_zpteqr", info );
     }
     return info;
 }

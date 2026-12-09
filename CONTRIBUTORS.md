@@ -309,5 +309,8 @@ hheei <hheei@users.noreply.github.com>
 * Ryan Curtin <ryan@ratml.org>
   * [2026-11-27] Fix TRMM kernels for mips architectures.
 
+* Mounir Lamouri <mounir@lamouri.fr>
+  * [2026-12-06] Fix CPU detection of Bonnell/Saltwell Atoms and of unknown family 6 Intel CPUs without AVX
+
 * Rohan Arun <https://github.com/rohanarun>, TempleAGI <https://github.com/jrobert1430-cyber>, Cinna Davis <https://github.com/1337isnot1337>, James Guillochon <https://github.com/guillochon>, Jerry Jiaheng Chen <https://github.com/CubeJerry>, Ricardo Pinho <https://github.com/rpinho>, ZianYan <https://github.com/ZianYan>
   * [2026-12-08] Add AVX2+FMA small-matrix NN SGEMM kernel for AMD Zen (KERNEL.ZEN)

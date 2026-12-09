@@ -99,6 +99,15 @@
 *> (12)  if sorting worked and SDIM is the number of eigenvalues
 *>       which were CELECTed.
 *>
+*> In addition, ZDRGES3 runs ZGGES3 with SORT = 'S' and the selection
+*> function ZLCTSM on eight fixed 2-by-2 pencils (A,B) with A or B
+*> scaled by a very large or very small factor, in which the eigenvalue
+*> to be selected is not first, and checks that INFO = 0, SDIM = 1 and
+*> that the selected eigenvalue is first in (ALPHA,BETA). Since ZGGES3
+*> rescales such matrices, this tests that the selection function is
+*> passed the eigenvalues in the units of A and B. These checks are
+*> counted as tests but are not among the numbered tests.
+*>
 *> Test Matrices
 *> =============
 *>
@@ -379,6 +388,7 @@
      $                    NOUNIT, A, LDA, B, S, T, Q, LDQ, Z, ALPHA,
      $                    BETA, WORK, LWORK, RWORK, RESULT, BWORK,
      $                    INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK test routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -417,6 +427,11 @@
      $                   SDIM
       DOUBLE PRECISION   SAFMAX, SAFMIN, TEMP1, TEMP2, ULP, ULPINV
       COMPLEX*16         CTEMP, X
+      LOGICAL            FIXBAD, BWKF( 2 )
+      INTEGER            ICASE, ISGN
+      DOUBLE PRECISION BIGV, SGN, SMALLV, SCA, SCB, RWKF( 16 )
+      COMPLEX*16         AF( 2, 2 ), BF( 2, 2 ), ALF( 2 ), BEF( 2 ),
+     $                   VDUM( 1, 1 ), WKF( 100 )
 *     ..
 *     .. Local Arrays ..
       LOGICAL            LASIGN( MAXTYP ), LBSIGN( MAXTYP )
@@ -428,24 +443,24 @@
       DOUBLE PRECISION   RMAGN( 0: 3 )
 *     ..
 *     .. External Functions ..
-      LOGICAL            ZLCTES
+      LOGICAL            ZLCTES, ZLCTSM
       INTEGER            ILAENV
       DOUBLE PRECISION   DLAMCH
       COMPLEX*16         ZLARND
-      EXTERNAL           ZLCTES, ILAENV, DLAMCH, ZLARND
+      EXTERNAL           ZLCTES, ZLCTSM, ILAENV, DLAMCH, ZLARND
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           ALASVM, DLABAD, XERBLA, ZGET51, ZGET54, ZGGES3,
-     $                   ZLACPY, ZLARFG, ZLASET, ZLATM4, ZUNM2R
+      EXTERNAL           ALASVM, XERBLA, ZGET51, ZGET54, ZGGES3,
+     $                   ZLACPY, ZLARFG, ZLASET, ZLATM4, ZUNM2R, XLAENV
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          ABS, DBLE, DCONJG, DIMAG, MAX, MIN, SIGN
+      INTRINSIC          ABS, AIMAG, CONJG, DBLE, MAX, MIN, SIGN
 *     ..
 *     .. Statement Functions ..
-      DOUBLE PRECISION   ABS1
+      DOUBLE PRECISION   CABS1
 *     ..
 *     .. Statement Function definitions ..
-      ABS1( X ) = ABS( DBLE( X ) ) + ABS( DIMAG( X ) )
+      CABS1( X ) = ABS( DBLE( X ) ) + ABS( AIMAG( X ) )
 *     ..
 *     .. Data statements ..
       DATA               KCLASS / 15*1, 10*2, 1*3 /
@@ -534,7 +549,6 @@
       SAFMIN = DLAMCH( 'Safe minimum' )
       SAFMIN = SAFMIN / ULP
       SAFMAX = ONE / SAFMIN
-      CALL DLABAD( SAFMIN, SAFMAX )
       ULPINV = ONE / ULP
 *
 *     The values RMAGN(2:3) depend on N, see below.
@@ -547,6 +561,53 @@
       NTESTT = 0
       NERRS = 0
       NMATS = 0
+*
+*     Fixed pencils with A or B scaled: the selection function must be
+*     passed the eigenvalues in the units of the input matrices.
+*     ZLCTSM selects an eigenvalue whose ALPHA has negative real
+*     part if ALPHA or BETA is far outside the range of a well scaled
+*     problem, so for each diagonal pencil below it selects exactly
+*     one of the two eigenvalues, but selects neither if they are
+*     passed to it scaled twice.
+*
+      BIGV = DLAMCH( 'Overflow' )**0.75D+0
+      SMALLV = ONE / BIGV
+      DO 1100 ICASE = 1, 4
+         DO 1110 ISGN = 1, 2
+            SGN = DBLE( 3-2*ISGN )
+            SCA = ONE
+            SCB = ONE
+            IF( ICASE.EQ.1 )
+     $         SCA = BIGV
+            IF( ICASE.EQ.2 )
+     $         SCA = SMALLV
+            IF( ICASE.EQ.3 )
+     $         SCB = BIGV
+            IF( ICASE.EQ.4 )
+     $         SCB = SMALLV
+            AF( 1, 1 ) = SGN*SCA
+            AF( 2, 1 ) = CZERO
+            AF( 1, 2 ) = CZERO
+            AF( 2, 2 ) = -SGN*SCA
+            BF( 1, 1 ) = SCB
+            BF( 2, 1 ) = CZERO
+            BF( 1, 2 ) = CZERO
+            BF( 2, 2 ) = SCB
+            CALL ZGGES3( 'N', 'N', 'S', ZLCTSM, 2, AF, 2, BF, 2, SDIM,
+     $                  ALF, BEF, VDUM, 1, VDUM, 1, WKF, 100, RWKF,
+     $                  BWKF, IINFO )
+            FIXBAD = IINFO.NE.0 .OR. SDIM.NE.1
+            IF( .NOT.FIXBAD ) THEN
+               IF( .NOT.ZLCTSM( ALF( 1 ), BEF( 1 ) ) .OR.
+     $             ZLCTSM( ALF( 2 ), BEF( 2 ) ) )FIXBAD = .TRUE.
+            END IF
+            NTESTT = NTESTT + 1
+            IF( FIXBAD ) THEN
+               NERRS = NERRS + 1
+               WRITE( NOUNIT, FMT = 9990 )ICASE, ISGN, IINFO, SDIM
+            END IF
+ 1110    CONTINUE
+ 1100 CONTINUE
 *
       DO 190 JSIZE = 1, NSIZES
          N = NN( JSIZE )
@@ -677,10 +738,10 @@
                   DO 70 JC = 1, N
                      DO 60 JR = 1, N
                         A( JR, JC ) = WORK( 2*N+JR )*
-     $                                DCONJG( WORK( 3*N+JC ) )*
+     $                                CONJG( WORK( 3*N+JC ) )*
      $                                A( JR, JC )
                         B( JR, JC ) = WORK( 2*N+JR )*
-     $                                DCONJG( WORK( 3*N+JC ) )*
+     $                                CONJG( WORK( 3*N+JC ) )*
      $                                B( JR, JC )
    60                CONTINUE
    70             CONTINUE
@@ -794,10 +855,10 @@
 *
                DO 130 J = 1, N
                   ILABAD = .FALSE.
-                  TEMP2 = ( ABS1( ALPHA( J )-S( J, J ) ) /
-     $                    MAX( SAFMIN, ABS1( ALPHA( J ) ), ABS1( S( J,
-     $                    J ) ) )+ABS1( BETA( J )-T( J, J ) ) /
-     $                    MAX( SAFMIN, ABS1( BETA( J ) ), ABS1( T( J,
+                  TEMP2 = ( CABS1( ALPHA( J )-S( J, J ) ) /
+     $                    MAX( SAFMIN, CABS1( ALPHA( J ) ), CABS1( S( J,
+     $                    J ) ) )+CABS1( BETA( J )-T( J, J ) ) /
+     $                    MAX( SAFMIN, CABS1( BETA( J ) ), CABS1( T( J,
      $                    J ) ) ) ) / ULP
 *
                   IF( J.LT.N ) THEN
@@ -939,6 +1000,8 @@
      $      4( I4, ',' ), ' result ', I2, ' is', 0P, F8.2 )
  9991 FORMAT( ' Matrix order=', I5, ', type=', I2, ', seed=',
      $      4( I4, ',' ), ' result ', I2, ' is', 1P, D10.3 )
+ 9990 FORMAT( ' ZDRGES3: fixed scaled pencil ', I2, ' (sign ', I2,
+     $      ') ordered wrongly: INFO=', I6, ', SDIM=', I6 )
 *
 *     End of ZDRGES3
 *
