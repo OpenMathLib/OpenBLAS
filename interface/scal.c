@@ -69,7 +69,14 @@ void CNAME(blasint n, FLOAT alpha, FLOAT *x, blasint incx){
   PRINT_DEBUG_CNAME;
 #endif
 
-  if (incx <= 0 || n <= 0) return;
+  if (incx == 0 || n <= 0) return;
+
+  if (incx < 0)
+#ifdef COMPLEX
+    x -= (n - 1) * incx * 2;
+#else
+    x -= (n - 1) * incx;
+#endif
 
 #ifdef BGEMM
   float alpha_float;
