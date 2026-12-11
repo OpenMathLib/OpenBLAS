@@ -1,0 +1,10 @@
+CSD:  Scalar CS decomposition on orthogonal or unitary inputs
+1                                    Number of values of M, P, Q
+1                                    Values of M
+1                                    Values of P
+1                                    Values of Q
+30.0                                 Threshold value of test ratio
+F                                    Error exits are tested in csd.in
+0                                    Use the default seed
+CSD   3                              Matrix types listed on the next line
+1 3 4                                Type 2 deliberately perturbs the input

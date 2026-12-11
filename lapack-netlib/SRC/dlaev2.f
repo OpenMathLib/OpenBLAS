@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download DLAEV2 + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/dlaev2.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/dlaev2.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -94,7 +92,7 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup OTHERauxiliary
+*> \ingroup laev2
 *
 *> \par Further Details:
 *  =====================
@@ -117,6 +115,7 @@
 *>
 *  =====================================================================
       SUBROUTINE DLAEV2( A, B, C, RT1, RT2, CS1, SN1 )
+      IMPLICIT NONE
 *
 *  -- LAPACK auxiliary routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -166,11 +165,17 @@
          RT = ADF*SQRT( ONE+( AB / ADF )**2 )
       ELSE IF( ADF.LT.AB ) THEN
          RT = AB*SQRT( ONE+( ADF / AB )**2 )
-      ELSE
+      ELSE IF( ADF.EQ.AB ) THEN
 *
 *        Includes case AB=ADF=0
 *
          RT = AB*SQRT( TWO )
+      ELSE
+*
+*        ADF or AB is a NaN; propagate it instead of returning
+*        finite eigenvalues for a matrix that contains a NaN.
+*
+         RT = ADF + AB
       END IF
       IF( SM.LT.ZERO ) THEN
          RT1 = HALF*( SM-RT )

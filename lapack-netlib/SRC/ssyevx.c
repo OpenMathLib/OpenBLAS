@@ -647,6 +647,7 @@ f"> */
 	}
 	if (wantz) {
 	    z__[z_dim1 + 1] = 1.f;
+	    ifail[1] = 0;
 	}
 	return;
     }

@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download DGGSVP3 + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/dggsvp3.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/dggsvp3.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -227,7 +225,10 @@
 *> \param[in] LWORK
 *> \verbatim
 *>          LWORK is INTEGER
-*>          The dimension of the array WORK. LWORK >= 1.
+*>          The dimension of the array WORK.
+*>          If N > 0 and MAX(M,P) > 0, LWORK >= MAX(M,P,3*N+1) if
+*>          JOBV = 'V', and LWORK >= MAX(M,3*N+1) otherwise.
+*>          LWORK >= 1 if N = 0 or MAX(M,P) = 0.
 *>
 *>          If LWORK = -1, then a workspace query is assumed; the routine
 *>          only calculates the optimal size of the WORK array, returns
@@ -296,14 +297,15 @@
 *     ..
 *     .. Local Scalars ..
       LOGICAL            FORWRD, WANTQ, WANTU, WANTV, LQUERY
-      INTEGER            I, J, LWKOPT
+      INTEGER            I, J, LWKOPT, LWMIN
 *     ..
 *     .. External Functions ..
       LOGICAL            LSAME
       EXTERNAL           LSAME
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           DGEQP3, DGEQR2, DGERQ2, DLACPY, DLAPMT,
+      EXTERNAL           DGEQP3, DGEQR2, DGERQ2, DLACPY,
+     $                   DLAPMT,
      $                   DLASET, DORG2R, DORM2R, DORMR2, XERBLA
 *     ..
 *     .. Intrinsic Functions ..
@@ -319,6 +321,20 @@
       FORWRD = .TRUE.
       LQUERY = ( LWORK.EQ.-1 )
       LWKOPT = 1
+*
+*     DGEQP3 needs 3*N+1, the unblocked QR, RQ and
+*     orthogonal-transformation routines need M or N, and
+*     DORG2R needs P to form V.
+*
+      IF( N.GT.0 .AND. MAX( M, P ).GT.0 ) THEN
+         IF( WANTV ) THEN
+            LWMIN = MAX( M, P, 3*N+1 )
+         ELSE
+            LWMIN = MAX( M, 3*N+1 )
+         END IF
+      ELSE
+         LWMIN = 1
+      END IF
 *
 *     Test the input arguments
 *
@@ -345,7 +361,7 @@
          INFO = -18
       ELSE IF( LDQ.LT.1 .OR. ( WANTQ .AND. LDQ.LT.N ) ) THEN
          INFO = -20
-      ELSE IF( LWORK.LT.1 .AND. .NOT.LQUERY ) THEN
+      ELSE IF( LWORK.LT.LWMIN .AND. .NOT.LQUERY ) THEN
          INFO = -24
       END IF
 *
@@ -364,7 +380,7 @@
          END IF
          CALL DGEQP3( M, N, A, LDA, IWORK, TAU, WORK, -1, INFO )
          LWKOPT = MAX( LWKOPT, INT( WORK ( 1 ) ) )
-         LWKOPT = MAX( 1, LWKOPT )
+         LWKOPT = MAX( LWMIN, LWKOPT )
          WORK( 1 ) = DBLE( LWKOPT )
       END IF
 *
@@ -440,7 +456,8 @@
 *
 *           Update Q := Q*Z**T
 *
-            CALL DORMR2( 'Right', 'Transpose', N, N, L, B, LDB, TAU, Q,
+            CALL DORMR2( 'Right', 'Transpose', N, N, L, B, LDB, TAU,
+     $                   Q,
      $                   LDQ, WORK, INFO )
          END IF
 *
@@ -487,7 +504,8 @@
 *
          CALL DLASET( 'Full', M, M, ZERO, ZERO, U, LDU )
          IF( M.GT.1 )
-     $      CALL DLACPY( 'Lower', M-1, N-L, A( 2, 1 ), LDA, U( 2, 1 ),
+     $      CALL DLACPY( 'Lower', M-1, N-L, A( 2, 1 ), LDA, U( 2,
+     $                   1 ),
      $                   LDU )
          CALL DORG2R( M, M, MIN( M, N-L ), U, LDU, TAU, WORK, INFO )
       END IF
@@ -508,7 +526,8 @@
    90    CONTINUE
   100 CONTINUE
       IF( M.GT.K )
-     $   CALL DLASET( 'Full', M-K, N-L, ZERO, ZERO, A( K+1, 1 ), LDA )
+     $   CALL DLASET( 'Full', M-K, N-L, ZERO, ZERO, A( K+1, 1 ),
+     $                LDA )
 *
       IF( N-L.GT.K ) THEN
 *
@@ -520,7 +539,8 @@
 *
 *           Update Q( 1:N,1:N-L ) = Q( 1:N,1:N-L )*Z1**T
 *
-            CALL DORMR2( 'Right', 'Transpose', N, N-L, K, A, LDA, TAU,
+            CALL DORMR2( 'Right', 'Transpose', N, N-L, K, A, LDA,
+     $                   TAU,
      $                   Q, LDQ, WORK, INFO )
          END IF
 *
@@ -545,7 +565,8 @@
 *
 *           Update U(:,K+1:M) := U(:,K+1:M)*U1
 *
-            CALL DORM2R( 'Right', 'No transpose', M, M-K, MIN( M-K, L ),
+            CALL DORM2R( 'Right', 'No transpose', M, M-K, MIN( M-K,
+     $                   L ),
      $                   A( K+1, N-L+1 ), LDA, TAU, U( 1, K+1 ), LDU,
      $                   WORK, INFO )
          END IF

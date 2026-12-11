@@ -616,7 +616,7 @@ static integer c__1 = 1;
 	    integer *, complex *, integer *, complex *, integer *, complex *, 
 	    integer *, integer *);
     extern void xerbla_(char *, integer *, ftnlen);
-    integer lwkopt;
+    integer lwkopt, lwmin;
     logical lquery;
     extern /* Subroutine */ void cggsvp3_(char *, char *, char *, integer *, 
 	    integer *, integer *, complex *, integer *, complex *, integer *, 
@@ -666,6 +666,25 @@ static integer c__1 = 1;
     lquery = *lwork == -1;
     lwkopt = 1;
 
+/*     WORK(1:N) holds the TAU of CGGSVP3, which gets WORK(N+1:LWORK) */
+/*     as its workspace, and CTGSJA uses WORK(1:2*N). */
+
+    if (*n > 0 && f2cmax(*m,*p) > 0) {
+       if (wantv) {
+/* Computing MAX */
+           i__1 = f2cmax(*m,*p), i__2 = *n + 1;
+           lwmin = *n + f2cmax(i__1,i__2);
+       } else {
+/* Computing MAX */
+           i__1 = *m, i__2 = *n + 1;
+           lwmin = *n + f2cmax(i__1,i__2);
+       }
+    } else {
+/* Computing MAX */
+       i__1 = 1, i__2 = *n << 1;
+       lwmin = f2cmax(i__1,i__2);
+    }
+    
 /*     Test the input arguments */
 
     *info = 0;
@@ -691,7 +710,7 @@ static integer c__1 = 1;
 	*info = -18;
     } else if (*ldq < 1 || (wantq && *ldq < *n)) {
 	*info = -20;
-    } else if (*lwork < 1 && ! lquery) {
+    } else if (*lwork < lwmin && ! lquery) {
 	*info = -24;
     }
 
@@ -706,7 +725,7 @@ static integer c__1 = 1;
 /* Computing MAX */
 	i__1 = *n << 1;
 	lwkopt = f2cmax(i__1,lwkopt);
-	lwkopt = f2cmax(1,lwkopt);
+	lwkopt = f2cmax(lwmin,lwkopt);
 	q__1.r = (real) lwkopt, q__1.i = 0.f;
 	work[1].r = q__1.r, work[1].i = q__1.i;
     }

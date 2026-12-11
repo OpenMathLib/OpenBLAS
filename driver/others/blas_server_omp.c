@@ -119,11 +119,23 @@ static void adjust_thread_buffers(void) {
   }
 }
 
+/* OMP_THREAD_LIMIT caps every team below omp_get_max_threads(); the jobs of a threaded
+   level-3 driver wait for each other, so a job that no thread runs blocks the others forever */
+static int omp_thread_limit_cap(int num_threads) {
+#if defined(_OPENMP) && (_OPENMP >= 200805)
+  int limit = omp_get_thread_limit();
+  if (limit > 0 && num_threads > limit) num_threads = limit;
+#endif
+  return num_threads;
+}
+
 void goto_set_num_threads(int num_threads) {
 
   if (num_threads < 1) num_threads = blas_num_threads;
 
   if (num_threads > MAX_CPU_NUMBER) num_threads = MAX_CPU_NUMBER;
+
+  num_threads = omp_thread_limit_cap(num_threads);
 
   if (num_threads > blas_num_threads) {
     blas_num_threads = num_threads;
@@ -171,6 +183,7 @@ extern int openblas_omp_num_threads_env(void);
 #else
     blas_omp_number_max = omp_get_max_threads();
 #endif
+  blas_omp_number_max = omp_thread_limit_cap(blas_omp_number_max);
 
   blas_get_cpu_number();
 
@@ -471,6 +484,11 @@ while (true) {
 #endif
     openblas_threads_callback_(1, (openblas_dojob_callback) exec_threads, num, sizeof(blas_queue_t), (void*) queue, buf_index);
   } else {
+  /* The jobs of a threaded level-3 driver wait for each other.  With dynamic adjustment
+     (OMP_DYNAMIC=true) the runtime may start fewer threads than there are jobs, and the
+     jobs that no thread runs would block the others forever. */
+  int dynamic = omp_get_dynamic();
+  if (dynamic) omp_set_dynamic(0);
 
  if (openblas_omp_adaptive_env() != 0) {
  #pragma omp parallel for num_threads(num) schedule(OMP_SCHED)
@@ -491,6 +509,7 @@ while (true) {
   exec_threads(omp_get_thread_num(), &queue[i], buf_index);
   }
 }
+  if (dynamic) omp_set_dynamic(1);
 }
 
 #ifdef HAVE_C11

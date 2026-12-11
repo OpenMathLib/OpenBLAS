@@ -24,6 +24,8 @@ else ()
     test_matrix_packing.c
     test_nested_thread.c
     test_syrk_thread.c
+    test_omp_dynamic.c
+    test_omp_thread_limit.c
   )
   # test_syrk_thread_workarea.c calls the threaded SYRK driver directly, which a shared libopenblas does not export
   if (BUILD_STATIC_LIBS)
@@ -185,3 +187,8 @@ endif()
 
 add_test(${OpenBLAS_utest_bin} ${CMAKE_CURRENT_BINARY_DIR}/${OpenBLAS_utest_bin})
 add_test(${OpenBLAS_utest_ext_bin} ${CMAKE_CURRENT_BINARY_DIR}/${OpenBLAS_utest_ext_bin})
+if (USE_OPENMP)
+  add_test(NAME ${OpenBLAS_utest_bin}_omp_thread_limit
+           COMMAND ${CMAKE_CURRENT_BINARY_DIR}/${OpenBLAS_utest_bin} omp_thread_limit)
+  set_tests_properties(${OpenBLAS_utest_bin}_omp_thread_limit PROPERTIES ENVIRONMENT "OMP_THREAD_LIMIT=2")
+endif()

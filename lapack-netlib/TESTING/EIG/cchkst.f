@@ -244,6 +244,13 @@
 *> (20) Same as (16), but multiplied by SQRT( underflow threshold )
 *> (21) A diagonally dominant tridiagonal matrix with geometrically
 *>      spaced diagonal entries 1, ..., ULP.
+*> (22) A tridiagonal matrix with constant diagonal entries
+*>      SQRT( underflow threshold / ULP ) and off-diagonal entries
+*>      SQRT( ULP ) / 10 times as large, whose squares underflow.
+*> (23) A tridiagonal matrix with diagonal entries +Inf, 2, ..., N
+*>      and off-diagonal entries 1/2, ..., 1/N.  Only CSTEMR is run
+*>      on it, in tests 35 and 37, each of which is 1/ULP if CSTEMR
+*>      returns INFO = 0.  N < 3 is skipped.
 *> \endverbatim
 *
 *  Arguments:
@@ -636,7 +643,7 @@
       REAL               TENTH
       PARAMETER          ( TENTH = 0.1E0 )
       INTEGER            MAXTYP
-      PARAMETER          ( MAXTYP = 22 )
+      PARAMETER          ( MAXTYP = 23 )
       LOGICAL            CRANGE
       PARAMETER          ( CRANGE = .FALSE. )
       LOGICAL            CREL
@@ -653,10 +660,13 @@
      $                   NSPLIT, NTEST, NTESTT
       REAL               RNAN, RONE
       REAL               ABSTOL, ANINV, ANORM, COND, OVFL, RTOVFL,
-     $                   RTUNFL, TEMP1, TEMP2, TEMP3, TEMP4, ULP,
-     $                   ULPINV, UNFL, VL, VU
+     $                   RTUNFL, RZERO, TEMP1, TEMP2, TEMP3, TEMP4,
+     $                   ULP, ULPINV, UNFL, VL, VU
 *     ..
       INTEGER            LDZREG, NSMLSZ
+      CHARACTER          COMPZ, OPT
+      CHARACTER*9        RNAME
+      INTEGER            JCOMPZ, JNAN, JROUT
 *     .. Local Arrays ..
       INTEGER            IDUMMA( 1 ), IOLDSD( 4 ), ISEED2( 4 ),
      $                   KMAGN( MAXTYP ), KMODE( MAXTYP ),
@@ -666,9 +676,10 @@
       COMPLEX, ALLOCATABLE :: ZREG( :, : )
 *     ..
 *     .. External Functions ..
+      LOGICAL            SISNAN
       INTEGER            ILAENV
       REAL               SLAMCH, SLARND, SSXT1
-      EXTERNAL           ILAENV, SLAMCH, SLARND, SSXT1
+      EXTERNAL           SISNAN, ILAENV, SLAMCH, SLARND, SSXT1
 *     ..
 *     .. External Subroutines ..
       EXTERNAL           CCOPY, CHET21, CHETRD, CHPT21, CHPTRD, CLACPY,
@@ -682,11 +693,11 @@
 *     ..
 *     .. Data statements ..
       DATA               KTYPE / 1, 2, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 8,
-     $                   8, 8, 9, 9, 9, 9, 9, 10, 11 /
+     $                   8, 8, 9, 9, 9, 9, 9, 10, 11, 1 /
       DATA               KMAGN / 1, 1, 1, 1, 1, 2, 3, 1, 1, 1, 2, 3, 1,
-     $                   2, 3, 1, 1, 1, 2, 3, 1, 4 /
+     $                   2, 3, 1, 1, 1, 2, 3, 1, 4, 1 /
       DATA               KMODE / 0, 0, 4, 3, 1, 4, 4, 4, 3, 1, 4, 4, 0,
-     $                   0, 0, 4, 3, 1, 4, 4, 3, 0 /
+     $                   0, 0, 4, 3, 1, 4, 4, 3, 0, 0 /
 *     ..
 *     .. Executable Statements ..
 *
@@ -943,6 +954,46 @@
      $            IOLDSD
                INFO = ABS( IINFO )
                RETURN
+            END IF
+*
+*           Type 23 has an infinite diagonal entry, which CSTEMR
+*           must report instead of returning NaN eigenvalues.  It is
+*           given to CSTEMR alone: tests 35 and 37 (JOBZ = 'V' and
+*           'N', RANGE = 'A') are 1/ULP if it returns INFO = 0.
+*           CSTEMR solves N < 3 in closed form, so those sizes are
+*           skipped.  The matrix is not random: KTYPE( 23 ) = 1 leaves
+*           A zero, and it is built here.
+*
+            IF( JTYPE.EQ.23 ) THEN
+               NTEST = 0
+               IF( N.LT.3 .OR.
+     $             ILAENV( 10, 'CSTEMR', 'VA', 1, 0, 0, 0 ).NE.1 .OR.
+     $             ILAENV( 11, 'CSTEMR', 'VA', 1, 0, 0, 0 ).NE.1 )
+     $            GO TO 280
+               RZERO = ZERO
+               SD( 1 ) = ONE / RZERO
+               DO 97 J = 1, N - 1
+                  SD( J+1 ) = REAL( J+1 )
+                  SE( J ) = ONE / REAL( J+1 )
+   97          CONTINUE
+               DO 98 JR = 1, 37
+                  RESULT( JR ) = ZERO
+   98          CONTINUE
+               NTEST = 37
+               DO 99 JR = 35, 37, 2
+                  JOBZ = 'V'
+                  IF( JR.EQ.37 )
+     $               JOBZ = 'N'
+                  CALL SCOPY( N, SD, 1, D5, 1 )
+                  CALL SCOPY( N-1, SE, 1, RWORK, 1 )
+                  CALL CSTEMR( JOBZ, 'A', N, D5, RWORK, VL, VU, IL,
+     $                         IU, M, D1, Z, LDU, N, IWORK( 1 ), TRYRAC,
+     $                         RWORK( N+1 ), LRWORK-N, IWORK( 2*N+1 ),
+     $                         LIWORK-2*N, IINFO )
+                  IF( IINFO.EQ.0 )
+     $               RESULT( JR ) = ULPINV
+   99          CONTINUE
+               GO TO 280
             END IF
 *
   100       CONTINUE
@@ -2051,6 +2102,109 @@
       END IF
       DEALLOCATE( DREG, EREG, D1REG, ZREG )
 *
+*     A 2 by 2 matrix with a NaN on its diagonal must not get finite
+*     eigenvalues: SLAE2 and SLAEV2 fell through the comparisons of
+*     |a-c| with |2b| and of a+c with zero, which are all false for a
+*     NaN, and returned +/- |b| sqrt(2).  Eigenvalue-only calls test
+*     xLAE2; eigenvector-producing calls also test xLAEV2.
+*
+      IF( NMAX.GE.2 .AND. LRWORK.GE.36 .AND. LIWORK.GE.24 .AND.
+     $    ILAENV( 10, 'CSTEQR', 'N', 1, 0, 0, 0 ).EQ.1 .AND.
+     $    ILAENV( 11, 'CSTEQR', 'N', 1, 0, 0, 0 ).EQ.1 ) THEN
+         N = 2
+         RONE = ONE
+         RNAN = SQRT( -RONE )
+         DO 380 JNAN = 1, 2
+            DO 370 JROUT = 1, 5
+               SD( 1 ) = ONE
+               SD( 2 ) = ONE + ONE
+               SE( 1 ) = ONE
+               SE( 2 ) = ZERO
+               SD( JNAN ) = RNAN
+               OPT = 'N'
+               IF( JROUT.EQ.4 ) OPT = 'I'
+               IF( JROUT.EQ.5 ) OPT = 'V'
+               IF( JROUT.EQ.1 .OR. JROUT.EQ.4 ) THEN
+                  RNAME = 'CSTEQR('//OPT//')'
+                  CALL CSTEQR( OPT, N, SD, SE, Z, LDU, RWORK, IINFO )
+               ELSE IF( JROUT.EQ.2 ) THEN
+                  RNAME = 'SSTERF'
+                  CALL SSTERF( N, SD, SE, IINFO )
+               ELSE
+                  RNAME = 'CSTEMR('//OPT//')'
+                  VL = ZERO
+                  VU = ZERO
+                  IL = 0
+                  IU = 0
+                  TRYRAC = .TRUE.
+                  CALL CSTEMR( OPT, 'A', N, SD, SE, VL, VU, IL, IU, M,
+     $                         WR, Z, LDU, N, IWORK( 1 ), TRYRAC,
+     $                         RWORK, LRWORK,
+     $                         IWORK( 2*N+1 ), LIWORK-2*N, IINFO )
+                  IF( IINFO.EQ.0 .AND. M.EQ.N )
+     $               CALL SCOPY( N, WR, 1, SD, 1 )
+               END IF
+               IF( IINFO.EQ.0 .AND. .NOT.( SISNAN( SD( 1 ) ) .AND.
+     $             SISNAN( SD( 2 ) ) ) ) THEN
+                  WRITE( NOUNIT, FMT = 9983 )RNAME, JNAN
+                  NERRS = NERRS + 1
+               END IF
+               NTESTT = NTESTT + 1
+  370       CONTINUE
+  380    CONTINUE
+      END IF
+*
+*     CSTEDC must report a NaN in the matrix through INFO.  A NaN
+*     off-diagonal entry used to split the matrix and was dropped, and
+*     a NaN diagonal entry was isolated as a 1 by 1 block, both with
+*     INFO = 0, whenever the block left over was large enough for the
+*     divide and conquer recursion, which the sizes in the input file
+*     do not reach.  Use local arrays because LDU is a row stride,
+*     not the capacity of the caller's eigenvalue arrays or Z columns.
+*
+      NSMLSZ = ILAENV( 9, 'CSTEDC', ' ', 0, 0, 0, 0 )
+      IF( ILAENV( 10, 'CSTEDC', 'V', 1, 0, 0, 0 ).EQ.1 .AND.
+     $    ILAENV( 11, 'CSTEDC', 'V', 1, 0, 0, 0 ).EQ.1 ) THEN
+         N = MAX( 2, NSMLSZ+1 )
+         ALLOCATE( DREG( N ), EREG( N ), ZREG( N, N ) )
+         RONE = ONE
+         RNAN = SQRT( -RONE )
+         CALL CSTEDC( 'V', N, DREG, EREG, ZREG, N, WORK, -1, RWORK, -1,
+     $                IWORK, -1, IINFO )
+         IF( IINFO.EQ.0 .AND. INT( REAL( WORK( 1 ) ) ).LE.LWORK .AND.
+     $       INT( RWORK( 1 ) ).LE.LRWORK .AND. IWORK( 1 ).LE.LIWORK )
+     $       THEN
+            DO 360 JNAN = 1, 2
+               DO 350 JCOMPZ = 1, 2
+                  IF( JCOMPZ.EQ.1 ) THEN
+                     COMPZ = 'I'
+                  ELSE
+                     COMPZ = 'V'
+                  END IF
+                  DO 340 J = 1, N
+                     DREG( J ) = REAL( J )
+                     EREG( J ) = ONE / REAL( J+1 )
+  340             CONTINUE
+                  IF( JNAN.EQ.1 ) THEN
+                     EREG( N / 2 ) = RNAN
+                  ELSE
+                     DREG( N ) = RNAN
+                  END IF
+                  CALL CLASET( 'Full', N, N, CZERO, CONE, ZREG, N )
+                  CALL CSTEDC( COMPZ, N, DREG, EREG, ZREG, N,
+     $                         WORK, LWORK, RWORK, LRWORK, IWORK,
+     $                         LIWORK, IINFO )
+                  IF( IINFO.EQ.0 ) THEN
+                     WRITE( NOUNIT, FMT = 9985 )COMPZ, JNAN
+                     NERRS = NERRS + 1
+                  END IF
+                  NTESTT = NTESTT + 1
+  350          CONTINUE
+  360       CONTINUE
+         END IF
+         DEALLOCATE( DREG, EREG, ZREG )
+      END IF
+*
 *     Summary
 *
 *
@@ -2104,6 +2258,10 @@
 *
  9986 FORMAT( ' CCHKST: CSTEMR( ', A1, ', A ) on a matrix with a',
      $      ' NaN returned INFO=', I6 )
+ 9985 FORMAT( ' CCHKST: CSTEDC( ', A1, ' ) returned INFO=0 for a',
+     $      ' matrix with a NaN, case ', I1 )
+ 9983 FORMAT( ' CCHKST: ', A9, ' returned a finite eigenvalue for a',
+     $      ' 2 by 2 matrix with a NaN at D(', I1, ')' )
  9982 FORMAT( ' CCHKST: CSTEDC( V ) with N=', I5, ' returned INFO=',
      $      I6 )
  9981 FORMAT( ' CCHKST: CSTEDC( V ) with N=', I5, ' overwrote ', I6,
@@ -2139,7 +2297,9 @@
      $      / ' 19=Positive definite, small evenly spaced eigenvalues',
      $      / ' 20=Positive definite, large evenly spaced eigenvalues',
      $      / ' 21=Diagonally dominant tridiagonal, geometrically',
-     $      ' spaced eigenvalues' )
+     $      ' spaced eigenvalues',
+     $      / ' 22=Tridiagonal, off-diagonal squares underflow',
+     $      / ' 23=Tridiagonal with an infinite diagonal entry' )
 *
  9989 FORMAT( ' Matrix order=', I5, ', type=', I2, ', seed=',
      $      4( I4, ',' ), ' result ', I3, ' is', 0P, F8.2 )

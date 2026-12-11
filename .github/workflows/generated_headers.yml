@@ -1,0 +1,35 @@
+name: generated headers
+
+on: [push, pull_request]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read # to fetch code (actions/checkout)
+
+jobs:
+  # The installed headers are rewritten at configure time when SYMBOLPREFIX or
+  # SYMBOLSUFFIX is set. Configure with each and compile the headers (no library build).
+  build:
+    if: "github.repository == 'OpenMathLib/OpenBLAS'"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        flags:
+          - -DSYMBOLPREFIX=scipy_ -DSYMBOLSUFFIX=64_ -DINTERFACE64=1
+          - -DSYMBOLPREFIX=scipy_
+          - -DSYMBOLSUFFIX=64_
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Configure
+        shell: bash
+        run: cmake -S . -B build ${{ matrix.flags }}
+
+      - name: Compile the generated headers
+        run: cmake --build build --config Release --target openblas_header_check

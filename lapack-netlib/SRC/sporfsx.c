@@ -1,12 +1,3 @@
-/* f2c.h  --  Standard Fortran to C header file */
-
-/**  barf  [ba:rf]  2.  "He suggested using FORTRAN, and everybody barfed."
-
-	- From The Shogakukan DICTIONARY OF NEW ENGLISH (Second edition) */
-
-#ifndef F2C_INCLUDE
-#define F2C_INCLUDE
-
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -236,7 +227,6 @@ typedef struct Namelist Namelist;
 typedef logical (*L_fp)(...);
 #else
 typedef logical (*L_fp)();
-#endif
 #endif
 /*  -- translated by f2c (version 20000121).
    You must link the resulting object file with the libraries:
@@ -935,7 +925,7 @@ static integer c__1 = 1;
 	    if (rcond_tmp__ < illrcond_thresh__) {
 		err_bnds_comp__[j + (err_bnds_comp_dim1 << 1)] = 1.f;
 		err_bnds_comp__[j + err_bnds_comp_dim1] = 0.f;
-		if (params[3] == 1.f && *info < *n + j) {
+		if (!ignore_cwise__ && *info < *n + j) {
 		    *info = *n + j;
 		}
 	    } else if (err_bnds_comp__[j + (err_bnds_comp_dim1 << 1)] < 

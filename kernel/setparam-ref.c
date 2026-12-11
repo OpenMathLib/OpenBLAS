@@ -1097,20 +1097,44 @@ static void init_parameter(void) {
 #else // (ARCH_ARM64)
 #if defined(ARCH_MIPS64)
 static void init_parameter(void) {
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
   TABLE_NAME.sgemm_p = SGEMM_DEFAULT_P;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
   TABLE_NAME.dgemm_p = DGEMM_DEFAULT_P;
+#endif
+#if BUILD_COMPLEX
   TABLE_NAME.cgemm_p = CGEMM_DEFAULT_P;
+#endif
+#if BUILD_COMPLEX16
   TABLE_NAME.zgemm_p = ZGEMM_DEFAULT_P;
+#endif
 
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
   TABLE_NAME.sgemm_q = SGEMM_DEFAULT_Q;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
   TABLE_NAME.dgemm_q = DGEMM_DEFAULT_Q;
+#endif
+#if BUILD_COMPLEX
   TABLE_NAME.cgemm_q = CGEMM_DEFAULT_Q;
+#endif
+#if BUILD_COMPLEX16
   TABLE_NAME.zgemm_q = ZGEMM_DEFAULT_Q;
+#endif
 
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
   TABLE_NAME.sgemm_r = SGEMM_DEFAULT_R;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
   TABLE_NAME.dgemm_r = 640;
+#endif
+#if BUILD_COMPLEX
   TABLE_NAME.cgemm_r = CGEMM_DEFAULT_R;
+#endif
+#if BUILD_COMPLEX16
   TABLE_NAME.zgemm_r = ZGEMM_DEFAULT_R;
+#endif
 
 #ifdef EXPRECISION
   TABLE_NAME.qgemm_p = QGEMM_DEFAULT_P;
@@ -1206,113 +1230,191 @@ static void init_parameter(void) {
 #endif
     //single thread
     if (L3_size == 32){ // 3C5000 and 3D5000
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
       TABLE_NAME.sgemm_p = 256;
       TABLE_NAME.sgemm_q = 384;
       TABLE_NAME.sgemm_r = 8192;
+#endif
 
+#if BUILD_DOUBLE || BUILD_COMPLEX16
       TABLE_NAME.dgemm_p = 112;
       TABLE_NAME.dgemm_q = 289;
       TABLE_NAME.dgemm_r = 4096;
+#endif
 
+#if BUILD_COMPLEX
       TABLE_NAME.cgemm_p = 128;
       TABLE_NAME.cgemm_q = 256;
       TABLE_NAME.cgemm_r = 4096;
+#endif
 
+#if BUILD_COMPLEX16
       TABLE_NAME.zgemm_p = 128;
       TABLE_NAME.zgemm_q = 128;
       TABLE_NAME.zgemm_r = 2048;
+#endif
     } else { // 3A5000 and 3C5000L
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
       TABLE_NAME.sgemm_p = 256;
       TABLE_NAME.sgemm_q = 384;
       TABLE_NAME.sgemm_r = 4096;
+#endif
 
+#if BUILD_DOUBLE || BUILD_COMPLEX16
       TABLE_NAME.dgemm_p = 112;
       TABLE_NAME.dgemm_q = 300;
       TABLE_NAME.dgemm_r = 3024;
+#endif
 
+#if BUILD_COMPLEX
       TABLE_NAME.cgemm_p = 128;
       TABLE_NAME.cgemm_q = 256;
       TABLE_NAME.cgemm_r = 2048;
+#endif
 
+#if BUILD_COMPLEX16
       TABLE_NAME.zgemm_p = 128;
       TABLE_NAME.zgemm_q = 128;
       TABLE_NAME.zgemm_r = 1024;
+#endif
     }
 #ifdef SMP
   }else{
     //multi thread
     if (L3_size == 32){ // 3C5000 and 3D5000
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
       TABLE_NAME.sgemm_p = 256;
       TABLE_NAME.sgemm_q = 384;
       TABLE_NAME.sgemm_r = 1024;
+#endif
 
+#if BUILD_DOUBLE || BUILD_COMPLEX16
       TABLE_NAME.dgemm_p = 112;
       TABLE_NAME.dgemm_q = 289;
       TABLE_NAME.dgemm_r = 353;
+#endif
 
+#if BUILD_COMPLEX
       TABLE_NAME.cgemm_p = 128;
       TABLE_NAME.cgemm_q = 256;
       TABLE_NAME.cgemm_r = 512;
+#endif
 
+#if BUILD_COMPLEX16
       TABLE_NAME.zgemm_p = 128;
       TABLE_NAME.zgemm_q = 128;
       TABLE_NAME.zgemm_r = 512;
+#endif
     } else { // 3A5000 and 3C5000L
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
       TABLE_NAME.sgemm_p = 256;
       TABLE_NAME.sgemm_q = 384;
       TABLE_NAME.sgemm_r = 2048;
+#endif
 
+#if BUILD_DOUBLE || BUILD_COMPLEX16
       TABLE_NAME.dgemm_p = 112;
       TABLE_NAME.dgemm_q = 300;
       TABLE_NAME.dgemm_r = 738;
+#endif
 
+#if BUILD_COMPLEX
       TABLE_NAME.cgemm_p = 128;
       TABLE_NAME.cgemm_q = 256;
       TABLE_NAME.cgemm_r = 1024;
+#endif
 
+#if BUILD_COMPLEX16
       TABLE_NAME.zgemm_p = 128;
       TABLE_NAME.zgemm_q = 128;
       TABLE_NAME.zgemm_r = 1024;
+#endif
     }
   }
 #endif
 #elif defined(LA264)
   int prid = get_cpu_prid();
   if (prid == 0x0014b020) { //2k3000
+#if BUILD_COMPLEX16
         TABLE_NAME.zgemm_p = 128;
         TABLE_NAME.zgemm_q = 176;
         TABLE_NAME.zgemm_r = 360;
+#endif
   } else {
+#if BUILD_COMPLEX16
         TABLE_NAME.zgemm_p = 64;
         TABLE_NAME.zgemm_q = 120;
         TABLE_NAME.zgemm_r = 4096;
+#endif
   }
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
   TABLE_NAME.sgemm_p = SGEMM_DEFAULT_P;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
   TABLE_NAME.dgemm_p = DGEMM_DEFAULT_P;
+#endif
+#if BUILD_COMPLEX
   TABLE_NAME.cgemm_p = CGEMM_DEFAULT_P;
+#endif
 
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
   TABLE_NAME.sgemm_q = SGEMM_DEFAULT_Q;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
   TABLE_NAME.dgemm_q = DGEMM_DEFAULT_Q;
+#endif
+#if BUILD_COMPLEX
   TABLE_NAME.cgemm_q = CGEMM_DEFAULT_Q;
+#endif
 
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
   TABLE_NAME.sgemm_r = SGEMM_DEFAULT_R;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
   TABLE_NAME.dgemm_r = DGEMM_DEFAULT_R;
+#endif
+#if BUILD_COMPLEX
   TABLE_NAME.cgemm_r = CGEMM_DEFAULT_R;
+#endif
 #else
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
   TABLE_NAME.sgemm_p = SGEMM_DEFAULT_P;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
   TABLE_NAME.dgemm_p = DGEMM_DEFAULT_P;
+#endif
+#if BUILD_COMPLEX
   TABLE_NAME.cgemm_p = CGEMM_DEFAULT_P;
+#endif
+#if BUILD_COMPLEX16
   TABLE_NAME.zgemm_p = ZGEMM_DEFAULT_P;
+#endif
 
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
   TABLE_NAME.sgemm_q = SGEMM_DEFAULT_Q;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
   TABLE_NAME.dgemm_q = DGEMM_DEFAULT_Q;
+#endif
+#if BUILD_COMPLEX
   TABLE_NAME.cgemm_q = CGEMM_DEFAULT_Q;
+#endif
+#if BUILD_COMPLEX16
   TABLE_NAME.zgemm_q = ZGEMM_DEFAULT_Q;
+#endif
 
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
   TABLE_NAME.sgemm_r = SGEMM_DEFAULT_R;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
   TABLE_NAME.dgemm_r = DGEMM_DEFAULT_R;
+#endif
+#if BUILD_COMPLEX
   TABLE_NAME.cgemm_r = CGEMM_DEFAULT_R;
+#endif
+#if BUILD_COMPLEX16
   TABLE_NAME.zgemm_r = ZGEMM_DEFAULT_R;
+#endif
 #endif
 
 #ifdef BUILD_BFLOAT16
@@ -1328,29 +1430,53 @@ static void init_parameter(void) {
   TABLE_NAME.sbgemm_p = SBGEMM_DEFAULT_P;
   TABLE_NAME.bgemm_p = BGEMM_DEFAULT_P;
 #endif
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
   TABLE_NAME.sgemm_p = SGEMM_DEFAULT_P;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
   TABLE_NAME.dgemm_p = DGEMM_DEFAULT_P;
+#endif
+#if BUILD_COMPLEX
   TABLE_NAME.cgemm_p = CGEMM_DEFAULT_P;
+#endif
+#if BUILD_COMPLEX16
   TABLE_NAME.zgemm_p = ZGEMM_DEFAULT_P;
+#endif
 
 #ifdef BUILD_BFLOAT16
   TABLE_NAME.sbgemm_r = SBGEMM_DEFAULT_R;
   TABLE_NAME.bgemm_r = BGEMM_DEFAULT_R;
 #endif
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
   TABLE_NAME.sgemm_r = SGEMM_DEFAULT_R;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
   TABLE_NAME.dgemm_r = DGEMM_DEFAULT_R;
+#endif
+#if BUILD_COMPLEX
   TABLE_NAME.cgemm_r = CGEMM_DEFAULT_R;
+#endif
+#if BUILD_COMPLEX16
   TABLE_NAME.zgemm_r = ZGEMM_DEFAULT_R;
+#endif
 
 
 #ifdef BUILD_BFLOAT16
   TABLE_NAME.sbgemm_q = SBGEMM_DEFAULT_Q;
   TABLE_NAME.bgemm_q = BGEMM_DEFAULT_Q;
 #endif
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
   TABLE_NAME.sgemm_q = SGEMM_DEFAULT_Q;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
   TABLE_NAME.dgemm_q = DGEMM_DEFAULT_Q;
+#endif
+#if BUILD_COMPLEX
   TABLE_NAME.cgemm_q = CGEMM_DEFAULT_Q;
+#endif
+#if BUILD_COMPLEX16
   TABLE_NAME.zgemm_q = ZGEMM_DEFAULT_Q;
+#endif
 }
 #else //POWER
 
@@ -1360,29 +1486,53 @@ static void init_parameter(void) {
 	TABLE_NAME.sbgemm_p = SBGEMM_DEFAULT_P;
 	TABLE_NAME.bgemm_p = BGEMM_DEFAULT_P;
 #endif
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
 	TABLE_NAME.sgemm_p = SGEMM_DEFAULT_P;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
 	TABLE_NAME.dgemm_p = DGEMM_DEFAULT_P;
+#endif
+#if BUILD_COMPLEX
 	TABLE_NAME.cgemm_p = CGEMM_DEFAULT_P;
+#endif
+#if BUILD_COMPLEX16
 	TABLE_NAME.zgemm_p = ZGEMM_DEFAULT_P;
+#endif
 
 #ifdef BUILD_BFLOAT16
 	TABLE_NAME.sbgemm_r = SBGEMM_DEFAULT_R;
 	TABLE_NAME.bgemm_r = BGEMM_DEFAULT_R;
 #endif
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
 	TABLE_NAME.sgemm_r = SGEMM_DEFAULT_R;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
 	TABLE_NAME.dgemm_r = DGEMM_DEFAULT_R;
+#endif
+#if BUILD_COMPLEX
 	TABLE_NAME.cgemm_r = CGEMM_DEFAULT_R;
+#endif
+#if BUILD_COMPLEX16
 	TABLE_NAME.zgemm_r = ZGEMM_DEFAULT_R;
+#endif
 
 
 #ifdef BUILD_BFLOAT16
 	TABLE_NAME.sbgemm_q = SBGEMM_DEFAULT_Q;
 	TABLE_NAME.bgemm_q = BGEMM_DEFAULT_Q;
 #endif
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
 	TABLE_NAME.sgemm_q = SGEMM_DEFAULT_Q;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
 	TABLE_NAME.dgemm_q = DGEMM_DEFAULT_Q;
+#endif
+#if BUILD_COMPLEX
 	TABLE_NAME.cgemm_q = CGEMM_DEFAULT_Q;
+#endif
+#if BUILD_COMPLEX16
 	TABLE_NAME.zgemm_q = ZGEMM_DEFAULT_Q;
+#endif
 }
 #else //ZARCH
 
@@ -1396,10 +1546,18 @@ static void init_parameter(void) {
 #ifdef BUILD_HFLOAT16
   TABLE_NAME.shgemm_p = SHGEMM_DEFAULT_P;
 #endif
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
   TABLE_NAME.sgemm_p = SGEMM_DEFAULT_P;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
   TABLE_NAME.dgemm_p = DGEMM_DEFAULT_P;
+#endif
+#if BUILD_COMPLEX
   TABLE_NAME.cgemm_p = CGEMM_DEFAULT_P;
+#endif
+#if BUILD_COMPLEX16
   TABLE_NAME.zgemm_p = ZGEMM_DEFAULT_P;
+#endif
 
 #ifdef BUILD_BFLOAT16
   TABLE_NAME.sbgemm_r = SBGEMM_DEFAULT_R;
@@ -1408,10 +1566,18 @@ static void init_parameter(void) {
 #ifdef BUILD_HFLOAT16
   TABLE_NAME.shgemm_r = SHGEMM_DEFAULT_R;
 #endif
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
   TABLE_NAME.sgemm_r = SGEMM_DEFAULT_R;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
   TABLE_NAME.dgemm_r = DGEMM_DEFAULT_R;
+#endif
+#if BUILD_COMPLEX
   TABLE_NAME.cgemm_r = CGEMM_DEFAULT_R;
+#endif
+#if BUILD_COMPLEX16
   TABLE_NAME.zgemm_r = ZGEMM_DEFAULT_R;
+#endif
 
 
 #ifdef BUILD_BFLOAT16
@@ -1421,10 +1587,18 @@ static void init_parameter(void) {
 #ifdef BUILD_HFLOAT16
   TABLE_NAME.shgemm_q = SHGEMM_DEFAULT_Q;
 #endif
+#if BUILD_SINGLE || BUILD_DOUBLE || BUILD_COMPLEX || BUILD_COMPLEX16
   TABLE_NAME.sgemm_q = SGEMM_DEFAULT_Q;
+#endif
+#if BUILD_DOUBLE || BUILD_COMPLEX16
   TABLE_NAME.dgemm_q = DGEMM_DEFAULT_Q;
+#endif
+#if BUILD_COMPLEX
   TABLE_NAME.cgemm_q = CGEMM_DEFAULT_Q;
+#endif
+#if BUILD_COMPLEX16
   TABLE_NAME.zgemm_q = ZGEMM_DEFAULT_Q;
+#endif
 }
 #else //RISCV64
 

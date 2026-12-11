@@ -311,3 +311,6 @@ hheei <hheei@users.noreply.github.com>
 
 * proffitteoy <https://github.com/proffitteoy>
   * [2026-12-04] Fix conjugation of A in complex GEADD.
+
+* Mounir Lamouri <mounir@lamouri.fr>
+  * [2026-12-06] Fix CPU detection of Bonnell/Saltwell Atoms and of unknown family 6 Intel CPUs without AVX

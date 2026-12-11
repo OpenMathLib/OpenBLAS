@@ -32,7 +32,7 @@
 
 #include "lapacke_utils.h"
 
-lapack_int LAPACKE_zgejsv( int matrix_layout, char joba, char jobu, char jobv,
+lapack_int API_SUFFIX(LAPACKE_zgejsv)( int matrix_layout, char joba, char jobu, char jobv,
                            char jobr, char jobt, char jobp, lapack_int m,
                            lapack_int n, lapack_complex_double* a, lapack_int lda, double* sva,
                            lapack_complex_double* u, lapack_int ldu, lapack_complex_double* v, lapack_int ldv,
@@ -41,115 +41,115 @@ lapack_int LAPACKE_zgejsv( int matrix_layout, char joba, char jobu, char jobv,
     lapack_int info = 0;
     lapack_int lwork = (
                 // 1.1
-        (        LAPACKE_lsame( jobu, 'n' ) &&  LAPACKE_lsame( jobv, 'n' ) &&
-               ( LAPACKE_lsame( jobt, 't' ) ||  LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) )) ? 2*n+1 :
+        (        API_SUFFIX(LAPACKE_lsame)( jobu, 'n' ) &&  API_SUFFIX(LAPACKE_lsame)( jobv, 'n' ) &&
+               ( API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) )) ? 2*n+1 :
 
                 //1.2
-     (   (       LAPACKE_lsame( jobu, 'n' ) &&  LAPACKE_lsame( jobv, 'n' ) &&
-              !( LAPACKE_lsame( jobt, 't' ) ||  LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) )) ? n*n+3*n :
+     (   (       API_SUFFIX(LAPACKE_lsame)( jobu, 'n' ) &&  API_SUFFIX(LAPACKE_lsame)( jobv, 'n' ) &&
+              !( API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) )) ? n*n+3*n :
 
                 //2.1
-    (   (      ( LAPACKE_lsame( jobv, 'v' ) || LAPACKE_lsame( jobv, 'j' ) )  &&
-              !( LAPACKE_lsame( jobu, 'u' ) || LAPACKE_lsame( jobu, 'f' ) )&&
-               ( LAPACKE_lsame( jobt, 't' ) || LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) ))? 3*n :
+    (   (      ( API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) ||  API_SUFFIX(LAPACKE_lsame)( jobv, 'j' ) )  &&
+              !( API_SUFFIX(LAPACKE_lsame)( jobu, 'u') ||  API_SUFFIX(LAPACKE_lsame)( jobu, 'f' ) )&&
+               ( API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) ))? 3*n :
 
 
                 //2.2
-    (   (      ( LAPACKE_lsame( jobv, 'v' ) ||  LAPACKE_lsame( jobv, 'j' ) )  &&
-              !( LAPACKE_lsame( jobu, 'u' ) ||  LAPACKE_lsame( jobu, 'f' ) ) &&
-              !( LAPACKE_lsame( jobt, 't' ) ||  LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) ))? 3*n :
+    (   (      ( API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) ||  API_SUFFIX(LAPACKE_lsame)( jobv, 'j' ) )  &&
+              !( API_SUFFIX(LAPACKE_lsame)( jobu, 'u' ) ||  API_SUFFIX(LAPACKE_lsame)( jobu, 'f' ) ) &&
+              !( API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) ))? 3*n :
 
                //3.1
-     (   (     ( LAPACKE_lsame( jobu, 'u' ) ||  LAPACKE_lsame( jobu, 'f' )) &&
-              !( LAPACKE_lsame( jobv, 'v' ) ||  LAPACKE_lsame( jobv, 'j' )) &&
-               ( LAPACKE_lsame( jobt, 't' ) ||  LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) ))?  3*n :
+     (   (      ( API_SUFFIX(LAPACKE_lsame)( jobu, 'u' ) ||  API_SUFFIX(LAPACKE_lsame)( jobu, 'f' )) &&
+              !( API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) ||  API_SUFFIX(LAPACKE_lsame)( jobv, 'j' )) &&
+               ( API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) ))?  3*n :
 
                //3.2
-     (   (     ( LAPACKE_lsame( jobu, 'u' ) || LAPACKE_lsame( jobu, 'f' )) &&
-              !( LAPACKE_lsame( jobv, 'v' ) || LAPACKE_lsame( jobv, 'j' )) &&
-              !( LAPACKE_lsame( jobt, 't' ) || LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) ))?  3*n  :
+     (   (      ( API_SUFFIX(LAPACKE_lsame)( jobu, 'u' ) || API_SUFFIX(LAPACKE_lsame)( jobu, 'f' )) &&
+              !(API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) ||  API_SUFFIX(LAPACKE_lsame)( jobv, 'j' )) &&
+              !(API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) ))?  3*n  :
 
               //4.1
-     (  (      ( LAPACKE_lsame( jobu, 'u' ) || LAPACKE_lsame( jobu, 'f' ) ) &&
-               ( LAPACKE_lsame( jobv, 'v' ) || LAPACKE_lsame( jobv, 'j' ) ) &&
-               ( LAPACKE_lsame( jobt, 't' ) || LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) ))? 5*n+2*n*n :
+     (  (       ( API_SUFFIX(LAPACKE_lsame)( jobu, 'u' ) ||  API_SUFFIX(LAPACKE_lsame)( jobu, 'f' ) ) &&
+               ( API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) ||  API_SUFFIX(LAPACKE_lsame)( jobv, 'j' ) ) &&
+               ( API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) ))? 5*n+2*n*n :
 
               //4.2
-     (  (      ( LAPACKE_lsame( jobu, 'u' ) || LAPACKE_lsame( jobu, 'f' ) ) &&
-               ( LAPACKE_lsame( jobv, 'v' ) || LAPACKE_lsame( jobv, 'j' ) ) &&
-               ( LAPACKE_lsame( jobt, 't' ) || LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) ))? 4*n*n:
+     (  (       ( API_SUFFIX(LAPACKE_lsame)( jobu, 'u' ) ||  API_SUFFIX(LAPACKE_lsame)( jobu, 'f' ) ) &&
+               ( API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) ||  API_SUFFIX(LAPACKE_lsame)( jobv, 'j' ) ) &&
+               ( API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) ))? 4*n*n:
                        1) ) ) ) ) ) ) );
     lapack_int lrwork = (
                 // 1.1
-        (        LAPACKE_lsame( jobu, 'n' ) && LAPACKE_lsame( jobv, 'n' ) &&
-               ( LAPACKE_lsame( jobt, 't' ) || LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) )) ? MAX(7,n+2*m) :
+        (        API_SUFFIX(LAPACKE_lsame)( jobu, 'n' ) &&  API_SUFFIX(LAPACKE_lsame)( jobv, 'n' ) &&
+               ( API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) )) ? MAX(7,n+2*m) :
 
                 //1.2
-     (   (        LAPACKE_lsame( jobu, 'n' ) &&  LAPACKE_lsame( jobv, 'n' ) &&
-              !( LAPACKE_lsame( jobt, 't' ) ||  LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) )) ? MAX(7,2*n) :
+     (   (        API_SUFFIX(LAPACKE_lsame)( jobu, 'n' ) &&  API_SUFFIX(LAPACKE_lsame)( jobv, 'n' ) &&
+              !( API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) )) ? MAX(7,2*n) :
 
                 //2.1
-    (   (      ( LAPACKE_lsame( jobv, 'v' ) || LAPACKE_lsame( jobv, 'j' ) )  &&
-              !( LAPACKE_lsame( jobu, 'u' ) || LAPACKE_lsame( jobu, 'f' ) ) &&
-               ( LAPACKE_lsame( jobt, 't' ) || LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) ))? MAX( 7, n+ 2*m ) :
+    (   (      ( API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) ||  API_SUFFIX(LAPACKE_lsame)( jobv, 'j' ) )  &&
+              !( API_SUFFIX(LAPACKE_lsame)( jobu, 'u') ||  API_SUFFIX(LAPACKE_lsame)( jobu, 'f' ) ) &&
+               ( API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) ))? MAX( 7, n+ 2*m ) :
 
 
                 //2.2
-    (   (      ( LAPACKE_lsame( jobv, 'v' ) || LAPACKE_lsame( jobv, 'j' ) )  &&
-              !( LAPACKE_lsame( jobu, 'u' ) || LAPACKE_lsame( jobu, 'f' ) ) &&
-              !( LAPACKE_lsame( jobt, 't' ) || LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) ))? MAX(7,2*n) :
+    (   (      ( API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) ||  API_SUFFIX(LAPACKE_lsame)( jobv, 'j' ) )  &&
+              !( API_SUFFIX(LAPACKE_lsame)( jobu, 'u' ) ||  API_SUFFIX(LAPACKE_lsame)( jobu, 'f' ) ) &&
+              !( API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) ))? MAX(7,2*n) :
 
                //3.1
-     (   (     ( LAPACKE_lsame( jobu, 'u' ) ||  LAPACKE_lsame( jobu, 'f' )) &&
-              !( LAPACKE_lsame( jobv, 'v' ) ||  LAPACKE_lsame( jobv, 'j' )) &&
-               ( LAPACKE_lsame( jobt, 't' ) ||  LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) ))?  MAX( 7, n+ 2*m ) :
+     (   (      ( API_SUFFIX(LAPACKE_lsame)( jobu, 'u' ) ||  API_SUFFIX(LAPACKE_lsame)( jobu, 'f' )) &&
+              !( API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) ||  API_SUFFIX(LAPACKE_lsame)( jobv, 'j' )) &&
+               ( API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) ))?  MAX( 7, n+ 2*m ) :
 
                //3.2
-     (   (     ( LAPACKE_lsame( jobu, 'u' ) || LAPACKE_lsame( jobu, 'f' )) &&
-              !( LAPACKE_lsame( jobv, 'v' ) || LAPACKE_lsame( jobv, 'j' )) &&
-              !( LAPACKE_lsame( jobt, 't' ) || LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) ))?  MAX(7,2*n)  :
+     (   (      ( API_SUFFIX(LAPACKE_lsame)( jobu, 'u' ) || API_SUFFIX(LAPACKE_lsame)( jobu, 'f' )) &&
+              !(API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) ||  API_SUFFIX(LAPACKE_lsame)( jobv, 'j' )) &&
+              !(API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) ))?  MAX(7,2*n)  :
 
               //4.1
-     (  (      ( LAPACKE_lsame( jobu, 'u' ) || LAPACKE_lsame( jobu, 'f' ) ) &&
-               ( LAPACKE_lsame( jobv, 'v' ) || LAPACKE_lsame( jobv, 'j' ) ) &&
-               ( LAPACKE_lsame( jobt, 't' ) || LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) ))? MAX( 7, n+ 2*m ) :
+     (  (       ( API_SUFFIX(LAPACKE_lsame)( jobu, 'u' ) ||  API_SUFFIX(LAPACKE_lsame)( jobu, 'f' ) ) &&
+               ( API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) ||  API_SUFFIX(LAPACKE_lsame)( jobv, 'j' ) ) &&
+               ( API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) ))? MAX( 7, n+ 2*m ) :
 
               //4.2
-     (  (      ( LAPACKE_lsame( jobu, 'u' ) || LAPACKE_lsame( jobu, 'f' ) ) &&
-               ( LAPACKE_lsame( jobv, 'v' ) || LAPACKE_lsame( jobv, 'j' ) ) &&
-               ( LAPACKE_lsame( jobt, 't' ) || LAPACKE_lsame( joba, 'f' ) || LAPACKE_lsame( joba, 'g' ) ))? MAX(7,2*n) :
+     (  (       ( API_SUFFIX(LAPACKE_lsame)( jobu, 'u' ) ||  API_SUFFIX(LAPACKE_lsame)( jobu, 'f' ) ) &&
+               ( API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) ||  API_SUFFIX(LAPACKE_lsame)( jobv, 'j' ) ) &&
+               ( API_SUFFIX(LAPACKE_lsame)( jobt, 't' ) ||  API_SUFFIX(LAPACKE_lsame)( joba, 'f' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' ) ))? MAX(7,2*n) :
                        7) ) ) ) ) ) ) );
     lapack_int* iwork = NULL;
     double* rwork = NULL;
     lapack_complex_double* cwork = NULL;
     lapack_int i;
     if( matrix_layout != LAPACK_COL_MAJOR && matrix_layout != LAPACK_ROW_MAJOR ) {
-        LAPACKE_xerbla( "LAPACKE_zgejsv", -1 );
+        API_SUFFIX(LAPACKE_xerbla)( "LAPACKE_zgejsv", -1 );
         return -1;
     }
 #ifndef LAPACK_DISABLE_NAN_CHECK
     if( LAPACKE_get_nancheck() ) {
         /* Optionally check input matrices for NaNs */
-        if( LAPACKE_zge_nancheck( matrix_layout, m, n, a, lda ) ) {
+        if( API_SUFFIX(LAPACKE_zge_nancheck)( matrix_layout, m, n, a, lda ) ) {
             return -10;
         }
     }
 #endif
-    /* Allocate memory for working array(s) */
-    iwork = (lapack_int*)LAPACKE_malloc( sizeof(lapack_int) * MAX(3,m+2*n) );
+    /* Allocate memory for working array(s); ?gejsv always sets IWORK(1:4) */
+    iwork = (lapack_int*)LAPACKE_malloc( sizeof(lapack_int) * MAX(4,m+2*n) );
     if( iwork == NULL ) {
         info = LAPACK_WORK_MEMORY_ERROR;
         goto exit_level_0;
     }
     lwork = MAX( lwork, 1 );
     { /* FIXUP LWORK */
-        int want_u = LAPACKE_lsame( jobu, 'u' ) || LAPACKE_lsame( jobu, 'f' );
-        int want_v = LAPACKE_lsame( jobv, 'v' ) || LAPACKE_lsame( jobv, 'j' );
-        int want_sce = LAPACKE_lsame( joba, 'e' ) || LAPACKE_lsame( joba, 'g' );
+        int want_u = API_SUFFIX(LAPACKE_lsame)( jobu, 'u' ) || API_SUFFIX(LAPACKE_lsame)( jobu, 'f' );
+        int want_v = API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) || API_SUFFIX(LAPACKE_lsame)( jobv, 'j' );
+        int want_sce = API_SUFFIX(LAPACKE_lsame)( joba, 'e' ) || API_SUFFIX(LAPACKE_lsame)( joba, 'g' );
         if( !want_u && !want_v && !want_sce )  lwork = MAX( lwork, 2*n+1 ); // 1.1
         if( !want_u && !want_v && want_sce )   lwork = MAX( lwork, n*n+3*n ); // 1.2
-        if( want_u && LAPACKE_lsame( jobv, 'v' ) ) lwork = MAX( lwork, 5*n+2*n*n ); // 4.1
-        if( want_u && LAPACKE_lsame( jobv, 'j' ) ) lwork = MAX( lwork, 4*n+n*n ); // 4.2
+        if( want_u && API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) ) lwork = MAX( lwork, 5*n+2*n*n ); // 4.1
+        if( want_u && API_SUFFIX(LAPACKE_lsame)( jobv, 'j' ) ) lwork = MAX( lwork, 4*n+n*n ); // 4.2
     }
     cwork = (lapack_complex_double*)LAPACKE_malloc( sizeof(lapack_complex_double) * lwork );
     if( cwork == NULL ) {
@@ -163,7 +163,7 @@ lapack_int LAPACKE_zgejsv( int matrix_layout, char joba, char jobu, char jobv,
         goto exit_level_2;
     }
     /* Call middle-level interface */
-    info = LAPACKE_zgejsv_work( matrix_layout, joba, jobu, jobv, jobr, jobt,
+    info = API_SUFFIX(LAPACKE_zgejsv_work)( matrix_layout, joba, jobu, jobv, jobr, jobt,
                                 jobp, m, n, a, lda, sva, u, ldu, v, ldv, cwork,
                                 lwork, rwork, lrwork, iwork );
     /* Backup significant data from working array(s) */
@@ -181,7 +181,7 @@ exit_level_1:
     LAPACKE_free( iwork );
 exit_level_0:
     if( info == LAPACK_WORK_MEMORY_ERROR ) {
-        LAPACKE_xerbla( "LAPACKE_zgejsv", info );
+        API_SUFFIX(LAPACKE_xerbla)( "LAPACKE_zgejsv", info );
     }
     return info;
 }

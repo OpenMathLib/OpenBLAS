@@ -433,11 +433,16 @@ static integer c__1 = 1;
 		*m = 0;
 	    }
 	}
+	if (wantz) {
+	    i__1 = q_dim1 + 1;
+	    q[i__1].r = 1.f, q[i__1].i = 0.f;
+	}
 	if (*m == 1) {
 	    w[1] = ctmp1.r;
 	    if (wantz) {
 		i__1 = z_dim1 + 1;
 		z__[i__1].r = 1.f, z__[i__1].i = 0.f;
+		ifail[1] = 0;
 	    }
 	}
 	return;

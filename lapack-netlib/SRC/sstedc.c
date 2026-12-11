@@ -461,6 +461,7 @@ f"> */
     integer i__, j, k, m;
     real p;
     extern logical lsame_(char *, char *);
+    extern logical sisnan_(real *);
     extern /* Subroutine */ void sgemm_(char *, char *, integer *, integer *, 
 	    integer *, real *, real *, integer *, real *, integer *, real *, 
 	    real *, integer *);
@@ -660,7 +661,7 @@ L20:
 	    if (finish < *n) {
 		tiny = eps * sqrt((r__1 = d__[finish], abs(r__1))) * sqrt((
 			r__2 = d__[finish + 1], abs(r__2)));
-		if ((r__1 = e[finish], abs(r__1)) > tiny) {
+		if ((r__1 = e[finish], !(abs(r__1) <= tiny))) {
 		    ++finish;
 		    goto L20;
 		}
@@ -678,6 +679,10 @@ L20:
 /*              Scale. */
 
 		orgnrm = slanst_("M", &m, &d__[start], &e[start]);
+		if (sisnan_(&orgnrm)) {
+			*info = start * (*n+1) + finish;
+			goto L50;
+		}
 		slascl_("G", &c__0, &c__0, &orgnrm, &c_b18, &m, &c__1, &d__[
 			start], &m, info);
 		i__1 = m - 1;

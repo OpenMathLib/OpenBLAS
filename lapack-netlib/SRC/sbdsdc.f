@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download SBDSDC + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/sbdsdc.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/sbdsdc.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -172,6 +170,8 @@
 *>          INFO is INTEGER
 *>          = 0:  successful exit.
 *>          < 0:  if INFO = -i, the i-th argument had an illegal value.
+*>                INFO = -4 or -5 if D or E contains a NaN or an
+*>                infinity; XERBLA is not called in that case.
 *>          > 0:  The algorithm failed to compute a singular value.
 *>                The update process of divide and conquer failed.
 *> \endverbatim
@@ -184,7 +184,7 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup auxOTHERcomputational
+*> \ingroup bdsdc
 *
 *> \par Contributors:
 *  ==================
@@ -193,8 +193,10 @@
 *>     California at Berkeley, USA
 *>
 *  =====================================================================
-      SUBROUTINE SBDSDC( UPLO, COMPQ, N, D, E, U, LDU, VT, LDVT, Q, IQ,
+      SUBROUTINE SBDSDC( UPLO, COMPQ, N, D, E, U, LDU, VT, LDVT, Q,
+     $                   IQ,
      $                   WORK, IWORK, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK computational routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -227,17 +229,18 @@
       REAL               CS, EPS, ORGNRM, P, R, SN
 *     ..
 *     .. External Functions ..
-      LOGICAL            LSAME
+      LOGICAL            SISNAN, LSAME
       INTEGER            ILAENV
-      REAL               SLAMCH, SLANST
-      EXTERNAL           SLAMCH, SLANST, ILAENV, LSAME
+      REAL               SLAMCH, SLANGE, SLANST
+      EXTERNAL           SLAMCH, SLANGE, SLANST, ILAENV, LSAME, SISNAN
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           SCOPY, SLARTG, SLASCL, SLASD0, SLASDA, SLASDQ,
+      EXTERNAL           SCOPY, SLARTG, SLASCL, SLASD0, SLASDA,
+     $                   SLASDQ,
      $                   SLASET, SLASR, SSWAP, XERBLA
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          REAL, ABS, INT, LOG, SIGN
+      INTRINSIC          REAL, ABS, INT, LOG, MAX, SIGN
 *     ..
 *     .. Executable Statements ..
 *
@@ -281,6 +284,21 @@
 *
       IF( N.EQ.0 )
      $   RETURN
+*
+*     Return INFO = -4 or -5, without calling XERBLA, if D or E
+*     contains a NaN or an infinity.
+*
+      ORGNRM = SLANGE( 'M', N, 1, D, N, WORK )
+      IF( SISNAN( ORGNRM ) .OR. ORGNRM.GT.SLAMCH( 'Overflow' ) ) THEN
+         INFO = -4
+         RETURN
+      END IF
+      ORGNRM = SLANGE( 'M', N-1, 1, E, MAX( 1, N-1 ), WORK )
+      IF( SISNAN( ORGNRM ) .OR. ORGNRM.GT.SLAMCH( 'Overflow' ) ) THEN
+         INFO = -5
+         RETURN
+      END IF
+*
       SMLSIZ = ILAENV( 9, 'SBDSDC', ' ', 0, 0, 0, 0 )
       IF( N.EQ.1 ) THEN
          IF( ICOMPQ.EQ.1 ) THEN
@@ -340,14 +358,17 @@
          IF( ICOMPQ.EQ.2 ) THEN
             CALL SLASET( 'A', N, N, ZERO, ONE, U, LDU )
             CALL SLASET( 'A', N, N, ZERO, ONE, VT, LDVT )
-            CALL SLASDQ( 'U', 0, N, N, N, 0, D, E, VT, LDVT, U, LDU, U,
+            CALL SLASDQ( 'U', 0, N, N, N, 0, D, E, VT, LDVT, U, LDU,
+     $                   U,
      $                   LDU, WORK( WSTART ), INFO )
          ELSE IF( ICOMPQ.EQ.1 ) THEN
             IU = 1
             IVT = IU + N
-            CALL SLASET( 'A', N, N, ZERO, ONE, Q( IU+( QSTART-1 )*N ),
+            CALL SLASET( 'A', N, N, ZERO, ONE,
+     $                   Q( IU+( QSTART-1 )*N ),
      $                   N )
-            CALL SLASET( 'A', N, N, ZERO, ONE, Q( IVT+( QSTART-1 )*N ),
+            CALL SLASET( 'A', N, N, ZERO, ONE,
+     $                   Q( IVT+( QSTART-1 )*N ),
      $                   N )
             CALL SLASDQ( 'U', 0, N, N, N, 0, D, E,
      $                   Q( IVT+( QSTART-1 )*N ), N,
@@ -505,7 +526,8 @@
 *     which rotated B to be upper bidiagonal
 *
       IF( ( IUPLO.EQ.2 ) .AND. ( ICOMPQ.EQ.2 ) )
-     $   CALL SLASR( 'L', 'V', 'B', N, N, WORK( 1 ), WORK( N ), U, LDU )
+     $   CALL SLASR( 'L', 'V', 'B', N, N, WORK( 1 ), WORK( N ), U,
+     $               LDU )
 *
       RETURN
 *

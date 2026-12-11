@@ -390,7 +390,7 @@ static doublereal c_b45 = 0.;
 		    c_n1);
 	    lwtrd = ilaenv2stage_(&c__4, "DSYTRD_SB2ST", jobz, n, kd, &ib, &
 		    c_n1);
-	    lwmin = (*n << 1) + lhtrd + lwtrd;
+	    lwmin = (*n << 1) + lhtrd + f2cmax( (*n << 2), lwtrd);
 	    work[1] = (doublereal) lwmin;
 	}
 
@@ -426,10 +426,14 @@ static doublereal c_b45 = 0.;
 		*m = 0;
 	    }
 	}
+	if (wantz) {
+	    q[q_dim1 + 1] = 1.;
+	}
 	if (*m == 1) {
 	    w[1] = tmp1;
 	    if (wantz) {
 		z__[z_dim1 + 1] = 1.;
+		ifail[1] = 0;
 	    }
 	}
 	return;

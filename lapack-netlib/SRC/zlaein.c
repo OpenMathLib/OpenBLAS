@@ -255,160 +255,10 @@ typedef struct Namelist Namelist;
 */
 
 
-
-
 /* Table of constant values */
 
 static integer c__1 = 1;
 
-/* > \brief \b ZLAEIN computes a specified right or left eigenvector of an upper Hessenberg matrix by inverse 
-iteration. */
-
-/*  =========== DOCUMENTATION =========== */
-
-/* Online html documentation available at */
-/*            http://www.netlib.org/lapack/explore-html/ */
-
-/* > \htmlonly */
-/* > Download ZLAEIN + dependencies */
-/* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/zlaein.
-f"> */
-/* > [TGZ]</a> */
-/* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.zip?format=zip&filename=/lapack/lapack_routine/zlaein.
-f"> */
-/* > [ZIP]</a> */
-/* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/zlaein.
-f"> */
-/* > [TXT]</a> */
-/* > \endhtmlonly */
-
-/*  Definition: */
-/*  =========== */
-
-/*       SUBROUTINE ZLAEIN( RIGHTV, NOINIT, N, H, LDH, W, V, B, LDB, RWORK, */
-/*                          EPS3, SMLNUM, INFO ) */
-
-/*       LOGICAL            NOINIT, RIGHTV */
-/*       INTEGER            INFO, LDB, LDH, N */
-/*       DOUBLE PRECISION   EPS3, SMLNUM */
-/*       COMPLEX*16         W */
-/*       DOUBLE PRECISION   RWORK( * ) */
-/*       COMPLEX*16         B( LDB, * ), H( LDH, * ), V( * ) */
-
-
-/* > \par Purpose: */
-/*  ============= */
-/* > */
-/* > \verbatim */
-/* > */
-/* > ZLAEIN uses inverse iteration to find a right or left eigenvector */
-/* > corresponding to the eigenvalue W of a complex upper Hessenberg */
-/* > matrix H. */
-/* > \endverbatim */
-
-/*  Arguments: */
-/*  ========== */
-
-/* > \param[in] RIGHTV */
-/* > \verbatim */
-/* >          RIGHTV is LOGICAL */
-/* >          = .TRUE. : compute right eigenvector; */
-/* >          = .FALSE.: compute left eigenvector. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] NOINIT */
-/* > \verbatim */
-/* >          NOINIT is LOGICAL */
-/* >          = .TRUE. : no initial vector supplied in V */
-/* >          = .FALSE.: initial vector supplied in V. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] N */
-/* > \verbatim */
-/* >          N is INTEGER */
-/* >          The order of the matrix H.  N >= 0. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] H */
-/* > \verbatim */
-/* >          H is COMPLEX*16 array, dimension (LDH,N) */
-/* >          The upper Hessenberg matrix H. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] LDH */
-/* > \verbatim */
-/* >          LDH is INTEGER */
-/* >          The leading dimension of the array H.  LDH >= f2cmax(1,N). */
-/* > \endverbatim */
-/* > */
-/* > \param[in] W */
-/* > \verbatim */
-/* >          W is COMPLEX*16 */
-/* >          The eigenvalue of H whose corresponding right or left */
-/* >          eigenvector is to be computed. */
-/* > \endverbatim */
-/* > */
-/* > \param[in,out] V */
-/* > \verbatim */
-/* >          V is COMPLEX*16 array, dimension (N) */
-/* >          On entry, if NOINIT = .FALSE., V must contain a starting */
-/* >          vector for inverse iteration; otherwise V need not be set. */
-/* >          On exit, V contains the computed eigenvector, normalized so */
-/* >          that the component of largest magnitude has magnitude 1; here */
-/* >          the magnitude of a complex number (x,y) is taken to be */
-/* >          |x| + |y|. */
-/* > \endverbatim */
-/* > */
-/* > \param[out] B */
-/* > \verbatim */
-/* >          B is COMPLEX*16 array, dimension (LDB,N) */
-/* > \endverbatim */
-/* > */
-/* > \param[in] LDB */
-/* > \verbatim */
-/* >          LDB is INTEGER */
-/* >          The leading dimension of the array B.  LDB >= f2cmax(1,N). */
-/* > \endverbatim */
-/* > */
-/* > \param[out] RWORK */
-/* > \verbatim */
-/* >          RWORK is DOUBLE PRECISION array, dimension (N) */
-/* > \endverbatim */
-/* > */
-/* > \param[in] EPS3 */
-/* > \verbatim */
-/* >          EPS3 is DOUBLE PRECISION */
-/* >          A small machine-dependent value which is used to perturb */
-/* >          close eigenvalues, and to replace zero pivots. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] SMLNUM */
-/* > \verbatim */
-/* >          SMLNUM is DOUBLE PRECISION */
-/* >          A machine-dependent value close to the underflow threshold. */
-/* > \endverbatim */
-/* > */
-/* > \param[out] INFO */
-/* > \verbatim */
-/* >          INFO is INTEGER */
-/* >          = 0:  successful exit */
-/* >          = 1:  inverse iteration did not converge; V is set to the */
-/* >                last iterate. */
-/* > \endverbatim */
-
-/*  Authors: */
-/*  ======== */
-
-/* > \author Univ. of Tennessee */
-/* > \author Univ. of California Berkeley */
-/* > \author Univ. of Colorado Denver */
-/* > \author NAG Ltd. */
-
-/* > \date December 2016 */
-
-/* > \ingroup complex16OTHERauxiliary */
-
-/*  ===================================================================== */
 /* Subroutine */ void zlaein_(logical *rightv, logical *noinit, integer *n, 
 	doublecomplex *h__, integer *ldh, doublecomplex *w, doublecomplex *v, 
 	doublecomplex *b, integer *ldb, doublereal *rwork, doublereal *eps3, 
@@ -420,15 +270,15 @@ f"> */
     doublecomplex z__1, z__2;
 
     /* Local variables */
-    integer ierr;
-    doublecomplex temp;
     integer i__, j;
+    doublecomplex x, ei, ej;
+    integer its, ierr;
+    doublecomplex temp;
     doublereal scale;
-    doublecomplex x;
     char trans[1];
-    doublereal rtemp, rootn, vnorm;
+    doublereal rtemp, rootn;
     extern doublereal dznrm2_(integer *, doublecomplex *, integer *);
-    doublecomplex ei, ej;
+    doublereal v0norm, v1norm;
     extern /* Subroutine */ void zdscal_(integer *, doublereal *, 
 	    doublecomplex *, integer *);
     extern integer izamax_(integer *, doublecomplex *, integer *);
@@ -440,14 +290,11 @@ f"> */
     extern /* Subroutine */ void zlatrs_(char *, char *, char *, char *, 
 	    integer *, doublecomplex *, integer *, doublecomplex *, 
 	    doublereal *, doublereal *, integer *);
-    doublereal growto;
-    integer its;
 
 
-/*  -- LAPACK auxiliary routine (version 3.7.0) -- */
+/*  -- LAPACK auxiliary routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -455,22 +302,26 @@ f"> */
 
     /* Parameter adjustments */
     h_dim1 = *ldh;
-    h_offset = 1 + h_dim1 * 1;
+    h_offset = 1 + h_dim1;
     h__ -= h_offset;
     --v;
     b_dim1 = *ldb;
-    b_offset = 1 + b_dim1 * 1;
+    b_offset = 1 + b_dim1;
     b -= b_offset;
     --rwork;
 
     /* Function Body */
     *info = 0;
 
-/*     GROWTO is the threshold used in the acceptance test for an */
-/*     eigenvector. */
+/*     Each starting vector gets one solve, from v0 to v1.  The residual */
+/*     of v1 is SCALE times the norm of v0, over the norm of v1, so the */
+/*     acceptance test below requires the growth V1NORM/(SCALE*V0NORM) */
+/*     to be at least 1/(10*N*EPS3).  It is written with the ratio */
+/*     V0NORM/(N*EPS3), which is of order one, because the reciprocal */
+/*     of N*EPS3 overflows when EPS3 is small.  A starting vector that */
+/*     has underflowed to zero (V0NORM = 0) is not accepted. */
 
     rootn = sqrt((doublereal) (*n));
-    growto = .1 / rootn;
 /* Computing MAX */
     d__1 = 1., d__2 = *eps3 * rootn;
     nrmsml = f2cmax(d__1,d__2) * *smlnum;
@@ -508,8 +359,8 @@ f"> */
 
 /*        Scale supplied initial vector. */
 
-	vnorm = dznrm2_(n, &v[1], &c__1);
-	d__1 = *eps3 * rootn / f2cmax(vnorm,nrmsml);
+	v0norm = dznrm2_(n, &v[1], &c__1);
+	d__1 = *eps3 * rootn / f2cmax(v0norm,nrmsml);
 	zdscal_(n, &d__1, &v[1], &c__1);
     }
 
@@ -657,6 +508,7 @@ f"> */
     *(unsigned char *)normin = 'N';
     i__1 = *n;
     for (its = 1; its <= i__1; ++its) {
+	v0norm = dzasum_(n, &v[1], &c__1);
 
 /*        Solve U*x = scale*v for a right eigenvector */
 /*          or U**H *x = scale*v for a left eigenvector, */
@@ -668,8 +520,9 @@ f"> */
 
 /*        Test for sufficient growth in the norm of v. */
 
-	vnorm = dzasum_(n, &v[1], &c__1);
-	if (vnorm >= growto * scale) {
+	v1norm = dzasum_(n, &v[1], &c__1);
+	if (v0norm > 0. && v1norm >= scale * .1 * (v0norm / ((doublereal) (*n)
+		 * *eps3))) {
 	    goto L120;
 	}
 

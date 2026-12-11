@@ -457,6 +457,7 @@ f"> */
 	    integer *, doublereal *, doublereal *, integer *, doublereal *, 
 	    integer *, doublereal *, doublereal *, integer *);
     extern logical lsame_(char *, char *);
+    extern logical disnan_(doublereal *);
     extern /* Subroutine */ void dswap_(integer *, doublereal *, integer *, 
 	    doublereal *, integer *);
     integer lwmin = 0;
@@ -656,7 +657,7 @@ L20:
 	    if (finish < *n) {
 		tiny = eps * sqrt((d__1 = d__[finish], abs(d__1))) * sqrt((
 			d__2 = d__[finish + 1], abs(d__2)));
-		if ((d__1 = e[finish], abs(d__1)) > tiny) {
+		if ((d__1 = e[finish], !(abs(d__1) <= tiny))) {
 		    ++finish;
 		    goto L20;
 		}
@@ -674,6 +675,10 @@ L20:
 /*              Scale. */
 
 		orgnrm = dlanst_("M", &m, &d__[start], &e[start]);
+		if (disnan_(&orgnrm)) {
+			*info = start * (*n+1) + finish;
+			goto L50;
+		}
 		dlascl_("G", &c__0, &c__0, &orgnrm, &c_b18, &m, &c__1, &d__[
 			start], &m, info);
 		i__1 = m - 1;

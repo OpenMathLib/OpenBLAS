@@ -96,17 +96,20 @@
 *     ..
 *     .. Local allocatable arrays
       COMPLEX*16, ALLOCATABLE :: AF(:,:), Q(:,:),
-     $  R(:,:), RWORK(:), WORK( : ), T(:),
+     $  R(:,:), WORK( : ), T(:),
      $  CF(:,:), DF(:,:), A(:,:), C(:,:), D(:,:), LQ(:,:)
+      DOUBLE PRECISION, ALLOCATABLE :: RWORK(:)
 *
 *     .. Parameters ..
       DOUBLE PRECISION ZERO
       COMPLEX*16 ONE, CZERO
       PARAMETER( ZERO = 0.0, ONE = (1.0,0.0), CZERO=(0.0,0.0) )
+      DOUBLE PRECISION GUARD
+      PARAMETER( GUARD = -1.0D+300 )
 *     ..
 *     .. Local Scalars ..
-      LOGICAL TESTZEROS, TS
-      INTEGER INFO, J, K, L, LWORK, TSIZE, MNB
+      LOGICAL OVERRN, TESTZEROS, TS
+      INTEGER INFO, J, K, L, LWORK, LWQ, TSIZE, MNB
       DOUBLE PRECISION   ANORM, EPS, RESID, CNORM, DNORM
 *     ..
 *     .. Local Arrays ..
@@ -116,8 +119,11 @@
 *     .. External Functions ..
       DOUBLE PRECISION DLAMCH, ZLANGE, ZLANSY
       LOGICAL  LSAME
-      INTEGER ILAENV
-      EXTERNAL DLAMCH, ZLANGE, ZLANSY, LSAME, ILAENV
+      EXTERNAL DLAMCH, ZLANGE, ZLANSY, LSAME
+*     ..
+*     .. External Subroutines ..
+      EXTERNAL ZLARNV, ZLACPY, ZGELQ, ZGEMLQ, ZLASET, ZGEMM,
+     $         ZHERK, ZGEQR, ZGEMQR
 *     ..
 *     .. Intrinsic Functions ..
       INTRINSIC  MAX, MIN
@@ -187,7 +193,7 @@
      $             WORKQUERY, -1, INFO)
       LWORK = MAX( LWORK, INT( WORKQUERY( 1 ) ) )
       ALLOCATE ( T( TSIZE ) )
-      ALLOCATE ( WORK( LWORK ) )
+      ALLOCATE ( WORK( 2*LWORK ) )
       srnamt = 'ZGEQR'
       CALL ZGEQR( M, N, AF, M, T, TSIZE, WORK, LWORK, INFO )
 *
@@ -217,7 +223,7 @@
 *     Compute |I - Q'*Q| and store in RESULT(2)
 *
       CALL ZLASET( 'Full', M, M, CZERO, ONE, R, M )
-      CALL ZHERK( 'U', 'C', M, M, DREAL(-ONE), Q, M, DREAL(ONE), R, M )
+      CALL ZHERK( 'U', 'C', M, M, DBLE(-ONE), Q, M, DBLE(ONE), R, M )
       RESID = ZLANSY( '1', 'Upper', M, R, M, RWORK )
       RESULT( 2 ) = RESID / (EPS*MAX(1,M))
 *
@@ -276,8 +282,15 @@
 *     Apply Q to D as D*Q
 *
       srnamt = 'ZGEMQR'
+*     Pass exactly the workspace that the workspace query asks
+*     for, followed by a guard that the call must leave unchanged.
       CALL ZGEMQR( 'R', 'N', N, M, K, AF, M, T, TSIZE, DF, N,
-     $             WORK, LWORK, INFO)
+     $             WORKQUERY, -1, INFO)
+      LWQ = INT( WORKQUERY( 1 ) )
+      WORK( LWQ+1: ) = GUARD
+      CALL ZGEMQR( 'R', 'N', N, M, K, AF, M, T, TSIZE, DF, N,
+     $             WORK, LWQ, INFO)
+      OVERRN = ANY( WORK( LWQ+1: ).NE.GUARD )
 *
 *     Compute |D*Q - D*Q| / |D|
 *
@@ -288,6 +301,7 @@
       ELSE
          RESULT( 5 ) = ZERO
       END IF
+      IF( OVERRN ) RESULT( 5 ) = 1 / EPS
 *
 *     Copy D into DF again
 *
@@ -295,8 +309,15 @@
 *
 *     Apply Q to D as D*QT
 *
+*     Pass exactly the workspace that the workspace query asks
+*     for, followed by a guard that the call must leave unchanged.
       CALL ZGEMQR( 'R', 'C', N, M, K, AF, M, T, TSIZE, DF, N,
-     $             WORK, LWORK, INFO)
+     $             WORKQUERY, -1, INFO)
+      LWQ = INT( WORKQUERY( 1 ) )
+      WORK( LWQ+1: ) = GUARD
+      CALL ZGEMQR( 'R', 'C', N, M, K, AF, M, T, TSIZE, DF, N,
+     $             WORK, LWQ, INFO)
+      OVERRN = ANY( WORK( LWQ+1: ).NE.GUARD )
 *
 *     Compute |D*QT - D*QT| / |D|
 *
@@ -307,6 +328,7 @@
       ELSE
          RESULT( 6 ) = ZERO
       END IF
+      IF( OVERRN ) RESULT( 6 ) = 1 / EPS
 *
 *     Short and wide
 *
@@ -330,9 +352,15 @@
      $             WORKQUERY, -1, INFO)
       LWORK = MAX( LWORK, INT( WORKQUERY( 1 ) ) )
       ALLOCATE ( T( TSIZE ) )
-      ALLOCATE ( WORK( LWORK ) )
+      ALLOCATE ( WORK( 2*LWORK ) )
       srnamt = 'ZGELQ'
-      CALL ZGELQ( M, N, AF, M, T, TSIZE, WORK, LWORK, INFO )
+*     Pass exactly the workspace that the workspace query asks
+*     for, followed by a guard that the call must leave unchanged.
+      CALL ZGELQ( M, N, AF, M, T, TSIZE, WORKQUERY, -1, INFO )
+      LWQ = INT( WORKQUERY( 1 ) )
+      WORK( LWQ+1: ) = GUARD
+      CALL ZGELQ( M, N, AF, M, T, TSIZE, WORK, LWQ, INFO )
+      OVERRN = ANY( WORK( LWQ+1: ).NE.GUARD )
 *
 *
 *     Generate the n-by-n matrix Q
@@ -357,11 +385,12 @@
       ELSE
          RESULT( 1 ) = ZERO
       END IF
+      IF( OVERRN ) RESULT( 1 ) = 1 / EPS
 *
 *     Compute |I - Q'*Q| and store in RESULT(2)
 *
       CALL ZLASET( 'Full', N, N, CZERO, ONE, LQ, L )
-      CALL ZHERK( 'U', 'C', N, N, DREAL(-ONE), Q, N, DREAL(ONE), LQ, L)
+      CALL ZHERK( 'U', 'C', N, N, DBLE(-ONE), Q, N, DBLE(ONE), LQ, L)
       RESID = ZLANSY( '1', 'Upper', N, LQ, L, RWORK )
       RESULT( 2 ) = RESID / (EPS*MAX(1,N))
 *

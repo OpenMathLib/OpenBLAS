@@ -246,13 +246,6 @@ typedef struct Namelist Namelist;
 //#define mymaxloc_(w,s,e,n) {if (sizeof(*(w)) == sizeof(double)) dmaxloc_((w),*(s),*(e),n); else dmaxloc_((w),*(s),*(e),n);}
 #define mymaxloc(w,s,e,n) {dmaxloc_(w,*(s),*(e),n)}
 
-/*  -- translated by f2c (version 20000121).
-   You must link the resulting object file with the libraries:
-	-lf2c -lm   (in that order)
-*/
-
-
-
 
 /* Table of constant values */
 
@@ -266,7 +259,6 @@ iteration. */
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download CLAEIN + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/claein.
 f"> */
@@ -277,7 +269,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/claein.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -401,9 +392,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date December 2016 */
-
-/* > \ingroup complexOTHERauxiliary */
+/* > \ingroup laein */
 
 /*  ===================================================================== */
 /* Subroutine */ void claein_(logical *rightv, logical *noinit, integer *n, 
@@ -412,19 +401,19 @@ f"> */
 {
     /* System generated locals */
     integer b_dim1, b_offset, h_dim1, h_offset, i__1, i__2, i__3, i__4, i__5;
-    real r__1=0., r__2=0., r__3=0., r__4=0.;
-    complex q__1={0.,0.}, q__2={0.,0.};
+    real r__1, r__2, r__3, r__4;
+    complex q__1, q__2;
 
     /* Local variables */
-    integer ierr;
-    complex temp;
     integer i__, j;
+    complex x, ei, ej;
+    integer its, ierr;
+    complex temp;
     real scale;
-    complex x;
     char trans[1];
-    real rtemp, rootn, vnorm;
+    real rtemp, rootn;
     extern real scnrm2_(integer *, complex *, integer *);
-    complex ei, ej;
+    real v0norm, v1norm;
     extern integer icamax_(integer *, complex *, integer *);
     extern /* Complex */ VOID cladiv_(complex *, complex *, complex *);
     extern /* Subroutine */ void csscal_(integer *, real *, complex *, integer 
@@ -432,14 +421,12 @@ f"> */
 	    integer *, complex *, real *, real *, integer *);
     extern real scasum_(integer *, complex *, integer *);
     char normin[1];
-    real nrmsml, growto;
-    integer its;
+    real nrmsml;
 
 
-/*  -- LAPACK auxiliary routine (version 3.7.0) -- */
+/*  -- LAPACK auxiliary routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -447,22 +434,26 @@ f"> */
 
     /* Parameter adjustments */
     h_dim1 = *ldh;
-    h_offset = 1 + h_dim1 * 1;
+    h_offset = 1 + h_dim1;
     h__ -= h_offset;
     --v;
     b_dim1 = *ldb;
-    b_offset = 1 + b_dim1 * 1;
+    b_offset = 1 + b_dim1;
     b -= b_offset;
     --rwork;
 
     /* Function Body */
     *info = 0;
 
-/*     GROWTO is the threshold used in the acceptance test for an */
-/*     eigenvector. */
+/*     Each starting vector gets one solve, from v0 to v1.  The residual */
+/*     of v1 is SCALE times the norm of v0, over the norm of v1, so the */
+/*     acceptance test below requires the growth V1NORM/(SCALE*V0NORM) */
+/*     to be at least 1/(10*N*EPS3).  It is written with the ratio */
+/*     V0NORM/(N*EPS3), which is of order one, because the reciprocal */
+/*     of N*EPS3 overflows when EPS3 is small.  A starting vector that */
+/*     has underflowed to zero (V0NORM = 0) is not accepted. */
 
     rootn = sqrt((real) (*n));
-    growto = .1f / rootn;
 /* Computing MAX */
     r__1 = 1.f, r__2 = *eps3 * rootn;
     nrmsml = f2cmax(r__1,r__2) * *smlnum;
@@ -500,8 +491,8 @@ f"> */
 
 /*        Scale supplied initial vector. */
 
-	vnorm = scnrm2_(n, &v[1], &c__1);
-	r__1 = *eps3 * rootn / f2cmax(vnorm,nrmsml);
+	v0norm = scnrm2_(n, &v[1], &c__1);
+	r__1 = *eps3 * rootn / f2cmax(v0norm,nrmsml);
 	csscal_(n, &r__1, &v[1], &c__1);
     }
 
@@ -649,6 +640,7 @@ f"> */
     *(unsigned char *)normin = 'N';
     i__1 = *n;
     for (its = 1; its <= i__1; ++its) {
+	v0norm = scasum_(n, &v[1], &c__1);
 
 /*        Solve U*x = scale*v for a right eigenvector */
 /*          or U**H *x = scale*v for a left eigenvector, */
@@ -660,8 +652,9 @@ f"> */
 
 /*        Test for sufficient growth in the norm of v. */
 
-	vnorm = scasum_(n, &v[1], &c__1);
-	if (vnorm >= growto * scale) {
+	v1norm = scasum_(n, &v[1], &c__1);
+	if (v0norm > 0.f && v1norm >= scale * .1f * (v0norm / ((real) (*n) * *
+		eps3))) {
 	    goto L120;
 	}
 
