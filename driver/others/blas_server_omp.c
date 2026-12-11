@@ -484,6 +484,11 @@ while (true) {
 #endif
     openblas_threads_callback_(1, (openblas_dojob_callback) exec_threads, num, sizeof(blas_queue_t), (void*) queue, buf_index);
   } else {
+  /* The jobs of a threaded level-3 driver wait for each other.  With dynamic adjustment
+     (OMP_DYNAMIC=true) the runtime may start fewer threads than there are jobs, and the
+     jobs that no thread runs would block the others forever. */
+  int dynamic = omp_get_dynamic();
+  if (dynamic) omp_set_dynamic(0);
 
  if (openblas_omp_adaptive_env() != 0) {
  #pragma omp parallel for num_threads(num) schedule(OMP_SCHED)
@@ -504,6 +509,7 @@ while (true) {
   exec_threads(omp_get_thread_num(), &queue[i], buf_index);
   }
 }
+  if (dynamic) omp_set_dynamic(1);
 }
 
 #ifdef HAVE_C11
