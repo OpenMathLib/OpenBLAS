@@ -506,17 +506,10 @@ static integer c__2 = 2;
 
 /*     Determine if the workspace size satisfies minimal size */
 
-    if (*n <= *m || nb <= *m || nb >= *n) {
-	lwmin = f2cmax(1,*n);
+    lwmin = f2cmax(1,*m);
 /* Computing MAX */
-	i__1 = 1, i__2 = mb * *n;
-	lwopt = f2cmax(i__1,i__2);
-    } else {
-	lwmin = f2cmax(1,*m);
-/* Computing MAX */
-	i__1 = 1, i__2 = mb * *m;
-	lwopt = f2cmax(i__1,i__2);
-    }
+    i__1 = 1, i__2 = mb * *m;
+    lwopt = f2cmax(i__1,i__2);
     lminws = FALSE_;
 /* Computing MAX */
     i__1 = 1, i__2 = mb * *m * nblcks + 5;
@@ -534,15 +527,9 @@ static integer c__2 = 2;
 	    mb = 1;
 	}
     }
-    if (*n <= *m || nb <= *m || nb >= *n) {
 /* Computing MAX */
-	i__1 = 1, i__2 = mb * *n;
-	lwreq = f2cmax(i__1,i__2);
-    } else {
-/* Computing MAX */
-	i__1 = 1, i__2 = mb * *m;
-	lwreq = f2cmax(i__1,i__2);
-    }
+    i__1 = 1, i__2 = mb * *m;
+    lwreq = f2cmax(i__1,i__2);
 
     if (*m < 0) {
 	*info = -1;

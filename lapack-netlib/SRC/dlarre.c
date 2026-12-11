@@ -568,6 +568,7 @@ f"> */
     doublereal gl;
     integer in;
     extern doublereal dlamch_(char *);
+    extern doublereal dlanst_(char *, integer *, doublereal *, doublereal *);
     integer mm;
     doublereal gu;
     integer ibegin;
@@ -708,6 +709,10 @@ f"> */
 /*     Compute spectral diameter. The Gerschgorin bounds give an */
 /*     estimate that is wrong by at most a factor of SQRT(2) */
     spdiam = gu - gl;
+    if (dlanst_("M", n, &d__[1], &e[1]) > dlamch_("O")) {
+	*info = 2;
+	return;
+    }
 /*     Compute splitting points */
     dlarra_(n, &d__[1], &e[1], &e2[1], spltol, &spdiam, nsplit, &isplit[1], &
 	    iinfo);

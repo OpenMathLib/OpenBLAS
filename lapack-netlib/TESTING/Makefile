@@ -59,6 +59,7 @@ SEIGTST= snep.out \
          sgqr.out \
          sgsv.out \
          scsd.out \
+         scsd1.out \
          slse.out
 
 SDMDEIGTST= sdmd.out
@@ -82,6 +83,7 @@ CEIGTST= cnep.out \
          cgqr.out \
          cgsv.out \
          ccsd.out \
+         ccsd1.out \
          clse.out
 
 CDMDEIGTST= cdmd.out
@@ -105,6 +107,7 @@ DEIGTST= dnep.out \
          dgqr.out \
          dgsv.out \
          dcsd.out \
+         dcsd1.out \
          dlse.out
 
 DDMDEIGTST= ddmd.out
@@ -128,6 +131,7 @@ ZEIGTST= znep.out \
          zgqr.out \
          zgsv.out \
          zcsd.out \
+         zcsd1.out \
          zlse.out
 
 ZDMDEIGTST= zdmd.out
@@ -301,6 +305,10 @@ scsd.out: csd.in EIG/xeigtsts
 	@echo CSD: Testing CS Decomposition routines
 	./EIG/xeigtsts < csd.in > $@ 2>&1
 
+scsd1.out: csd1.in EIG/xeigtsts
+	@echo CSD: Testing scalar CS Decomposition routines
+	./EIG/xeigtsts < csd1.in > $@ 2>&1
+
 slse.out: lse.in EIG/xeigtsts
 	@echo LSE: Testing Constrained Linear Least Squares routines
 	./EIG/xeigtsts < lse.in > $@ 2>&1
@@ -386,6 +394,10 @@ cgsv.out: gsv.in EIG/xeigtstc
 ccsd.out: csd.in EIG/xeigtstc
 	@echo CSD: Testing CS Decomposition routines
 	./EIG/xeigtstc < csd.in > $@ 2>&1
+
+ccsd1.out: csd1.in EIG/xeigtstc
+	@echo CSD: Testing scalar CS Decomposition routines
+	./EIG/xeigtstc < csd1.in > $@ 2>&1
 
 clse.out: lse.in EIG/xeigtstc
 	@echo LSE: Testing Constrained Linear Least Squares routines
@@ -473,6 +485,10 @@ dcsd.out: csd.in EIG/xeigtstd
 	@echo CSD: Testing CS Decomposition routines
 	./EIG/xeigtstd < csd.in > $@ 2>&1
 
+dcsd1.out: csd1.in EIG/xeigtstd
+	@echo CSD: Testing scalar CS Decomposition routines
+	./EIG/xeigtstd < csd1.in > $@ 2>&1
+
 dlse.out: lse.in EIG/xeigtstd
 	@echo LSE: Testing Constrained Linear Least Squares routines
 	./EIG/xeigtstd < lse.in > $@ 2>&1
@@ -558,6 +574,10 @@ zgsv.out: gsv.in EIG/xeigtstz
 zcsd.out: csd.in EIG/xeigtstz
 	@echo CSD: Testing CS Decomposition routines
 	./EIG/xeigtstz < csd.in > $@ 2>&1
+
+zcsd1.out: csd1.in EIG/xeigtstz
+	@echo CSD: Testing scalar CS Decomposition routines
+	./EIG/xeigtstz < csd1.in > $@ 2>&1
 
 zlse.out: lse.in EIG/xeigtstz
 	@echo LSE: Testing Constrained Linear Least Squares routines

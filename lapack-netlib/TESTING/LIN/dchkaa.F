@@ -174,7 +174,7 @@
      $                   DDRVGB, DDRVGE, DDRVGT, DDRVLS, DDRVPB, DDRVPO,
      $                   DDRVPP, DDRVPT, DDRVSP, DDRVSY, DDRVSY_ROOK,
      $                   DDRVSY_RK, DDRVSY_AA, ILAVER, DCHKLQTP,
-     $                   DCHKQRT, DCHKQRTP, DCHKLQT, DCHKTSQR,
+     $                   DCHKQRT, DCHKQRTP, DCHKLQT, DCHKTSQR, XERBLA,
      $                   DCHKSY_AA_2STAGE, DDRVSY_AA_2STAGE
 *     ..
 *     .. Scalars in Common ..
@@ -597,7 +597,7 @@
 *
 *        PP:  positive definite packed matrices
 *
-         NTYPES = 9
+         NTYPES = 10
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN
@@ -622,7 +622,7 @@
 *
 *        PB:  positive definite banded matrices
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN
@@ -647,7 +647,7 @@
 *
 *        PT:  positive definite tridiagonal matrices
 *
-         NTYPES = 12
+         NTYPES = 13
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN
@@ -880,7 +880,7 @@
 *
 *        QR:  QR factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN
@@ -897,7 +897,7 @@
 *
 *        LQ:  LQ factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN
@@ -914,7 +914,7 @@
 *
 *        QL:  QL factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN
@@ -931,7 +931,7 @@
 *
 *        RQ:  RQ factorization
 *
-         NTYPES = 8
+         NTYPES = 9
          CALL ALAREQ( PATH, NMATS, DOTYPE, NTYPES, NIN, NOUT )
 *
          IF( TSTCHK ) THEN

@@ -502,6 +502,7 @@ f"> */
     integer i__, j, k, m;
     real p;
     extern logical lsame_(char *, char *);
+    extern logical sisnan_(real *);
     extern /* Subroutine */ void cswap_(integer *, complex *, integer *, 
 	    complex *, integer *);
     integer lwmin = 0;
@@ -725,7 +726,7 @@ L40:
 	    if (finish < *n) {
 		tiny = eps * sqrt((r__1 = d__[finish], abs(r__1))) * sqrt((
 			r__2 = d__[finish + 1], abs(r__2)));
-		if ((r__1 = e[finish], abs(r__1)) > tiny) {
+		if ((r__1 = e[finish], !(abs(r__1) <= tiny))) {
 		    ++finish;
 		    goto L40;
 		}
@@ -739,6 +740,10 @@ L40:
 /*              Scale. */
 
 		orgnrm = slanst_("M", &m, &d__[start], &e[start]);
+		if (sisnan_(&orgnrm)) {
+			*info = start * (*n+1) + finish;
+			goto L70;
+		}
 		slascl_("G", &c__0, &c__0, &orgnrm, &c_b18, &m, &c__1, &d__[
 			start], &m, info);
 		i__1 = m - 1;

@@ -450,6 +450,7 @@
      $                   NOUNIT, A, LDA, D1, D2, D3, D4, EVEIGS, WA1,
      $                   WA2, WA3, U, LDU, V, TAU, Z, WORK, LWORK,
      $                   IWORK, LIWORK, RESULT, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK test routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -479,15 +480,17 @@
       PARAMETER          ( HALF = 0.5E+0 )
       INTEGER            MAXTYP
       PARAMETER          ( MAXTYP = 18 )
+      REAL               GUARD
+      PARAMETER          ( GUARD = -1.0E+37 )
 *     ..
 *     .. Local Scalars ..
       LOGICAL            BADNN
       CHARACTER          UPLO
       INTEGER            I, IDIAG, IHBW, IINFO, IL, IMODE, INDX, IROW,
      $                   ITEMP, ITYPE, IU, IUPLO, J, J1, J2, JCOL,
-     $                   JSIZE, JTYPE, KD, LGN, LIWEDC, LWEDC, M, M2,
-     $                   M3, MTYPES, N, NERRS, NMATS, NMAX, NTEST,
-     $                   NTESTT
+     $                   JSIZE, JTYPE, KD, LGN, LIWEDC, LWEDC, LWQ, M,
+     $                   M2, M3, MTYPES, N, NERRS, NGUARD, NMATS, NMAX,
+     $                   NTEST, NTESTT
       REAL               ABSTOL, ANINV, ANORM, COND, OVFL, RTOVFL,
      $                   RTUNFL, TEMP1, TEMP2, TEMP3, ULP, ULPINV, UNFL,
      $                   VL, VU
@@ -502,14 +505,13 @@
       EXTERNAL           SLAMCH, SLARND, SSXT1
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           ALASVM, SLACPY, SLAFTS, SLASET, SLATMR,
-     $                   SLATMS, SSBEV, SSBEVD, SSBEVX, SSPEV, SSPEVD,
-     $                   SSPEVX, SSTEV, SSTEVD, SSTEVR, SSTEVX, SSTT21,
-     $                   SSTT22, SSYEV, SSYEVD, SSYEVR, SSYEVX, SSYT21,
+      EXTERNAL           ALASVM, SLACPY, SLAFTS, SLASET, SLATMR, SLATMS,
+     $                   SSBEV, SSBEVD, SSBEVX, SSPEV, SSPEVD, SSPEVX,
+     $                   SSTEV, SSTEVD, SSTEVR, SSTEVX, SSTT21, SSTT22,
+     $                   SSYEV, SSYEVD, SSYEVR, SSYEVX, SSYT21,
      $                   SSYEVD_2STAGE, SSYEVR_2STAGE, SSYEVX_2STAGE,
      $                   SSYEV_2STAGE, SSBEV_2STAGE, SSBEVD_2STAGE,
-     $                   SSBEVX_2STAGE, SSYTRD_2STAGE, SSYTRD_SY2SB, 
-     $                   SSYTRD_SB2ST, SSYT22, XERBLA
+     $                   SSBEVX_2STAGE, SSYT22, XERBLA
 *     ..
 *     .. Scalars in Common ..
       CHARACTER*32       SRNAMT
@@ -662,7 +664,7 @@ c           LIWEDC = 12
             GO TO 70
 *
    60       CONTINUE
-            ANORM = RTUNFL*N*ULPINV
+            ANORM = RTUNFL*REAL( N )*ULPINV
             GO TO 70
 *
    70       CONTINUE
@@ -726,7 +728,7 @@ c           LIWEDC = 12
 *
 *              Symmetric banded, eigenvalues specified
 *
-               IHBW = INT( ( N-1 )*SLARND( 1, ISEED3 ) )
+               IHBW = INT( REAL( N-1 )*SLARND( 1, ISEED3 ) )
                CALL SLATMS( N, N, 'S', ISEED, 'S', WORK, IMODE, COND,
      $                      ANORM, IHBW, IHBW, 'Z', U, LDU, WORK( N+1 ),
      $                      IINFO )
@@ -761,8 +763,8 @@ c           LIWEDC = 12
                IL = 1
                IU = N
             ELSE
-               IL = 1 + INT( ( N-1 )*SLARND( 1, ISEED2 ) )
-               IU = 1 + INT( ( N-1 )*SLARND( 1, ISEED2 ) )
+               IL = 1 + INT( REAL( N )*SLARND( 1, ISEED2 ) )
+               IU = 1 + INT( REAL( N )*SLARND( 1, ISEED2 ) )
                IF( IL.GT.IU ) THEN
                   ITEMP = IL
                   IL = IU
@@ -775,10 +777,10 @@ c           LIWEDC = 12
             IF( JTYPE.LE.7 ) THEN
                NTEST = 1
                DO 120 I = 1, N
-                  D1( I ) = REAL( A( I, I ) )
+                  D1( I ) = A( I, I )
   120          CONTINUE
                DO 130 I = 1, N - 1
-                  D2( I ) = REAL( A( I+1, I ) )
+                  D2( I ) = A( I+1, I )
   130          CONTINUE
                SRNAMT = 'SSTEV'
                CALL SSTEV( 'V', N, D1, D2, Z, LDU, WORK, IINFO )
@@ -799,17 +801,17 @@ c           LIWEDC = 12
 *              Do tests 1 and 2.
 *
                DO 140 I = 1, N
-                  D3( I ) = REAL( A( I, I ) )
+                  D3( I ) = A( I, I )
   140          CONTINUE
                DO 150 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   150          CONTINUE
                CALL SSTT21( N, 0, D3, D4, D1, D2, Z, LDU, WORK,
      $                      RESULT( 1 ) )
 *
                NTEST = 3
                DO 160 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   160          CONTINUE
                SRNAMT = 'SSTEV'
                CALL SSTEV( 'N', N, D3, D4, Z, LDU, WORK, IINFO )
@@ -841,10 +843,10 @@ c           LIWEDC = 12
                NTEST = 4
                DO 190 I = 1, N
                   EVEIGS( I ) = D3( I )
-                  D1( I ) = REAL( A( I, I ) )
+                  D1( I ) = A( I, I )
   190          CONTINUE
                DO 200 I = 1, N - 1
-                  D2( I ) = REAL( A( I+1, I ) )
+                  D2( I ) = A( I+1, I )
   200          CONTINUE
                SRNAMT = 'SSTEVX'
                CALL SSTEVX( 'V', 'A', N, D1, D2, VL, VU, IL, IU, ABSTOL,
@@ -872,17 +874,17 @@ c           LIWEDC = 12
 *              Do tests 4 and 5.
 *
                DO 210 I = 1, N
-                  D3( I ) = REAL( A( I, I ) )
+                  D3( I ) = A( I, I )
   210          CONTINUE
                DO 220 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   220          CONTINUE
                CALL SSTT21( N, 0, D3, D4, WA1, D2, Z, LDU, WORK,
      $                      RESULT( 4 ) )
 *
                NTEST = 6
                DO 230 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   230          CONTINUE
                SRNAMT = 'SSTEVX'
                CALL SSTEVX( 'N', 'A', N, D3, D4, VL, VU, IL, IU, ABSTOL,
@@ -916,10 +918,10 @@ c           LIWEDC = 12
 *
                NTEST = 7
                DO 260 I = 1, N
-                  D1( I ) = REAL( A( I, I ) )
+                  D1( I ) = A( I, I )
   260          CONTINUE
                DO 270 I = 1, N - 1
-                  D2( I ) = REAL( A( I+1, I ) )
+                  D2( I ) = A( I+1, I )
   270          CONTINUE
                SRNAMT = 'SSTEVR'
                CALL SSTEVR( 'V', 'A', N, D1, D2, VL, VU, IL, IU, ABSTOL,
@@ -946,17 +948,17 @@ c           LIWEDC = 12
 *              Do tests 7 and 8.
 *
                DO 280 I = 1, N
-                  D3( I ) = REAL( A( I, I ) )
+                  D3( I ) = A( I, I )
   280          CONTINUE
                DO 290 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   290          CONTINUE
                CALL SSTT21( N, 0, D3, D4, WA1, D2, Z, LDU, WORK,
      $                      RESULT( 7 ) )
 *
                NTEST = 9
                DO 300 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   300          CONTINUE
                SRNAMT = 'SSTEVR'
                CALL SSTEVR( 'N', 'A', N, D3, D4, VL, VU, IL, IU, ABSTOL,
@@ -991,10 +993,10 @@ c           LIWEDC = 12
 *
                NTEST = 10
                DO 330 I = 1, N
-                  D1( I ) = REAL( A( I, I ) )
+                  D1( I ) = A( I, I )
   330          CONTINUE
                DO 340 I = 1, N - 1
-                  D2( I ) = REAL( A( I+1, I ) )
+                  D2( I ) = A( I+1, I )
   340          CONTINUE
                SRNAMT = 'SSTEVX'
                CALL SSTEVX( 'V', 'I', N, D1, D2, VL, VU, IL, IU, ABSTOL,
@@ -1017,10 +1019,10 @@ c           LIWEDC = 12
 *              Do tests 10 and 11.
 *
                DO 350 I = 1, N
-                  D3( I ) = REAL( A( I, I ) )
+                  D3( I ) = A( I, I )
   350          CONTINUE
                DO 360 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   360          CONTINUE
                CALL SSTT22( N, M2, 0, D3, D4, WA2, D2, Z, LDU, WORK,
      $                      MAX( 1, M2 ), RESULT( 10 ) )
@@ -1028,7 +1030,7 @@ c           LIWEDC = 12
 *
                NTEST = 12
                DO 370 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   370          CONTINUE
                SRNAMT = 'SSTEVX'
                CALL SSTEVX( 'N', 'I', N, D3, D4, VL, VU, IL, IU, ABSTOL,
@@ -1078,10 +1080,10 @@ c           LIWEDC = 12
                END IF
 *
                DO 390 I = 1, N
-                  D1( I ) = REAL( A( I, I ) )
+                  D1( I ) = A( I, I )
   390          CONTINUE
                DO 400 I = 1, N - 1
-                  D2( I ) = REAL( A( I+1, I ) )
+                  D2( I ) = A( I+1, I )
   400          CONTINUE
                SRNAMT = 'SSTEVX'
                CALL SSTEVX( 'V', 'V', N, D1, D2, VL, VU, IL, IU, ABSTOL,
@@ -1111,17 +1113,17 @@ c           LIWEDC = 12
 *              Do tests 13 and 14.
 *
                DO 410 I = 1, N
-                  D3( I ) = REAL( A( I, I ) )
+                  D3( I ) = A( I, I )
   410          CONTINUE
                DO 420 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   420          CONTINUE
                CALL SSTT22( N, M2, 0, D3, D4, WA2, D2, Z, LDU, WORK,
      $                      MAX( 1, M2 ), RESULT( 13 ) )
 *
                NTEST = 15
                DO 430 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   430          CONTINUE
                SRNAMT = 'SSTEVX'
                CALL SSTEVX( 'N', 'V', N, D3, D4, VL, VU, IL, IU, ABSTOL,
@@ -1149,10 +1151,10 @@ c           LIWEDC = 12
 *
                NTEST = 16
                DO 450 I = 1, N
-                  D1( I ) = REAL( A( I, I ) )
+                  D1( I ) = A( I, I )
   450          CONTINUE
                DO 460 I = 1, N - 1
-                  D2( I ) = REAL( A( I+1, I ) )
+                  D2( I ) = A( I+1, I )
   460          CONTINUE
                SRNAMT = 'SSTEVD'
                CALL SSTEVD( 'V', N, D1, D2, Z, LDU, WORK, LWEDC, IWORK,
@@ -1174,17 +1176,17 @@ c           LIWEDC = 12
 *              Do tests 16 and 17.
 *
                DO 470 I = 1, N
-                  D3( I ) = REAL( A( I, I ) )
+                  D3( I ) = A( I, I )
   470          CONTINUE
                DO 480 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   480          CONTINUE
                CALL SSTT21( N, 0, D3, D4, D1, D2, Z, LDU, WORK,
      $                      RESULT( 16 ) )
 *
                NTEST = 18
                DO 490 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   490          CONTINUE
                SRNAMT = 'SSTEVD'
                CALL SSTEVD( 'N', N, D3, D4, Z, LDU, WORK, LWEDC, IWORK,
@@ -1217,10 +1219,10 @@ c           LIWEDC = 12
 *
                NTEST = 19
                DO 520 I = 1, N
-                  D1( I ) = REAL( A( I, I ) )
+                  D1( I ) = A( I, I )
   520          CONTINUE
                DO 530 I = 1, N - 1
-                  D2( I ) = REAL( A( I+1, I ) )
+                  D2( I ) = A( I+1, I )
   530          CONTINUE
                SRNAMT = 'SSTEVR'
                CALL SSTEVR( 'V', 'I', N, D1, D2, VL, VU, IL, IU, ABSTOL,
@@ -1243,10 +1245,10 @@ c           LIWEDC = 12
 *              DO tests 19 and 20.
 *
                DO 540 I = 1, N
-                  D3( I ) = REAL( A( I, I ) )
+                  D3( I ) = A( I, I )
   540          CONTINUE
                DO 550 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   550          CONTINUE
                CALL SSTT22( N, M2, 0, D3, D4, WA2, D2, Z, LDU, WORK,
      $                      MAX( 1, M2 ), RESULT( 19 ) )
@@ -1254,7 +1256,7 @@ c           LIWEDC = 12
 *
                NTEST = 21
                DO 560 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   560          CONTINUE
                SRNAMT = 'SSTEVR'
                CALL SSTEVR( 'N', 'I', N, D3, D4, VL, VU, IL, IU, ABSTOL,
@@ -1304,10 +1306,10 @@ c           LIWEDC = 12
                END IF
 *
                DO 580 I = 1, N
-                  D1( I ) = REAL( A( I, I ) )
+                  D1( I ) = A( I, I )
   580          CONTINUE
                DO 590 I = 1, N - 1
-                  D2( I ) = REAL( A( I+1, I ) )
+                  D2( I ) = A( I+1, I )
   590          CONTINUE
                SRNAMT = 'SSTEVR'
                CALL SSTEVR( 'V', 'V', N, D1, D2, VL, VU, IL, IU, ABSTOL,
@@ -1337,17 +1339,17 @@ c           LIWEDC = 12
 *              Do tests 22 and 23.
 *
                DO 600 I = 1, N
-                  D3( I ) = REAL( A( I, I ) )
+                  D3( I ) = A( I, I )
   600          CONTINUE
                DO 610 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   610          CONTINUE
                CALL SSTT22( N, M2, 0, D3, D4, WA2, D2, Z, LDU, WORK,
      $                      MAX( 1, M2 ), RESULT( 22 ) )
 *
                NTEST = 24
                DO 620 I = 1, N - 1
-                  D4( I ) = REAL( A( I+1, I ) )
+                  D4( I ) = A( I+1, I )
   620          CONTINUE
                SRNAMT = 'SSTEVR'
                CALL SSTEVR( 'N', 'V', N, D3, D4, VL, VU, IL, IU, ABSTOL,
@@ -2205,10 +2207,23 @@ c           LIWEDC = 12
  1260             CONTINUE
                END IF
 *
+*              Give SSBEVX_2STAGE exactly the workspace that its
+*              workspace query asks for, followed by a guard that the
+*              call must leave unchanged.
+*
                SRNAMT = 'SSBEVX_2STAGE'
                CALL SSBEVX_2STAGE( 'N', 'A', UPLO, N, KD, V, LDU,
      $                      U, LDU, VL, VU, IL, IU, ABSTOL, M3, WA3,
-     $                      Z, LDU, WORK, LWORK, IWORK, IWORK( 5*N+1 ),
+     $                      Z, LDU, WORK, -1, IWORK, IWORK( 5*N+1 ),
+     $                      IINFO )
+               LWQ = MIN( INT( WORK( 1 ) ), LWORK )
+               NGUARD = MIN( 4*N, LWORK-LWQ )
+               DO 1261 J = LWQ + 1, LWQ + NGUARD
+                  WORK( J ) = GUARD
+ 1261          CONTINUE
+               CALL SSBEVX_2STAGE( 'N', 'A', UPLO, N, KD, V, LDU,
+     $                      U, LDU, VL, VU, IL, IU, ABSTOL, M3, WA3,
+     $                      Z, LDU, WORK, LWQ, IWORK, IWORK( 5*N+1 ),
      $                      IINFO )
                IF( IINFO.NE.0 ) THEN
                   WRITE( NOUNIT, FMT = 9999 )
@@ -2222,6 +2237,15 @@ c           LIWEDC = 12
                      GO TO 1280
                   END IF
                END IF
+               DO 1262 J = LWQ + 1, LWQ + NGUARD
+                  IF( WORK( J ).NE.GUARD ) THEN
+                     WRITE( NOUNIT, FMT = 9998 )
+     $                  'SSBEVX_2STAGE(N,A,' // UPLO // ')', N,
+     $                  JTYPE, IOLDSD
+                     RESULT( NTEST ) = ULPINV
+                     GO TO 1280
+                  END IF
+ 1262          CONTINUE
 *
 *              Do test 54 (or +54)
 *
@@ -2289,10 +2313,23 @@ c           LIWEDC = 12
  1360             CONTINUE
                END IF
 *
+*              Give SSBEVX_2STAGE exactly the workspace that its
+*              workspace query asks for, followed by a guard that the
+*              call must leave unchanged.
+*
                SRNAMT = 'SSBEVX_2STAGE'
                CALL SSBEVX_2STAGE( 'N', 'I', UPLO, N, KD, V, LDU,
      $                      U, LDU, VL, VU, IL, IU, ABSTOL, M3, WA3,
-     $                      Z, LDU, WORK, LWORK, IWORK, IWORK( 5*N+1 ),
+     $                      Z, LDU, WORK, -1, IWORK, IWORK( 5*N+1 ),
+     $                      IINFO )
+               LWQ = MIN( INT( WORK( 1 ) ), LWORK )
+               NGUARD = MIN( 4*N, LWORK-LWQ )
+               DO 1361 J = LWQ + 1, LWQ + NGUARD
+                  WORK( J ) = GUARD
+ 1361          CONTINUE
+               CALL SSBEVX_2STAGE( 'N', 'I', UPLO, N, KD, V, LDU,
+     $                      U, LDU, VL, VU, IL, IU, ABSTOL, M3, WA3,
+     $                      Z, LDU, WORK, LWQ, IWORK, IWORK( 5*N+1 ),
      $                      IINFO )
                IF( IINFO.NE.0 ) THEN
                   WRITE( NOUNIT, FMT = 9999 )
@@ -2306,6 +2343,15 @@ c           LIWEDC = 12
                      GO TO 1370
                   END IF
                END IF
+               DO 1362 J = LWQ + 1, LWQ + NGUARD
+                  IF( WORK( J ).NE.GUARD ) THEN
+                     WRITE( NOUNIT, FMT = 9998 )
+     $                  'SSBEVX_2STAGE(N,I,' // UPLO // ')', N,
+     $                  JTYPE, IOLDSD
+                     RESULT( NTEST ) = ULPINV
+                     GO TO 1370
+                  END IF
+ 1362          CONTINUE
 *
 *              Do test 57 (or +54)
 *
@@ -2374,10 +2420,23 @@ c           LIWEDC = 12
  1450             CONTINUE
                END IF
 *
+*              Give SSBEVX_2STAGE exactly the workspace that its
+*              workspace query asks for, followed by a guard that the
+*              call must leave unchanged.
+*
                SRNAMT = 'SSBEVX_2STAGE'
                CALL SSBEVX_2STAGE( 'N', 'V', UPLO, N, KD, V, LDU,
      $                      U, LDU, VL, VU, IL, IU, ABSTOL, M3, WA3,
-     $                      Z, LDU, WORK, LWORK, IWORK, IWORK( 5*N+1 ),
+     $                      Z, LDU, WORK, -1, IWORK, IWORK( 5*N+1 ),
+     $                      IINFO )
+               LWQ = MIN( INT( WORK( 1 ) ), LWORK )
+               NGUARD = MIN( 4*N, LWORK-LWQ )
+               DO 1451 J = LWQ + 1, LWQ + NGUARD
+                  WORK( J ) = GUARD
+ 1451          CONTINUE
+               CALL SSBEVX_2STAGE( 'N', 'V', UPLO, N, KD, V, LDU,
+     $                      U, LDU, VL, VU, IL, IU, ABSTOL, M3, WA3,
+     $                      Z, LDU, WORK, LWQ, IWORK, IWORK( 5*N+1 ),
      $                      IINFO )
                IF( IINFO.NE.0 ) THEN
                   WRITE( NOUNIT, FMT = 9999 )
@@ -2391,6 +2450,15 @@ c           LIWEDC = 12
                      GO TO 1460
                   END IF
                END IF
+               DO 1452 J = LWQ + 1, LWQ + NGUARD
+                  IF( WORK( J ).NE.GUARD ) THEN
+                     WRITE( NOUNIT, FMT = 9998 )
+     $                  'SSBEVX_2STAGE(N,V,' // UPLO // ')', N,
+     $                  JTYPE, IOLDSD
+                     RESULT( NTEST ) = ULPINV
+                     GO TO 1460
+                  END IF
+ 1452          CONTINUE
 *
                IF( M3.EQ.0 .AND. N.GT.0 ) THEN
                   RESULT( NTEST ) = ULPINV
@@ -2860,6 +2928,9 @@ c           LIWEDC = 12
 *
  9999 FORMAT( ' SDRVST2STG: ', A, ' returned INFO=', I6, '.', / 9X,
      $    'N=', I6, ', JTYPE=', I6, ', ISEED=(', 3( I5, ',' ), I5, ')' )
+ 9998 FORMAT( ' SDRVST2STG: ', A, ' wrote past the workspace size',
+     $    ' that its workspace query returned.', / 9X, 'N=', I6,
+     $    ', JTYPE=', I6, ', ISEED=(', 3( I5, ',' ), I5, ')' )
 *
       RETURN
 *

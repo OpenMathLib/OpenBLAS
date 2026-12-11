@@ -96,17 +96,20 @@
 *     ..
 *     .. Local allocatable arrays
       COMPLEX, ALLOCATABLE :: AF(:,:), Q(:,:),
-     $  R(:,:), RWORK(:), WORK( : ), T(:),
+     $  R(:,:), WORK( : ), T(:),
      $  CF(:,:), DF(:,:), A(:,:), C(:,:), D(:,:), LQ(:,:)
+      REAL, ALLOCATABLE :: RWORK(:)
 *
 *     .. Parameters ..
       REAL ZERO
       COMPLEX ONE, CZERO
       PARAMETER( ZERO = 0.0, ONE = (1.0,0.0), CZERO=(0.0,0.0) )
+      REAL GUARD
+      PARAMETER( GUARD = -1.0E+37 )
 *     ..
 *     .. Local Scalars ..
-      LOGICAL TESTZEROS, TS
-      INTEGER INFO, J, K, L, LWORK, TSIZE, MNB
+      LOGICAL OVERRN, TESTZEROS, TS
+      INTEGER INFO, J, K, L, LWORK, LWQ, TSIZE, MNB
       REAL    ANORM, EPS, RESID, CNORM, DNORM
 *     ..
 *     .. Local Arrays ..
@@ -117,7 +120,11 @@
       REAL     SLAMCH, CLANGE, CLANSY
       LOGICAL  LSAME
       INTEGER  ILAENV
-      EXTERNAL SLAMCH, CLANGE, CLANSY, LSAME, ILAENV
+      EXTERNAL SLAMCH, CLANGE, CLANSY, LSAME
+*     ..
+*     .. External Subroutines ..
+      EXTERNAL CLARNV, CLACPY, CGELQ, CGEMLQ, CLASET, CGEMM,
+     $         CHERK, CGEQR, CGEMQR
 *     ..
 *     .. Intrinsic Functions ..
       INTRINSIC  MAX, MIN
@@ -187,7 +194,7 @@
      $             WORKQUERY, -1, INFO)
       LWORK = MAX( LWORK, INT( WORKQUERY( 1 ) ) )
       ALLOCATE ( T( TSIZE ) )
-      ALLOCATE ( WORK( LWORK ) )
+      ALLOCATE ( WORK( 2*LWORK ) )
       srnamt = 'CGEQR'
       CALL CGEQR( M, N, AF, M, T, TSIZE, WORK, LWORK, INFO )
 *
@@ -209,7 +216,7 @@
       ANORM = CLANGE( '1', M, N, A, M, RWORK )
       RESID = CLANGE( '1', M, N, R, M, RWORK )
       IF( ANORM.GT.ZERO ) THEN
-         RESULT( 1 ) = RESID / (EPS*MAX(1,M)*ANORM)
+         RESULT( 1 ) = RESID / (EPS*REAL( MAX( 1, M ) )*ANORM)
       ELSE
          RESULT( 1 ) = ZERO
       END IF
@@ -219,7 +226,7 @@
       CALL CLASET( 'Full', M, M, CZERO, ONE, R, M )
       CALL CHERK( 'U', 'C', M, M, REAL(-ONE), Q, M, REAL(ONE), R, M )
       RESID = CLANSY( '1', 'Upper', M, R, M, RWORK )
-      RESULT( 2 ) = RESID / (EPS*MAX(1,M))
+      RESULT( 2 ) = RESID / (EPS*REAL( MAX( 1, M ) ))
 *
 *     Generate random m-by-n matrix C and a copy CF
 *
@@ -240,7 +247,7 @@
       CALL CGEMM( 'N', 'N', M, N, M, -ONE, Q, M, C, M, ONE, CF, M )
       RESID = CLANGE( '1', M, N, CF, M, RWORK )
       IF( CNORM.GT.ZERO ) THEN
-         RESULT( 3 ) = RESID / (EPS*MAX(1,M)*CNORM)
+         RESULT( 3 ) = RESID / (EPS*REAL( MAX( 1, M ) )*CNORM)
       ELSE
          RESULT( 3 ) = ZERO
       END IF
@@ -260,7 +267,7 @@
       CALL CGEMM( 'C', 'N', M, N, M, -ONE, Q, M, C, M, ONE, CF, M )
       RESID = CLANGE( '1', M, N, CF, M, RWORK )
       IF( CNORM.GT.ZERO ) THEN
-         RESULT( 4 ) = RESID / (EPS*MAX(1,M)*CNORM)
+         RESULT( 4 ) = RESID / (EPS*REAL( MAX( 1, M ) )*CNORM)
       ELSE
          RESULT( 4 ) = ZERO
       END IF
@@ -276,18 +283,26 @@
 *     Apply Q to D as D*Q
 *
       srnamt = 'CGEMQR'
+*     Pass exactly the workspace that the workspace query asks
+*     for, followed by a guard that the call must leave unchanged.
       CALL CGEMQR( 'R', 'N', N, M, K, AF, M, T, TSIZE, DF, N,
-     $             WORK, LWORK, INFO)
+     $             WORKQUERY, -1, INFO)
+      LWQ = INT( WORKQUERY( 1 ) )
+      WORK( LWQ+1: ) = GUARD
+      CALL CGEMQR( 'R', 'N', N, M, K, AF, M, T, TSIZE, DF, N,
+     $             WORK, LWQ, INFO)
+      OVERRN = ANY( WORK( LWQ+1: ).NE.GUARD )
 *
 *     Compute |D*Q - D*Q| / |D|
 *
       CALL CGEMM( 'N', 'N', N, M, M, -ONE, D, N, Q, M, ONE, DF, N )
       RESID = CLANGE( '1', N, M, DF, N, RWORK )
       IF( DNORM.GT.ZERO ) THEN
-         RESULT( 5 ) = RESID / (EPS*MAX(1,M)*DNORM)
+         RESULT( 5 ) = RESID / (EPS*REAL( MAX( 1, M ) )*DNORM)
       ELSE
          RESULT( 5 ) = ZERO
       END IF
+      IF( OVERRN ) RESULT( 5 ) = 1 / EPS
 *
 *     Copy D into DF again
 *
@@ -295,18 +310,26 @@
 *
 *     Apply Q to D as D*QT
 *
+*     Pass exactly the workspace that the workspace query asks
+*     for, followed by a guard that the call must leave unchanged.
       CALL CGEMQR( 'R', 'C', N, M, K, AF, M, T, TSIZE, DF, N,
-     $             WORK, LWORK, INFO)
+     $             WORKQUERY, -1, INFO)
+      LWQ = INT( WORKQUERY( 1 ) )
+      WORK( LWQ+1: ) = GUARD
+      CALL CGEMQR( 'R', 'C', N, M, K, AF, M, T, TSIZE, DF, N,
+     $             WORK, LWQ, INFO)
+      OVERRN = ANY( WORK( LWQ+1: ).NE.GUARD )
 *
 *     Compute |D*QT - D*QT| / |D|
 *
       CALL CGEMM( 'N', 'C', N, M, M, -ONE, D, N, Q, M, ONE, DF, N )
       RESID = CLANGE( '1', N, M, DF, N, RWORK )
       IF( CNORM.GT.ZERO ) THEN
-         RESULT( 6 ) = RESID / (EPS*MAX(1,M)*DNORM)
+         RESULT( 6 ) = RESID / (EPS*REAL( MAX( 1, M ) )*DNORM)
       ELSE
          RESULT( 6 ) = ZERO
       END IF
+      IF( OVERRN ) RESULT( 6 ) = 1 / EPS
 *
 *     Short and wide
 *
@@ -330,9 +353,15 @@
      $             WORKQUERY, -1, INFO)
       LWORK = MAX( LWORK, INT( WORKQUERY( 1 ) ) )
       ALLOCATE ( T( TSIZE ) )
-      ALLOCATE ( WORK( LWORK ) )
+      ALLOCATE ( WORK( 2*LWORK ) )
       srnamt = 'CGELQ'
-      CALL CGELQ( M, N, AF, M, T, TSIZE, WORK, LWORK, INFO )
+*     Pass exactly the workspace that the workspace query asks
+*     for, followed by a guard that the call must leave unchanged.
+      CALL CGELQ( M, N, AF, M, T, TSIZE, WORKQUERY, -1, INFO )
+      LWQ = INT( WORKQUERY( 1 ) )
+      WORK( LWQ+1: ) = GUARD
+      CALL CGELQ( M, N, AF, M, T, TSIZE, WORK, LWQ, INFO )
+      OVERRN = ANY( WORK( LWQ+1: ).NE.GUARD )
 *
 *
 *     Generate the n-by-n matrix Q
@@ -353,17 +382,18 @@
       ANORM = CLANGE( '1', M, N, A, M, RWORK )
       RESID = CLANGE( '1', M, N, LQ, L, RWORK )
       IF( ANORM.GT.ZERO ) THEN
-         RESULT( 1 ) = RESID / (EPS*MAX(1,N)*ANORM)
+         RESULT( 1 ) = RESID / (EPS*REAL( MAX( 1, N ) )*ANORM)
       ELSE
          RESULT( 1 ) = ZERO
       END IF
+      IF( OVERRN ) RESULT( 1 ) = 1 / EPS
 *
 *     Compute |I - Q'*Q| and store in RESULT(2)
 *
       CALL CLASET( 'Full', N, N, CZERO, ONE, LQ, L )
       CALL CHERK( 'U', 'C', N, N, REAL(-ONE), Q, N, REAL(ONE), LQ, L)
       RESID = CLANSY( '1', 'Upper', N, LQ, L, RWORK )
-      RESULT( 2 ) = RESID / (EPS*MAX(1,N))
+      RESULT( 2 ) = RESID / (EPS*REAL( MAX( 1, N ) ))
 *
 *     Generate random m-by-n matrix C and a copy CF
 *
@@ -383,7 +413,7 @@
       CALL CGEMM( 'N', 'N', N, M, N, -ONE, Q, N, D, N, ONE, DF, N )
       RESID = CLANGE( '1', N, M, DF, N, RWORK )
       IF( DNORM.GT.ZERO ) THEN
-         RESULT( 3 ) = RESID / (EPS*MAX(1,N)*DNORM)
+         RESULT( 3 ) = RESID / (EPS*REAL( MAX( 1, N ) )*DNORM)
       ELSE
          RESULT( 3 ) = ZERO
       END IF
@@ -402,7 +432,7 @@
       CALL CGEMM( 'C', 'N', N, M, N, -ONE, Q, N, D, N, ONE, DF, N )
       RESID = CLANGE( '1', N, M, DF, N, RWORK )
       IF( DNORM.GT.ZERO ) THEN
-         RESULT( 4 ) = RESID / (EPS*MAX(1,N)*DNORM)
+         RESULT( 4 ) = RESID / (EPS*REAL( MAX( 1, N ) )*DNORM)
       ELSE
          RESULT( 4 ) = ZERO
       END IF
@@ -423,9 +453,9 @@
 *     Compute |C*Q - C*Q| / |C|
 *
       CALL CGEMM( 'N', 'N', M, N, N, -ONE, C, M, Q, N, ONE, CF, M )
-      RESID = CLANGE( '1', N, M, DF, N, RWORK )
+      RESID = CLANGE( '1', M, N, CF, M, RWORK )
       IF( CNORM.GT.ZERO ) THEN
-         RESULT( 5 ) = RESID / (EPS*MAX(1,N)*CNORM)
+         RESULT( 5 ) = RESID / (EPS*REAL( MAX( 1, N ) )*CNORM)
       ELSE
          RESULT( 5 ) = ZERO
       END IF
@@ -444,7 +474,7 @@
       CALL CGEMM( 'N', 'C', M, N, N, -ONE, C, M, Q, N, ONE, CF, M )
       RESID = CLANGE( '1', M, N, CF, M, RWORK )
       IF( CNORM.GT.ZERO ) THEN
-         RESULT( 6 ) = RESID / (EPS*MAX(1,N)*CNORM)
+         RESULT( 6 ) = RESID / (EPS*REAL( MAX( 1, N ) )*CNORM)
       ELSE
          RESULT( 6 ) = ZERO
       END IF

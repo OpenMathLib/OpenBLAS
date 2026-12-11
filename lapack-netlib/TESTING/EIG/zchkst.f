@@ -244,6 +244,13 @@
 *> (20) Same as (16), but multiplied by SQRT( underflow threshold )
 *> (21) A diagonally dominant tridiagonal matrix with geometrically
 *>      spaced diagonal entries 1, ..., ULP.
+*> (22) A tridiagonal matrix with constant diagonal entries
+*>      SQRT( underflow threshold / ULP ) and off-diagonal entries
+*>      SQRT( ULP ) / 10 times as large, whose squares underflow.
+*> (23) A tridiagonal matrix with diagonal entries +Inf, 2, ..., N
+*>      and off-diagonal entries 1/2, ..., 1/N.  Only ZSTEMR is run
+*>      on it, in tests 35 and 37, each of which is 1/ULP if ZSTEMR
+*>      returns INFO = 0.  N < 3 is skipped.
 *> \endverbatim
 *
 *  Arguments:
@@ -636,24 +643,30 @@
       DOUBLE PRECISION   TENTH
       PARAMETER          ( TENTH = 0.1D0 )
       INTEGER            MAXTYP
-      PARAMETER          ( MAXTYP = 22 )
+      PARAMETER          ( MAXTYP = 23 )
       LOGICAL            CRANGE
       PARAMETER          ( CRANGE = .FALSE. )
       LOGICAL            CREL
       PARAMETER          ( CREL = .FALSE. )
 *     ..
 *     .. Local Scalars ..
+      CHARACTER          JOBZ
+      INTEGER            JOBNUM
       LOGICAL            BADNN, TRYRAC
       INTEGER            I, IINFO, IL, IMODE, INDE, INDRWK, ITEMP,
      $                   ITYPE, IU, J, JC, JR, JSIZE, JTYPE, LGN,
      $                   LIWEDC, LOG2UI, LRWEDC, LWEDC, M, M2, M3,
      $                   MTYPES, N, NAP, NBLOCK, NERRS, NMATS, NMAX,
      $                   NSPLIT, NTEST, NTESTT
+      DOUBLE PRECISION   RNAN, RONE
       DOUBLE PRECISION   ABSTOL, ANINV, ANORM, COND, OVFL, RTOVFL,
-     $                   RTUNFL, TEMP1, TEMP2, TEMP3, TEMP4, ULP,
-     $                   ULPINV, UNFL, VL, VU
+     $                   RTUNFL, RZERO, TEMP1, TEMP2, TEMP3, TEMP4,
+     $                   ULP, ULPINV, UNFL, VL, VU
 *     ..
       INTEGER            LDZREG, NSMLSZ
+      CHARACTER          COMPZ, OPT
+      CHARACTER*9        RNAME
+      INTEGER            JCOMPZ, JNAN, JROUT
 *     .. Local Arrays ..
       INTEGER            IDUMMA( 1 ), IOLDSD( 4 ), ISEED2( 4 ),
      $                   KMAGN( MAXTYP ), KMODE( MAXTYP ),
@@ -663,9 +676,10 @@
       COMPLEX*16, ALLOCATABLE :: ZREG( :, : )
 *     ..
 *     .. External Functions ..
+      LOGICAL            DISNAN
       INTEGER            ILAENV
       DOUBLE PRECISION   DLAMCH, DLARND, DSXT1
-      EXTERNAL           ILAENV, DLAMCH, DLARND, DSXT1
+      EXTERNAL           DISNAN, ILAENV, DLAMCH, DLARND, DSXT1
 *     ..
 *     .. External Subroutines ..
       EXTERNAL           DCOPY, DLASUM, DSTEBZ, DSTECH, DSTERF,
@@ -675,15 +689,15 @@
      $                   ZUNGTR, ZUPGTR
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          ABS, DBLE, DCONJG, INT, LOG, MAX, MIN, SQRT
+      INTRINSIC          ABS, CONJG, DBLE, INT, LOG, MAX, MIN, SQRT
 *     ..
 *     .. Data statements ..
       DATA               KTYPE / 1, 2, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 8,
-     $                   8, 8, 9, 9, 9, 9, 9, 10, 11 /
+     $                   8, 8, 9, 9, 9, 9, 9, 10, 11, 1 /
       DATA               KMAGN / 1, 1, 1, 1, 1, 2, 3, 1, 1, 1, 2, 3, 1,
-     $                   2, 3, 1, 1, 1, 2, 3, 1, 4 /
+     $                   2, 3, 1, 1, 1, 2, 3, 1, 4, 1 /
       DATA               KMODE / 0, 0, 4, 3, 1, 4, 4, 4, 3, 1, 4, 4, 0,
-     $                   0, 0, 4, 3, 1, 4, 4, 3, 0 /
+     $                   0, 0, 4, 3, 1, 4, 4, 3, 0, 0 /
 *     ..
 *     .. Executable Statements ..
 *
@@ -912,7 +926,7 @@
                   IF( TEMP1.GT.HALF*TEMP2 ) THEN
                      A( I-1, I ) = A( I-1, I )*
      $                             ( HALF*TEMP2 / ( UNFL+TEMP1 ) )
-                     A( I, I-1 ) = DCONJG( A( I-1, I ) )
+                     A( I, I-1 ) = CONJG( A( I-1, I ) )
                   END IF
    90          CONTINUE
 *
@@ -940,6 +954,46 @@
      $            IOLDSD
                INFO = ABS( IINFO )
                RETURN
+            END IF
+*
+*           Type 23 has an infinite diagonal entry, which ZSTEMR
+*           must report instead of returning NaN eigenvalues.  It is
+*           given to ZSTEMR alone: tests 35 and 37 (JOBZ = 'V' and
+*           'N', RANGE = 'A') are 1/ULP if it returns INFO = 0.
+*           ZSTEMR solves N < 3 in closed form, so those sizes are
+*           skipped.  The matrix is not random: KTYPE( 23 ) = 1 leaves
+*           A zero, and it is built here.
+*
+            IF( JTYPE.EQ.23 ) THEN
+               NTEST = 0
+               IF( N.LT.3 .OR.
+     $             ILAENV( 10, 'ZSTEMR', 'VA', 1, 0, 0, 0 ).NE.1 .OR.
+     $             ILAENV( 11, 'ZSTEMR', 'VA', 1, 0, 0, 0 ).NE.1 )
+     $            GO TO 280
+               RZERO = ZERO
+               SD( 1 ) = ONE / RZERO
+               DO 97 J = 1, N - 1
+                  SD( J+1 ) = DBLE( J+1 )
+                  SE( J ) = ONE / DBLE( J+1 )
+   97          CONTINUE
+               DO 98 JR = 1, 37
+                  RESULT( JR ) = ZERO
+   98          CONTINUE
+               NTEST = 37
+               DO 99 JR = 35, 37, 2
+                  JOBZ = 'V'
+                  IF( JR.EQ.37 )
+     $               JOBZ = 'N'
+                  CALL DCOPY( N, SD, 1, D5, 1 )
+                  CALL DCOPY( N-1, SE, 1, RWORK, 1 )
+                  CALL ZSTEMR( JOBZ, 'A', N, D5, RWORK, VL, VU, IL,
+     $                         IU, M, D1, Z, LDU, N, IWORK( 1 ), TRYRAC,
+     $                         RWORK( N+1 ), LRWORK-N, IWORK( 2*N+1 ),
+     $                         LIWORK-2*N, IINFO )
+                  IF( IINFO.EQ.0 )
+     $               RESULT( JR ) = ULPINV
+   99          CONTINUE
+               GO TO 280
             END IF
 *
   100       CONTINUE
@@ -2047,11 +2101,166 @@
       END IF
       DEALLOCATE( DREG, EREG, D1REG, ZREG )
 *
+*     A 2 by 2 matrix with a NaN on its diagonal must not get finite
+*     eigenvalues: DLAE2 and DLAEV2 fell through the comparisons of
+*     |a-c| with |2b| and of a+c with zero, which are all false for a
+*     NaN, and returned +/- |b| sqrt(2).  Eigenvalue-only calls test
+*     xLAE2; eigenvector-producing calls also test xLAEV2.
+*
+      IF( NMAX.GE.2 .AND. LRWORK.GE.36 .AND. LIWORK.GE.24 .AND.
+     $    ILAENV( 10, 'ZSTEQR', 'N', 1, 0, 0, 0 ).EQ.1 .AND.
+     $    ILAENV( 11, 'ZSTEQR', 'N', 1, 0, 0, 0 ).EQ.1 ) THEN
+         N = 2
+         RONE = ONE
+         RNAN = SQRT( -RONE )
+         DO 380 JNAN = 1, 2
+            DO 370 JROUT = 1, 5
+               SD( 1 ) = ONE
+               SD( 2 ) = ONE + ONE
+               SE( 1 ) = ONE
+               SE( 2 ) = ZERO
+               SD( JNAN ) = RNAN
+               OPT = 'N'
+               IF( JROUT.EQ.4 ) OPT = 'I'
+               IF( JROUT.EQ.5 ) OPT = 'V'
+               IF( JROUT.EQ.1 .OR. JROUT.EQ.4 ) THEN
+                  RNAME = 'ZSTEQR('//OPT//')'
+                  CALL ZSTEQR( OPT, N, SD, SE, Z, LDU, RWORK, IINFO )
+               ELSE IF( JROUT.EQ.2 ) THEN
+                  RNAME = 'DSTERF'
+                  CALL DSTERF( N, SD, SE, IINFO )
+               ELSE
+                  RNAME = 'ZSTEMR('//OPT//')'
+                  VL = ZERO
+                  VU = ZERO
+                  IL = 0
+                  IU = 0
+                  TRYRAC = .TRUE.
+                  CALL ZSTEMR( OPT, 'A', N, SD, SE, VL, VU, IL, IU, M,
+     $                         WR, Z, LDU, N, IWORK( 1 ), TRYRAC,
+     $                         RWORK, LRWORK,
+     $                         IWORK( 2*N+1 ), LIWORK-2*N, IINFO )
+                  IF( IINFO.EQ.0 .AND. M.EQ.N )
+     $               CALL DCOPY( N, WR, 1, SD, 1 )
+               END IF
+               IF( IINFO.EQ.0 .AND. .NOT.( DISNAN( SD( 1 ) ) .AND.
+     $             DISNAN( SD( 2 ) ) ) ) THEN
+                  WRITE( NOUNIT, FMT = 9983 )RNAME, JNAN
+                  NERRS = NERRS + 1
+               END IF
+               NTESTT = NTESTT + 1
+  370       CONTINUE
+  380    CONTINUE
+      END IF
+*
+*     ZSTEDC must report a NaN in the matrix through INFO.  A NaN
+*     off-diagonal entry used to split the matrix and was dropped, and
+*     a NaN diagonal entry was isolated as a 1 by 1 block, both with
+*     INFO = 0, whenever the block left over was large enough for the
+*     divide and conquer recursion, which the sizes in the input file
+*     do not reach.  Use local arrays because LDU is a row stride,
+*     not the capacity of the caller's eigenvalue arrays or Z columns.
+*
+      NSMLSZ = ILAENV( 9, 'ZSTEDC', ' ', 0, 0, 0, 0 )
+      IF( ILAENV( 10, 'ZSTEDC', 'V', 1, 0, 0, 0 ).EQ.1 .AND.
+     $    ILAENV( 11, 'ZSTEDC', 'V', 1, 0, 0, 0 ).EQ.1 ) THEN
+         N = MAX( 2, NSMLSZ+1 )
+         ALLOCATE( DREG( N ), EREG( N ), ZREG( N, N ) )
+         RONE = ONE
+         RNAN = SQRT( -RONE )
+         CALL ZSTEDC( 'V', N, DREG, EREG, ZREG, N, WORK, -1, RWORK, -1,
+     $                IWORK, -1, IINFO )
+         IF( IINFO.EQ.0 .AND. INT( DBLE( WORK( 1 ) ) ).LE.LWORK .AND.
+     $       INT( RWORK( 1 ) ).LE.LRWORK .AND. IWORK( 1 ).LE.LIWORK )
+     $       THEN
+            DO 360 JNAN = 1, 2
+               DO 350 JCOMPZ = 1, 2
+                  IF( JCOMPZ.EQ.1 ) THEN
+                     COMPZ = 'I'
+                  ELSE
+                     COMPZ = 'V'
+                  END IF
+                  DO 340 J = 1, N
+                     DREG( J ) = DBLE( J )
+                     EREG( J ) = ONE / DBLE( J+1 )
+  340             CONTINUE
+                  IF( JNAN.EQ.1 ) THEN
+                     EREG( N / 2 ) = RNAN
+                  ELSE
+                     DREG( N ) = RNAN
+                  END IF
+                  CALL ZLASET( 'Full', N, N, CZERO, CONE, ZREG, N )
+                  CALL ZSTEDC( COMPZ, N, DREG, EREG, ZREG, N,
+     $                         WORK, LWORK, RWORK, LRWORK, IWORK,
+     $                         LIWORK, IINFO )
+                  IF( IINFO.EQ.0 ) THEN
+                     WRITE( NOUNIT, FMT = 9985 )COMPZ, JNAN
+                     NERRS = NERRS + 1
+                  END IF
+                  NTESTT = NTESTT + 1
+  350          CONTINUE
+  360       CONTINUE
+         END IF
+         DEALLOCATE( DREG, EREG, ZREG )
+      END IF
+*
 *     Summary
+*
+*
+*     ZSTEMR must return for a tridiagonal matrix that contains a NaN
+*     instead of widening a bracket forever.  A NaN pivot is never
+*     counted, so the Sturm count of such a matrix never reaches the
+*     index of the wanted eigenvalue, and the widening loops of
+*     DLARRB, which refines the eigenvalues of a representation, and
+*     of DLARRJ, which refines them on the matrix itself when no
+*     eigenvectors are wanted, can only be ended by a bound on the
+*     step.  Any nonnegative INFO is accepted: the test is that the
+*     call returns at all.
+*
+      IF( NMAX.GE.3 .AND. LRWORK.GE.18*NMAX .AND.
+     $    LIWORK.GE.12*NMAX .AND.
+     $    ILAENV( 10, 'ZSTEMR', 'VA', 1, 0, 0, 0 ).EQ.1 .AND.
+     $    ILAENV( 11, 'ZSTEMR', 'VA', 1, 0, 0, 0 ).EQ.1 ) THEN
+         N = NMAX
+         RONE = ONE
+         RNAN = SQRT( -RONE )
+         DO 330 JOBNUM = 1, 2
+            IF( JOBNUM.EQ.1 ) THEN
+               JOBZ = 'V'
+            ELSE
+               JOBZ = 'N'
+            END IF
+            DO 320 J = 1, N
+               SD( J ) = DBLE( J )
+               SE( J ) = ONE / DBLE( J+1 )
+  320       CONTINUE
+            SD( 1 ) = RNAN
+            SE( N ) = ZERO
+            VL = ZERO
+            VU = ZERO
+            IL = 0
+            IU = 0
+            TRYRAC = .TRUE.
+            CALL ZSTEMR( JOBZ, 'A', N, SD, SE, VL, VU, IL, IU, M,
+     $                   WR, Z, LDU, N, IWORK( 1 ), TRYRAC, RWORK,
+     $                   LRWORK, IWORK( 2*N+1 ), LIWORK-2*N, IINFO )
+            IF( IINFO.LT.0 ) THEN
+               WRITE( NOUNIT, FMT = 9986 )JOBZ, IINFO
+               NERRS = NERRS + 1
+            END IF
+            NTESTT = NTESTT + 1
+  330    CONTINUE
+      END IF
 *
       CALL DLASUM( 'ZST', NOUNIT, NERRS, NTESTT )
       RETURN
 *
+ 9986 FORMAT( ' ZCHKST: ZSTEMR( ', A1, ', A ) on a matrix with a',
+     $      ' NaN returned INFO=', I6 )
+ 9985 FORMAT( ' ZCHKST: ZSTEDC( ', A1, ' ) returned INFO=0 for a',
+     $      ' matrix with a NaN, case ', I1 )
+ 9983 FORMAT( ' ZCHKST: ', A9, ' returned a finite eigenvalue for a',
+     $      ' 2 by 2 matrix with a NaN at D(', I1, ')' )
  9982 FORMAT( ' ZCHKST: ZSTEDC( V ) with N=', I5, ' returned INFO=',
      $      I6 )
  9981 FORMAT( ' ZCHKST: ZSTEDC( V ) with N=', I5, ' overwrote ', I6,
@@ -2087,7 +2296,9 @@
      $      / ' 19=Positive definite, small evenly spaced eigenvalues',
      $      / ' 20=Positive definite, large evenly spaced eigenvalues',
      $      / ' 21=Diagonally dominant tridiagonal, geometrically',
-     $      ' spaced eigenvalues' )
+     $      ' spaced eigenvalues',
+     $      / ' 22=Tridiagonal, off-diagonal squares underflow',
+     $      / ' 23=Tridiagonal with an infinite diagonal entry' )
 *
  9989 FORMAT( ' Matrix order=', I5, ', type=', I2, ', seed=',
      $      4( I4, ',' ), ' result ', I3, ' is', 0P, F8.2 )

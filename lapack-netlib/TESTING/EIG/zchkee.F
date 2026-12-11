@@ -111,7 +111,7 @@
 *> Path name(s)  Types    Test routine
 *>
 *> ZHS or NEP      21     ZCHKHS
-*> ZST or SEP      21     ZCHKST (routines)
+*> ZST or SEP      23     ZCHKST (routines)
 *>                 18     ZDRVST (drivers)
 *> ZBD or SVD      16     ZCHKBD (routines)
 *>                  5     ZDRVBD (drivers)
@@ -1885,7 +1885,7 @@
 *           NBMIN = minimum block size
 *           NX    = crossover point
 *
-         MAXTYP = 22
+         MAXTYP = 23
          NTYPES = MIN( MAXTYP, NTYPES )
          CALL ALAREQ( C3, NTYPES, DOTYPE, MAXTYP, NIN, NOUT )
          CALL XLAENV( 1, 1 )

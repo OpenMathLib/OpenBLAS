@@ -118,6 +118,10 @@
 *> \verbatim
 *>          LWORK is INTEGER
 *>          The dimension of the array WORK.
+*>          If MIN(M,N,K) = 0, LWORK >= 1.
+*>          If SIDE = 'L', LWORK >= MAX(1,N*NB).
+*>          If SIDE = 'R', LWORK >= MAX(1,M*NB).
+*>          NB = INT(T(3)) is the block size stored in T by SGEQR.
 *>          If LWORK = -1, then a workspace query is assumed. The routine
 *>          only calculates the size of the WORK array, returns this
 *>          value as WORK(1), and no error message related to WORK
@@ -171,6 +175,7 @@
 *  =====================================================================
       SUBROUTINE SGEMQR( SIDE, TRANS, M, N, K, A, LDA, T, TSIZE,
      $                   C, LDC, WORK, LWORK, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK computational routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -219,7 +224,7 @@
         LW = N * NB
         MN = M
       ELSE
-        LW = MB * NB
+        LW = M * NB
         MN = N
       END IF
 *

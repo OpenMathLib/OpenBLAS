@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download SSTEMR + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/sstemr.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/sstemr.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -289,10 +287,11 @@
 *>          = 0:  successful exit
 *>          < 0:  if INFO = -i, the i-th argument had an illegal value
 *>          > 0:  if INFO = 1X, internal error in SLARRE,
-*>                if INFO = 2X, internal error in SLARRV.
+*>                if INFO = 2X, internal error in SLARRV,
+*>                if INFO = 3X, internal error in SLARRJ.
 *>                Here, the digit X = ABS( IINFO ) < 10, where IINFO is
-*>                the nonzero error code returned by SLARRE or
-*>                SLARRV, respectively.
+*>                the nonzero error code returned by SLARRE, SLARRV
+*>                or SLARRJ, respectively.
 *> \endverbatim
 *
 *  Authors:
@@ -319,6 +318,7 @@
       SUBROUTINE SSTEMR( JOBZ, RANGE, N, D, E, VL, VU, IL, IU,
      $                   M, W, Z, LDZ, NZC, ISUPPZ, TRYRAC, WORK, LWORK,
      $                   IWORK, LIWORK, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK computational routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -363,7 +363,8 @@
       EXTERNAL           LSAME, SLAMCH, SLANST, SROUNDUP_LWORK
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           SCOPY, SLAE2, SLAEV2, SLARRC, SLARRE, SLARRJ,
+      EXTERNAL           SCOPY, SLAE2, SLAEV2, SLARRC, SLARRE,
+     $                   SLARRJ,
      $                   SLARRR, SLARRV, SLASRT, SSCAL, SSWAP, XERBLA
 *     ..
 *     .. Intrinsic Functions ..
@@ -458,7 +459,7 @@
             NZCMIN = 0
          ENDIF
          IF( ZQUERY .AND. INFO.EQ.0 ) THEN
-            Z( 1,1 ) = NZCMIN
+            Z( 1,1 ) = REAL( NZCMIN )
          ELSE IF( NZC.LT.NZCMIN .AND. .NOT.ZQUERY ) THEN
             INFO = -14
          END IF
@@ -598,6 +599,9 @@
             SCALE = RMIN / TNRM
          ELSE IF( TNRM.GT.RMAX ) THEN
             SCALE = RMAX / TNRM
+*           An infinite matrix would be scaled to zero; leave it
+*           unscaled so that SLARRE reports it.
+            IF( SCALE.EQ.ZERO ) SCALE = ONE
          END IF
          IF( SCALE.NE.ONE ) THEN
             CALL SSCAL( N, SCALE, D, 1 )
@@ -732,6 +736,10 @@
      $                   WORK( INDERR+WBEGIN-1 ),
      $                   WORK( INDWRK ), IWORK( IINDWK ), PIVMIN,
      $                   TNRM, IINFO )
+               IF( IINFO.NE.0 ) THEN
+                  INFO = 30 + ABS( IINFO )
+                  RETURN
+               END IF
                IBEGIN = IEND + 1
                WBEGIN = WEND + 1
  39      CONTINUE

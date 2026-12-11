@@ -668,7 +668,7 @@ f"> */
 		lwrk = f2cmax(i__1,i__2);
 	    }
 	    if (wantsv || wantsb) {
-		liwrk = *n * *n / 4;
+		liwrk = f2cmax(1, (*n * *n / 4));
 	    }
 	}
 	iwork[1] = liwrk;
@@ -693,6 +693,8 @@ f"> */
 
     if (*n == 0) {
 	*sdim = 0;
+	if (wantse || wantsb) *rconde = 1.;
+	if (wantsv || wantsb) *rcondv = 9.;
 	return;
     }
 

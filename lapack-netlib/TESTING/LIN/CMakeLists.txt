@@ -242,6 +242,8 @@ macro(add_lin_executable name)
   target_link_libraries(${name} ${LIBNAMEPREFIX}openblas${LIBNAMESUFFIX}${SUFFIX64_UNDERSCORE})
 endmacro()
 
+add_lin_executable(xalaerh test_alaerh.f90 alaerh.f aladhd.f alahd.f)
+
 if(BUILD_SINGLE)
   add_lin_executable(xlintsts ${ALINTST} ${SLINTST} ${SCLNTST})
   add_lin_executable(xlintstrfs ${SLINTSTRFP})
@@ -259,11 +261,13 @@ endif()
 if(BUILD_COMPLEX)
   add_lin_executable(xlintstc ${ALINTST} ${CLINTST} ${SCLNTST})
   add_lin_executable(xlintstrfc ${CLINTSTRFP})
+  add_lin_executable(xrq_helpers_c ctest_rq_helpers.f90 cgerqs.f cget02.f xerbla.f)
 endif()
 
 if(BUILD_COMPLEX16)
   add_lin_executable(xlintstz ${ALINTST} ${ZLINTST} ${DZLNTST})
   add_lin_executable(xlintstrfz ${ZLINTSTRFP})
+  add_lin_executable(xrq_helpers_z ztest_rq_helpers.f90 zgerqs.f zget02.f xerbla.f)
 endif()
 
 if(BUILD_COMPLEX AND BUILD_COMPLEX16)

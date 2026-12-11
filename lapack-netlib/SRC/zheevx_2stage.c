@@ -447,6 +447,7 @@ static integer c__4 = 4;
 	if (wantz) {
 	    i__1 = z_dim1 + 1;
 	    z__[i__1].r = 1., z__[i__1].i = 0.;
+	    ifail[1] = 0;
 	}
 	return;
     }

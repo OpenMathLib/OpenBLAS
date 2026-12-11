@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download SGESDD + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/sgesdd.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/sgesdd.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -185,9 +183,9 @@
 *> \param[out] INFO
 *> \verbatim
 *>          INFO is INTEGER
-*>          < 0:  if INFO = -i, the i-th argument had an illegal value.
-*>          = -4:  if A had a NAN entry.
-*>          > 0:  SBDSDC did not converge, updating process failed.
+*>          <  0:  if INFO = -i, the i-th argument had an illegal value.
+*>          = -4:  if A had a NaN or an infinite entry.
+*>          >  0:  SBDSDC did not converge, updating process failed.
 *>          =  0:  successful exit.
 *> \endverbatim
 *
@@ -199,7 +197,7 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup realGEsing
+*> \ingroup gesdd
 *
 *> \par Contributors:
 *  ==================
@@ -254,7 +252,8 @@
       REAL               DUM( 1 )
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           SBDSDC, SGEBRD, SGELQF, SGEMM, SGEQRF, SLACPY,
+      EXTERNAL           SBDSDC, SGEBRD, SGELQF, SGEMM, SGEQRF,
+     $                   SLACPY,
      $                   SLASCL, SLASET, SORGBR, SORGLQ, SORGQR, SORMBR,
      $                   XERBLA
 *     ..
@@ -308,7 +307,7 @@
          MINWRK = 1
          MAXWRK = 1
          BDSPAC = 0
-         MNTHR  = INT( MINMN*11.0E0 / 6.0E0 )
+         MNTHR  = INT( REAL( MINMN )*11.0E0 / 6.0E0 )
          IF( M.GE.N .AND. MINMN.GT.0 ) THEN
 *
 *           Compute space needed for SBDSDC
@@ -337,10 +336,12 @@
      $                   IERR )
             LWORK_SORGBR_Q_NN = INT( DUM(1) )
 *
-            CALL SORGQR( M, M, N, DUM(1), M, DUM(1), DUM(1), -1, IERR )
+            CALL SORGQR( M, M, N, DUM(1), M, DUM(1), DUM(1), -1,
+     $                   IERR )
             LWORK_SORGQR_MM = INT( DUM(1) )
 *
-            CALL SORGQR( M, N, N, DUM(1), M, DUM(1), DUM(1), -1, IERR )
+            CALL SORGQR( M, N, N, DUM(1), M, DUM(1), DUM(1), -1,
+     $                   IERR )
             LWORK_SORGQR_MN = INT( DUM(1) )
 *
             CALL SORMBR( 'P', 'R', 'T', N, N, N, DUM(1), N,
@@ -459,13 +460,15 @@
             CALL SGELQF( M, N, A, M, DUM(1), DUM(1), -1, IERR )
             LWORK_SGELQF_MN = INT( DUM(1) )
 *
-            CALL SORGLQ( N, N, M, DUM(1), N, DUM(1), DUM(1), -1, IERR )
+            CALL SORGLQ( N, N, M, DUM(1), N, DUM(1), DUM(1), -1,
+     $                   IERR )
             LWORK_SORGLQ_NN = INT( DUM(1) )
 *
             CALL SORGLQ( M, N, M, A, M, DUM(1), DUM(1), -1, IERR )
             LWORK_SORGLQ_MN = INT( DUM(1) )
 *
-            CALL SORGBR( 'P', M, M, M, A, N, DUM(1), DUM(1), -1, IERR )
+            CALL SORGBR( 'P', M, M, M, A, N, DUM(1), DUM(1), -1,
+     $                   IERR )
             LWORK_SORGBR_P_MM = INT( DUM(1) )
 *
             CALL SORMBR( 'P', 'R', 'T', M, M, M, DUM(1), M,
@@ -592,7 +595,7 @@
 *     Scale A if max element outside range [SMLNUM,BIGNUM]
 *
       ANRM = SLANGE( 'M', M, N, A, LDA, DUM )
-      IF( SISNAN( ANRM ) ) THEN
+      IF( SISNAN( ANRM ) .OR. ANRM.GT.SLAMCH( 'Overflow' ) ) THEN
           INFO = -4
           RETURN
       END IF
@@ -625,12 +628,14 @@
 *              Workspace: need   N [tau] + N    [work]
 *              Workspace: prefer N [tau] + N*NB [work]
 *
-               CALL SGEQRF( M, N, A, LDA, WORK( ITAU ), WORK( NWORK ),
+               CALL SGEQRF( M, N, A, LDA, WORK( ITAU ),
+     $                      WORK( NWORK ),
      $                      LWORK - NWORK + 1, IERR )
 *
 *              Zero out below R
 *
-               CALL SLASET( 'L', N-1, N-1, ZERO, ZERO, A( 2, 1 ), LDA )
+               CALL SLASET( 'L', N-1, N-1, ZERO, ZERO, A( 2, 1 ),
+     $                      LDA )
                IE = 1
                ITAUQ = IE + N
                ITAUP = ITAUQ + N
@@ -640,7 +645,8 @@
 *              Workspace: need   3*N [e, tauq, taup] + N      [work]
 *              Workspace: prefer 3*N [e, tauq, taup] + 2*N*NB [work]
 *
-               CALL SGEBRD( N, N, A, LDA, S, WORK( IE ), WORK( ITAUQ ),
+               CALL SGEBRD( N, N, A, LDA, S, WORK( IE ),
+     $                      WORK( ITAUQ ),
      $                      WORK( ITAUP ), WORK( NWORK ), LWORK-NWORK+1,
      $                      IERR )
                NWORK = IE + N
@@ -648,7 +654,8 @@
 *              Perform bidiagonal SVD, computing singular values only
 *              Workspace: need   N [e] + BDSPAC
 *
-               CALL SBDSDC( 'U', 'N', N, S, WORK( IE ), DUM, 1, DUM, 1,
+               CALL SBDSDC( 'U', 'N', N, S, WORK( IE ), DUM, 1, DUM,
+     $                      1,
      $                      DUM, IDUM, WORK( NWORK ), IWORK, INFO )
 *
             ELSE IF( WNTQO ) THEN
@@ -673,13 +680,15 @@
 *              Workspace: need   N*N [R] + N [tau] + N    [work]
 *              Workspace: prefer N*N [R] + N [tau] + N*NB [work]
 *
-               CALL SGEQRF( M, N, A, LDA, WORK( ITAU ), WORK( NWORK ),
+               CALL SGEQRF( M, N, A, LDA, WORK( ITAU ),
+     $                      WORK( NWORK ),
      $                      LWORK - NWORK + 1, IERR )
 *
 *              Copy R to WORK(IR), zeroing out below it
 *
                CALL SLACPY( 'U', N, N, A, LDA, WORK( IR ), LDWRKR )
-               CALL SLASET( 'L', N - 1, N - 1, ZERO, ZERO, WORK(IR+1),
+               CALL SLASET( 'L', N - 1, N - 1, ZERO, ZERO,
+     $                      WORK(IR+1),
      $                      LDWRKR )
 *
 *              Generate Q in A
@@ -711,7 +720,8 @@
 *              singular vectors of bidiagonal matrix in VT
 *              Workspace: need   N*N [R] + 3*N [e, tauq, taup] + N*N [U] + BDSPAC
 *
-               CALL SBDSDC( 'U', 'I', N, S, WORK( IE ), WORK( IU ), N,
+               CALL SBDSDC( 'U', 'I', N, S, WORK( IE ), WORK( IU ),
+     $                      N,
      $                      VT, LDVT, DUM, IDUM, WORK( NWORK ), IWORK,
      $                      INFO )
 *
@@ -720,10 +730,12 @@
 *              Workspace: need   N*N [R] + 3*N [e, tauq, taup] + N*N [U] + N    [work]
 *              Workspace: prefer N*N [R] + 3*N [e, tauq, taup] + N*N [U] + N*NB [work]
 *
-               CALL SORMBR( 'Q', 'L', 'N', N, N, N, WORK( IR ), LDWRKR,
+               CALL SORMBR( 'Q', 'L', 'N', N, N, N, WORK( IR ),
+     $                      LDWRKR,
      $                      WORK( ITAUQ ), WORK( IU ), N, WORK( NWORK ),
      $                      LWORK - NWORK + 1, IERR )
-               CALL SORMBR( 'P', 'R', 'T', N, N, N, WORK( IR ), LDWRKR,
+               CALL SORMBR( 'P', 'R', 'T', N, N, N, WORK( IR ),
+     $                      LDWRKR,
      $                      WORK( ITAUP ), VT, LDVT, WORK( NWORK ),
      $                      LWORK - NWORK + 1, IERR )
 *
@@ -759,13 +771,15 @@
 *              Workspace: need   N*N [R] + N [tau] + N    [work]
 *              Workspace: prefer N*N [R] + N [tau] + N*NB [work]
 *
-               CALL SGEQRF( M, N, A, LDA, WORK( ITAU ), WORK( NWORK ),
+               CALL SGEQRF( M, N, A, LDA, WORK( ITAU ),
+     $                      WORK( NWORK ),
      $                      LWORK - NWORK + 1, IERR )
 *
 *              Copy R to WORK(IR), zeroing out below it
 *
                CALL SLACPY( 'U', N, N, A, LDA, WORK( IR ), LDWRKR )
-               CALL SLASET( 'L', N - 1, N - 1, ZERO, ZERO, WORK(IR+1),
+               CALL SLASET( 'L', N - 1, N - 1, ZERO, ZERO,
+     $                      WORK(IR+1),
      $                      LDWRKR )
 *
 *              Generate Q in A
@@ -801,11 +815,13 @@
 *              Workspace: need   N*N [R] + 3*N [e, tauq, taup] + N    [work]
 *              Workspace: prefer N*N [R] + 3*N [e, tauq, taup] + N*NB [work]
 *
-               CALL SORMBR( 'Q', 'L', 'N', N, N, N, WORK( IR ), LDWRKR,
+               CALL SORMBR( 'Q', 'L', 'N', N, N, N, WORK( IR ),
+     $                      LDWRKR,
      $                      WORK( ITAUQ ), U, LDU, WORK( NWORK ),
      $                      LWORK - NWORK + 1, IERR )
 *
-               CALL SORMBR( 'P', 'R', 'T', N, N, N, WORK( IR ), LDWRKR,
+               CALL SORMBR( 'P', 'R', 'T', N, N, N, WORK( IR ),
+     $                      LDWRKR,
      $                      WORK( ITAUP ), VT, LDVT, WORK( NWORK ),
      $                      LWORK - NWORK + 1, IERR )
 *
@@ -814,7 +830,8 @@
 *              Workspace: need   N*N [R]
 *
                CALL SLACPY( 'F', N, N, U, LDU, WORK( IR ), LDWRKR )
-               CALL SGEMM( 'N', 'N', M, N, N, ONE, A, LDA, WORK( IR ),
+               CALL SGEMM( 'N', 'N', M, N, N, ONE, A, LDA,
+     $                     WORK( IR ),
      $                     LDWRKR, ZERO, U, LDU )
 *
             ELSE IF( WNTQA ) THEN
@@ -835,7 +852,8 @@
 *              Workspace: need   N*N [U] + N [tau] + N    [work]
 *              Workspace: prefer N*N [U] + N [tau] + N*NB [work]
 *
-               CALL SGEQRF( M, N, A, LDA, WORK( ITAU ), WORK( NWORK ),
+               CALL SGEQRF( M, N, A, LDA, WORK( ITAU ),
+     $                      WORK( NWORK ),
      $                      LWORK - NWORK + 1, IERR )
                CALL SLACPY( 'L', M, N, A, LDA, U, LDU )
 *
@@ -847,7 +865,8 @@
 *
 *              Produce R in A, zeroing out other entries
 *
-               CALL SLASET( 'L', N-1, N-1, ZERO, ZERO, A( 2, 1 ), LDA )
+               CALL SLASET( 'L', N-1, N-1, ZERO, ZERO, A( 2, 1 ),
+     $                      LDA )
                IE = ITAU
                ITAUQ = IE + N
                ITAUP = ITAUQ + N
@@ -857,7 +876,8 @@
 *              Workspace: need   N*N [U] + 3*N [e, tauq, taup] + N      [work]
 *              Workspace: prefer N*N [U] + 3*N [e, tauq, taup] + 2*N*NB [work]
 *
-               CALL SGEBRD( N, N, A, LDA, S, WORK( IE ), WORK( ITAUQ ),
+               CALL SGEBRD( N, N, A, LDA, S, WORK( IE ),
+     $                      WORK( ITAUQ ),
      $                      WORK( ITAUP ), WORK( NWORK ), LWORK-NWORK+1,
      $                      IERR )
 *
@@ -866,7 +886,8 @@
 *              singular vectors of bidiagonal matrix in VT
 *              Workspace: need   N*N [U] + 3*N [e, tauq, taup] + BDSPAC
 *
-               CALL SBDSDC( 'U', 'I', N, S, WORK( IE ), WORK( IU ), N,
+               CALL SBDSDC( 'U', 'I', N, S, WORK( IE ), WORK( IU ),
+     $                      N,
      $                      VT, LDVT, DUM, IDUM, WORK( NWORK ), IWORK,
      $                      INFO )
 *
@@ -886,7 +907,8 @@
 *              WORK(IU), storing result in A
 *              Workspace: need   N*N [U]
 *
-               CALL SGEMM( 'N', 'N', M, N, N, ONE, U, LDU, WORK( IU ),
+               CALL SGEMM( 'N', 'N', M, N, N, ONE, U, LDU,
+     $                     WORK( IU ),
      $                     LDWRKU, ZERO, A, LDA )
 *
 *              Copy left singular vectors of A from A to U
@@ -920,7 +942,8 @@
 *              Perform bidiagonal SVD, only computing singular values
 *              Workspace: need   3*N [e, tauq, taup] + BDSPAC
 *
-               CALL SBDSDC( 'U', 'N', N, S, WORK( IE ), DUM, 1, DUM, 1,
+               CALL SBDSDC( 'U', 'N', N, S, WORK( IE ), DUM, 1, DUM,
+     $                      1,
      $                      DUM, IDUM, WORK( NWORK ), IWORK, INFO )
             ELSE IF( WNTQO ) THEN
 *              Path 5o (M >= N, JOBZ='O')
@@ -979,7 +1002,8 @@
 *
 *                 Copy left singular vectors of A from WORK(IU) to A
 *
-                  CALL SLACPY( 'F', M, N, WORK( IU ), LDWRKU, A, LDA )
+                  CALL SLACPY( 'F', M, N, WORK( IU ), LDWRKU, A,
+     $                         LDA )
                ELSE
 *
 *                 Path 5o-slow
@@ -998,7 +1022,8 @@
 *
                   DO 20 I = 1, M, LDWRKR
                      CHUNK = MIN( M - I + 1, LDWRKR )
-                     CALL SGEMM( 'N', 'N', CHUNK, N, N, ONE, A( I, 1 ),
+                     CALL SGEMM( 'N', 'N', CHUNK, N, N, ONE, A( I,
+     $                           1 ),
      $                           LDA, WORK( IU ), LDWRKU, ZERO,
      $                           WORK( IR ), LDWRKR )
                      CALL SLACPY( 'F', CHUNK, N, WORK( IR ), LDWRKR,
@@ -1046,7 +1071,8 @@
 *              Set the right corner of U to identity matrix
 *
                IF( M.GT.N ) THEN
-                  CALL SLASET( 'F', M - N, M - N, ZERO, ONE, U(N+1,N+1),
+                  CALL SLASET( 'F', M - N, M - N, ZERO, ONE, U(N+1,
+     $                         N+1),
      $                         LDU )
                END IF
 *
@@ -1085,12 +1111,14 @@
 *              Workspace: need   M [tau] + M [work]
 *              Workspace: prefer M [tau] + M*NB [work]
 *
-               CALL SGELQF( M, N, A, LDA, WORK( ITAU ), WORK( NWORK ),
+               CALL SGELQF( M, N, A, LDA, WORK( ITAU ),
+     $                      WORK( NWORK ),
      $                      LWORK - NWORK + 1, IERR )
 *
 *              Zero out above L
 *
-               CALL SLASET( 'U', M-1, M-1, ZERO, ZERO, A( 1, 2 ), LDA )
+               CALL SLASET( 'U', M-1, M-1, ZERO, ZERO, A( 1, 2 ),
+     $                      LDA )
                IE = 1
                ITAUQ = IE + M
                ITAUP = ITAUQ + M
@@ -1100,7 +1128,8 @@
 *              Workspace: need   3*M [e, tauq, taup] + M      [work]
 *              Workspace: prefer 3*M [e, tauq, taup] + 2*M*NB [work]
 *
-               CALL SGEBRD( M, M, A, LDA, S, WORK( IE ), WORK( ITAUQ ),
+               CALL SGEBRD( M, M, A, LDA, S, WORK( IE ),
+     $                      WORK( ITAUQ ),
      $                      WORK( ITAUP ), WORK( NWORK ), LWORK-NWORK+1,
      $                      IERR )
                NWORK = IE + M
@@ -1108,7 +1137,8 @@
 *              Perform bidiagonal SVD, computing singular values only
 *              Workspace: need   M [e] + BDSPAC
 *
-               CALL SBDSDC( 'U', 'N', M, S, WORK( IE ), DUM, 1, DUM, 1,
+               CALL SBDSDC( 'U', 'N', M, S, WORK( IE ), DUM, 1, DUM,
+     $                      1,
      $                      DUM, IDUM, WORK( NWORK ), IWORK, INFO )
 *
             ELSE IF( WNTQO ) THEN
@@ -1137,7 +1167,8 @@
 *              Workspace: need   M*M [VT] + M*M [L] + M [tau] + M    [work]
 *              Workspace: prefer M*M [VT] + M*M [L] + M [tau] + M*NB [work]
 *
-               CALL SGELQF( M, N, A, LDA, WORK( ITAU ), WORK( NWORK ),
+               CALL SGELQF( M, N, A, LDA, WORK( ITAU ),
+     $                      WORK( NWORK ),
      $                      LWORK - NWORK + 1, IERR )
 *
 *              Copy L to WORK(IL), zeroing about above it
@@ -1179,10 +1210,12 @@
 *              Workspace: need   M*M [VT] + M*M [L] + 3*M [e, tauq, taup] + M    [work]
 *              Workspace: prefer M*M [VT] + M*M [L] + 3*M [e, tauq, taup] + M*NB [work]
 *
-               CALL SORMBR( 'Q', 'L', 'N', M, M, M, WORK( IL ), LDWRKL,
+               CALL SORMBR( 'Q', 'L', 'N', M, M, M, WORK( IL ),
+     $                      LDWRKL,
      $                      WORK( ITAUQ ), U, LDU, WORK( NWORK ),
      $                      LWORK - NWORK + 1, IERR )
-               CALL SORMBR( 'P', 'R', 'T', M, M, M, WORK( IL ), LDWRKL,
+               CALL SORMBR( 'P', 'R', 'T', M, M, M, WORK( IL ),
+     $                      LDWRKL,
      $                      WORK( ITAUP ), WORK( IVT ), M,
      $                      WORK( NWORK ), LWORK - NWORK + 1, IERR )
 *
@@ -1194,7 +1227,8 @@
 *
                DO 30 I = 1, N, CHUNK
                   BLK = MIN( N - I + 1, CHUNK )
-                  CALL SGEMM( 'N', 'N', M, BLK, M, ONE, WORK( IVT ), M,
+                  CALL SGEMM( 'N', 'N', M, BLK, M, ONE, WORK( IVT ),
+     $                        M,
      $                        A( 1, I ), LDA, ZERO, WORK( IL ), LDWRKL )
                   CALL SLACPY( 'F', M, BLK, WORK( IL ), LDWRKL,
      $                         A( 1, I ), LDA )
@@ -1218,7 +1252,8 @@
 *              Workspace: need   M*M [L] + M [tau] + M    [work]
 *              Workspace: prefer M*M [L] + M [tau] + M*NB [work]
 *
-               CALL SGELQF( M, N, A, LDA, WORK( ITAU ), WORK( NWORK ),
+               CALL SGELQF( M, N, A, LDA, WORK( ITAU ),
+     $                      WORK( NWORK ),
      $                      LWORK - NWORK + 1, IERR )
 *
 *              Copy L to WORK(IL), zeroing out above it
@@ -1260,10 +1295,12 @@
 *              Workspace: need   M*M [L] + 3*M [e, tauq, taup] + M    [work]
 *              Workspace: prefer M*M [L] + 3*M [e, tauq, taup] + M*NB [work]
 *
-               CALL SORMBR( 'Q', 'L', 'N', M, M, M, WORK( IL ), LDWRKL,
+               CALL SORMBR( 'Q', 'L', 'N', M, M, M, WORK( IL ),
+     $                      LDWRKL,
      $                      WORK( ITAUQ ), U, LDU, WORK( NWORK ),
      $                      LWORK - NWORK + 1, IERR )
-               CALL SORMBR( 'P', 'R', 'T', M, M, M, WORK( IL ), LDWRKL,
+               CALL SORMBR( 'P', 'R', 'T', M, M, M, WORK( IL ),
+     $                      LDWRKL,
      $                      WORK( ITAUP ), VT, LDVT, WORK( NWORK ),
      $                      LWORK - NWORK + 1, IERR )
 *
@@ -1272,7 +1309,8 @@
 *              Workspace: need   M*M [L]
 *
                CALL SLACPY( 'F', M, M, VT, LDVT, WORK( IL ), LDWRKL )
-               CALL SGEMM( 'N', 'N', M, N, M, ONE, WORK( IL ), LDWRKL,
+               CALL SGEMM( 'N', 'N', M, N, M, ONE, WORK( IL ),
+     $                     LDWRKL,
      $                     A, LDA, ZERO, VT, LDVT )
 *
             ELSE IF( WNTQA ) THEN
@@ -1293,7 +1331,8 @@
 *              Workspace: need   M*M [VT] + M [tau] + M    [work]
 *              Workspace: prefer M*M [VT] + M [tau] + M*NB [work]
 *
-               CALL SGELQF( M, N, A, LDA, WORK( ITAU ), WORK( NWORK ),
+               CALL SGELQF( M, N, A, LDA, WORK( ITAU ),
+     $                      WORK( NWORK ),
      $                      LWORK - NWORK + 1, IERR )
                CALL SLACPY( 'U', M, N, A, LDA, VT, LDVT )
 *
@@ -1306,7 +1345,8 @@
 *
 *              Produce L in A, zeroing out other entries
 *
-               CALL SLASET( 'U', M-1, M-1, ZERO, ZERO, A( 1, 2 ), LDA )
+               CALL SLASET( 'U', M-1, M-1, ZERO, ZERO, A( 1, 2 ),
+     $                      LDA )
                IE = ITAU
                ITAUQ = IE + M
                ITAUP = ITAUQ + M
@@ -1316,7 +1356,8 @@
 *              Workspace: need   M*M [VT] + 3*M [e, tauq, taup] + M      [work]
 *              Workspace: prefer M*M [VT] + 3*M [e, tauq, taup] + 2*M*NB [work]
 *
-               CALL SGEBRD( M, M, A, LDA, S, WORK( IE ), WORK( ITAUQ ),
+               CALL SGEBRD( M, M, A, LDA, S, WORK( IE ),
+     $                      WORK( ITAUQ ),
      $                      WORK( ITAUP ), WORK( NWORK ), LWORK-NWORK+1,
      $                      IERR )
 *
@@ -1345,7 +1386,8 @@
 *              Q in VT, storing result in A
 *              Workspace: need   M*M [VT]
 *
-               CALL SGEMM( 'N', 'N', M, N, M, ONE, WORK( IVT ), LDWKVT,
+               CALL SGEMM( 'N', 'N', M, N, M, ONE, WORK( IVT ),
+     $                     LDWKVT,
      $                     VT, LDVT, ZERO, A, LDA )
 *
 *              Copy right singular vectors of A from A to VT
@@ -1379,7 +1421,8 @@
 *              Perform bidiagonal SVD, only computing singular values
 *              Workspace: need   3*M [e, tauq, taup] + BDSPAC
 *
-               CALL SBDSDC( 'L', 'N', M, S, WORK( IE ), DUM, 1, DUM, 1,
+               CALL SBDSDC( 'L', 'N', M, S, WORK( IE ), DUM, 1, DUM,
+     $                      1,
      $                      DUM, IDUM, WORK( NWORK ), IWORK, INFO )
             ELSE IF( WNTQO ) THEN
 *              Path 5to (N > M, JOBZ='O')
@@ -1436,7 +1479,8 @@
 *
 *                 Copy right singular vectors of A from WORK(IVT) to A
 *
-                  CALL SLACPY( 'F', M, N, WORK( IVT ), LDWKVT, A, LDA )
+                  CALL SLACPY( 'F', M, N, WORK( IVT ), LDWKVT, A,
+     $                         LDA )
                ELSE
 *
 *                 Path 5to-slow
@@ -1455,10 +1499,12 @@
 *
                   DO 40 I = 1, N, CHUNK
                      BLK = MIN( N - I + 1, CHUNK )
-                     CALL SGEMM( 'N', 'N', M, BLK, M, ONE, WORK( IVT ),
+                     CALL SGEMM( 'N', 'N', M, BLK, M, ONE,
+     $                           WORK( IVT ),
      $                           LDWKVT, A( 1, I ), LDA, ZERO,
      $                           WORK( IL ), M )
-                     CALL SLACPY( 'F', M, BLK, WORK( IL ), M, A( 1, I ),
+                     CALL SLACPY( 'F', M, BLK, WORK( IL ), M, A( 1,
+     $                            I ),
      $                            LDA )
    40             CONTINUE
                END IF

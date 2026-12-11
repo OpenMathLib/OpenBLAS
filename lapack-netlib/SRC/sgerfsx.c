@@ -972,7 +972,7 @@ static integer c__1 = 1;
 	    if (rcond_tmp__ < illrcond_thresh__) {
 		err_bnds_comp__[j + (err_bnds_comp_dim1 << 1)] = 1.f;
 		err_bnds_comp__[j + err_bnds_comp_dim1] = 0.f;
-		if (params[3] == 1.f && *info < *n + j) {
+		if (!ignore_cwise__ && *info < *n + j) {
 		    *info = *n + j;
 		}
 	    } else if (err_bnds_comp__[j + (err_bnds_comp_dim1 << 1)] < 

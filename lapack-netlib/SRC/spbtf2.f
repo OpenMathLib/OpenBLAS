@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download SPBTF2 + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/spbtf2.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/spbtf2.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -110,7 +108,7 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup realOTHERcomputational
+*> \ingroup pbtf2
 *
 *> \par Further Details:
 *  =====================
@@ -139,6 +137,7 @@
 *>
 *  =====================================================================
       SUBROUTINE SPBTF2( UPLO, N, KD, AB, LDAB, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK computational routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -164,8 +163,8 @@
       REAL               AJJ
 *     ..
 *     .. External Functions ..
-      LOGICAL            LSAME
-      EXTERNAL           LSAME
+      LOGICAL            LSAME, SISNAN
+      EXTERNAL           LSAME, SISNAN
 *     ..
 *     .. External Subroutines ..
       EXTERNAL           SSCAL, SSYR, XERBLA
@@ -209,7 +208,7 @@
 *           Compute U(J,J) and test for non-positive-definiteness.
 *
             AJJ = AB( KD+1, J )
-            IF( AJJ.LE.ZERO )
+            IF( AJJ.LE.ZERO.OR.SISNAN( AJJ ) )
      $         GO TO 30
             AJJ = SQRT( AJJ )
             AB( KD+1, J ) = AJJ
@@ -233,7 +232,7 @@
 *           Compute L(J,J) and test for non-positive-definiteness.
 *
             AJJ = AB( 1, J )
-            IF( AJJ.LE.ZERO )
+            IF( AJJ.LE.ZERO.OR.SISNAN( AJJ ) )
      $         GO TO 30
             AJJ = SQRT( AJJ )
             AB( 1, J ) = AJJ

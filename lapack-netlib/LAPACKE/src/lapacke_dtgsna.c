@@ -32,7 +32,7 @@
 
 #include "lapacke_utils.h"
 
-lapack_int LAPACKE_dtgsna( int matrix_layout, char job, char howmny,
+lapack_int API_SUFFIX(LAPACKE_dtgsna)( int matrix_layout, char job, char howmny,
                            const lapack_logical* select, lapack_int n,
                            const double* a, lapack_int lda, const double* b,
                            lapack_int ldb, const double* vl, lapack_int ldvl,
@@ -45,32 +45,32 @@ lapack_int LAPACKE_dtgsna( int matrix_layout, char job, char howmny,
     double* work = NULL;
     double work_query;
     if( matrix_layout != LAPACK_COL_MAJOR && matrix_layout != LAPACK_ROW_MAJOR ) {
-        LAPACKE_xerbla( "LAPACKE_dtgsna", -1 );
+        API_SUFFIX(LAPACKE_xerbla)( "LAPACKE_dtgsna", -1 );
         return -1;
     }
 #ifndef LAPACK_DISABLE_NAN_CHECK
     if( LAPACKE_get_nancheck() ) {
         /* Optionally check input matrices for NaNs */
-        if( LAPACKE_dge_nancheck( matrix_layout, n, n, a, lda ) ) {
+        if( API_SUFFIX(LAPACKE_dge_nancheck)( matrix_layout, n, n, a, lda ) ) {
             return -6;
         }
-        if( LAPACKE_dge_nancheck( matrix_layout, n, n, b, ldb ) ) {
+        if( API_SUFFIX(LAPACKE_dge_nancheck)( matrix_layout, n, n, b, ldb ) ) {
             return -8;
         }
-        if( LAPACKE_lsame( job, 'b' ) || LAPACKE_lsame( job, 'e' ) ) {
-            if( LAPACKE_dge_nancheck( matrix_layout, n, mm, vl, ldvl ) ) {
+        if( API_SUFFIX(LAPACKE_lsame)( job, 'b' ) || API_SUFFIX(LAPACKE_lsame)( job, 'e' ) ) {
+            if( API_SUFFIX(LAPACKE_dge_nancheck)( matrix_layout, n, mm, vl, ldvl ) ) {
                 return -10;
             }
         }
-        if( LAPACKE_lsame( job, 'b' ) || LAPACKE_lsame( job, 'e' ) ) {
-            if( LAPACKE_dge_nancheck( matrix_layout, n, mm, vr, ldvr ) ) {
+        if( API_SUFFIX(LAPACKE_lsame)( job, 'b' ) || API_SUFFIX(LAPACKE_lsame)( job, 'e' ) ) {
+            if( API_SUFFIX(LAPACKE_dge_nancheck)( matrix_layout, n, mm, vr, ldvr ) ) {
                 return -12;
             }
         }
     }
 #endif
     /* Allocate memory for working array(s) */
-    if( LAPACKE_lsame( job, 'b' ) || LAPACKE_lsame( job, 'v' ) ) {
+    if( API_SUFFIX(LAPACKE_lsame)( job, 'b' ) || API_SUFFIX(LAPACKE_lsame)( job, 'v' ) ) {
         iwork = (lapack_int*)LAPACKE_malloc( sizeof(lapack_int) * MAX(1,n+6) );
         if( iwork == NULL ) {
             info = LAPACK_WORK_MEMORY_ERROR;
@@ -78,36 +78,32 @@ lapack_int LAPACKE_dtgsna( int matrix_layout, char job, char howmny,
         }
     }
     /* Query optimal working array(s) size */
-    info = LAPACKE_dtgsna_work( matrix_layout, job, howmny, select, n, a, lda, b,
+    info = API_SUFFIX(LAPACKE_dtgsna_work)( matrix_layout, job, howmny, select, n, a, lda, b,
                                 ldb, vl, ldvl, vr, ldvr, s, dif, mm, m,
                                 &work_query, lwork, iwork );
     if( info != 0 ) {
         goto exit_level_1;
     }
     lwork = (lapack_int)work_query;
-    /* Allocate memory for work arrays */
-    if( LAPACKE_lsame( job, 'b' ) || LAPACKE_lsame( job, 'v' ) ) {
-        work = (double*)LAPACKE_malloc( sizeof(double) * lwork );
-        if( work == NULL ) {
-            info = LAPACK_WORK_MEMORY_ERROR;
-            goto exit_level_1;
-        }
+    /* Allocate memory for work arrays (?tgsna uses WORK for every job) */
+    work = (double*)LAPACKE_malloc( sizeof(double) * lwork );
+    if( work == NULL ) {
+        info = LAPACK_WORK_MEMORY_ERROR;
+        goto exit_level_1;
     }
     /* Call middle-level interface */
-    info = LAPACKE_dtgsna_work( matrix_layout, job, howmny, select, n, a, lda, b,
+    info = API_SUFFIX(LAPACKE_dtgsna_work)( matrix_layout, job, howmny, select, n, a, lda, b,
                                 ldb, vl, ldvl, vr, ldvr, s, dif, mm, m, work,
                                 lwork, iwork );
     /* Release memory and exit */
-    if( LAPACKE_lsame( job, 'b' ) || LAPACKE_lsame( job, 'v' ) ) {
-        LAPACKE_free( work );
-    }
+    LAPACKE_free( work );
 exit_level_1:
-    if( LAPACKE_lsame( job, 'b' ) || LAPACKE_lsame( job, 'v' ) ) {
+    if( API_SUFFIX(LAPACKE_lsame)( job, 'b' ) || API_SUFFIX(LAPACKE_lsame)( job, 'v' ) ) {
         LAPACKE_free( iwork );
     }
 exit_level_0:
     if( info == LAPACK_WORK_MEMORY_ERROR ) {
-        LAPACKE_xerbla( "LAPACKE_dtgsna", info );
+        API_SUFFIX(LAPACKE_xerbla)( "LAPACKE_dtgsna", info );
     }
     return info;
 }

@@ -890,6 +890,7 @@ f"> */
 	    scale = rmin / tnrm;
 	} else if (tnrm > rmax) {
 	    scale = rmax / tnrm;
+	    if (scale == 0.0) scale = 1.;
 	}
 	if (scale != 1.f) {
 	    sscal_(n, &scale, &d__[1], &c__1);

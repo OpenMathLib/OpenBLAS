@@ -609,7 +609,7 @@ static integer c__2 = 2;
 	    *ns = 1;
 	    s[1] = abs(d__[1]);
 	} else {
-	    if (*vl < abs(d__[1]) && *vu >= abs(d__[1])) {
+	    if (*vl <= abs(d__[1]) && *vu > abs(d__[1])) {
 		*ns = 1;
 		s[1] = abs(d__[1]);
 	    }
@@ -737,7 +737,7 @@ static integer c__2 = 2;
 	} else {
 	    if (wantz) {
 		i__1 = *n << 1;
-		dlaset_("F", &i__1, ns, &c_b19, &c_b19, &z__[z_offset], ldz);
+		dlaset_("F", &i__1, f2cmin(ns,n), &c_b19, &c_b19, &z__[z_offset], ldz);
 	    }
 	}
     } else if (indsv) {

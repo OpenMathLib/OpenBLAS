@@ -89,7 +89,7 @@
 *> \verbatim
 *>          RANGE is CHARACTER*1
 *>          = 'A': all singular values will be found.
-*>          = 'V': all singular values in the half-open interval (VL,VU]
+*>          = 'V': all singular values in the half-open interval [VL,VU)
 *>                 will be found.
 *>          = 'I': the IL-th through IU-th singular values will be found.
 *> \endverbatim
@@ -286,6 +286,8 @@
 *  =====================================================================
 *
 *     .. Parameters ..
+      INTEGER            DP
+      PARAMETER          ( DP = KIND( 0.0D0 ) )
       COMPLEX*16         CZERO, CONE
       PARAMETER          ( CZERO = ( 0.0D0, 0.0D0 ),
      $                   CONE = ( 1.0D0, 0.0D0 ) )
@@ -455,7 +457,7 @@
             END IF
          END IF
          MAXWRK = MAX( MAXWRK, MINWRK )
-         WORK( 1 ) = DCMPLX( DBLE( MAXWRK ), ZERO )
+         WORK( 1 ) = CMPLX( DBLE( MAXWRK ), ZERO, KIND=DP )
 *
          IF( LWORK.LT.MINWRK .AND. .NOT.LQUERY ) THEN
             INFO = -19
@@ -562,7 +564,7 @@
                K = ITGKZ
                DO I = 1, NS
                   DO J = 1, N
-                     U( J, I ) = DCMPLX( RWORK( K ), ZERO )
+                     U( J, I ) = CMPLX( RWORK( K ), ZERO, KIND=DP )
                      K = K + 1
                   END DO
                   K = K + N
@@ -591,7 +593,7 @@
                K = ITGKZ + N
                DO I = 1, NS
                   DO J = 1, N
-                     VT( I, J ) = DCMPLX( RWORK( K ), ZERO )
+                     VT( I, J ) = CMPLX( RWORK( K ), ZERO, KIND=DP )
                      K = K + 1
                   END DO
                   K = K + N
@@ -639,7 +641,7 @@
                K = ITGKZ
                DO I = 1, NS
                   DO J = 1, N
-                     U( J, I ) = DCMPLX( RWORK( K ), ZERO )
+                     U( J, I ) = CMPLX( RWORK( K ), ZERO, KIND=DP )
                      K = K + 1
                   END DO
                   K = K + N
@@ -661,7 +663,7 @@
                K = ITGKZ + N
                DO I = 1, NS
                   DO J = 1, N
-                     VT( I, J ) = DCMPLX( RWORK( K ), ZERO )
+                     VT( I, J ) = CMPLX( RWORK( K ), ZERO, KIND=DP )
                      K = K + 1
                   END DO
                   K = K + N
@@ -727,7 +729,7 @@
                K = ITGKZ
                DO I = 1, NS
                   DO J = 1, M
-                     U( J, I ) = DCMPLX( RWORK( K ), ZERO )
+                     U( J, I ) = CMPLX( RWORK( K ), ZERO, KIND=DP )
                      K = K + 1
                   END DO
                   K = K + M
@@ -747,7 +749,7 @@
                K = ITGKZ + M
                DO I = 1, NS
                   DO J = 1, M
-                     VT( I, J ) = DCMPLX( RWORK( K ), ZERO )
+                     VT( I, J ) = CMPLX( RWORK( K ), ZERO, KIND=DP )
                      K = K + 1
                   END DO
                   K = K + M
@@ -804,7 +806,7 @@
                K = ITGKZ
                DO I = 1, NS
                   DO J = 1, M
-                     U( J, I ) = DCMPLX( RWORK( K ), ZERO )
+                     U( J, I ) = CMPLX( RWORK( K ), ZERO, KIND=DP )
                      K = K + 1
                   END DO
                   K = K + M
@@ -824,7 +826,7 @@
                K = ITGKZ + M
                DO I = 1, NS
                   DO J = 1, M
-                     VT( I, J ) = DCMPLX( RWORK( K ), ZERO )
+                     VT( I, J ) = CMPLX( RWORK( K ), ZERO, KIND=DP )
                      K = K + 1
                   END DO
                   K = K + M
@@ -856,7 +858,7 @@
 *
 *     Return optimal workspace in WORK(1)
 *
-      WORK( 1 ) = DCMPLX( DBLE( MAXWRK ), ZERO )
+      WORK( 1 ) = CMPLX( DBLE( MAXWRK ), ZERO, KIND=DP )
 *
       RETURN
 *

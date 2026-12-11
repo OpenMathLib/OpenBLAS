@@ -391,11 +391,13 @@ f"> */
 /* Computing 2nd power */
 	d__1 = adf / ab;
 	rt = ab * sqrt(d__1 * d__1 + 1.);
-    } else {
+    } else if (adf == ab) {
 
 /*        Includes case AB=ADF=0 */
 
 	rt = ab * sqrt(2.);
+    } else {
+	rt = adf + ab;
     }
     if (sm < 0.) {
 	*rt1 = (sm - rt) * .5;

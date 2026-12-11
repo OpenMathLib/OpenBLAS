@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download DPTTRF + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/dpttrf.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/dpttrf.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -84,10 +82,11 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup doublePTcomputational
+*> \ingroup pttrf
 *
 *  =====================================================================
       SUBROUTINE DPTTRF( N, D, E, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK computational routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -109,6 +108,10 @@
 *     .. Local Scalars ..
       INTEGER            I, I4
       DOUBLE PRECISION   EI
+*     ..
+*     .. External Functions ..
+      LOGICAL            DISNAN
+      EXTERNAL           DISNAN
 *     ..
 *     .. External Subroutines ..
       EXTERNAL           XERBLA
@@ -136,7 +139,7 @@
 *
       I4 = MOD( N-1, 4 )
       DO 10 I = 1, I4
-         IF( D( I ).LE.ZERO ) THEN
+         IF( D( I ).LE.ZERO.OR.DISNAN( D( I ) ) ) THEN
             INFO = I
             GO TO 30
          END IF
@@ -150,7 +153,7 @@
 *        Drop out of the loop if d(i) <= 0: the matrix is not positive
 *        definite.
 *
-         IF( D( I ).LE.ZERO ) THEN
+         IF( D( I ).LE.ZERO.OR.DISNAN( D( I ) ) ) THEN
             INFO = I
             GO TO 30
          END IF
@@ -161,7 +164,7 @@
          E( I ) = EI / D( I )
          D( I+1 ) = D( I+1 ) - E( I )*EI
 *
-         IF( D( I+1 ).LE.ZERO ) THEN
+         IF( D( I+1 ).LE.ZERO.OR.DISNAN( D( I+1 ) ) ) THEN
             INFO = I + 1
             GO TO 30
          END IF
@@ -172,7 +175,7 @@
          E( I+1 ) = EI / D( I+1 )
          D( I+2 ) = D( I+2 ) - E( I+1 )*EI
 *
-         IF( D( I+2 ).LE.ZERO ) THEN
+         IF( D( I+2 ).LE.ZERO.OR.DISNAN( D( I+2 ) ) ) THEN
             INFO = I + 2
             GO TO 30
          END IF
@@ -183,7 +186,7 @@
          E( I+2 ) = EI / D( I+2 )
          D( I+3 ) = D( I+3 ) - E( I+2 )*EI
 *
-         IF( D( I+3 ).LE.ZERO ) THEN
+         IF( D( I+3 ).LE.ZERO.OR.DISNAN( D( I+3 ) ) ) THEN
             INFO = I + 3
             GO TO 30
          END IF
@@ -197,7 +200,7 @@
 *
 *     Check d(n) for positive definiteness.
 *
-      IF( D( N ).LE.ZERO )
+      IF( D( N ).LE.ZERO.OR.DISNAN( D( N ) ) )
      $   INFO = N
 *
    30 CONTINUE
