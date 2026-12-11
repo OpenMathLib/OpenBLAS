@@ -772,15 +772,17 @@ int get_node_equal (void);
 OPENBLAS_EXPORT void goto_set_num_threads(int);
 
 /* Cooperative cancellation of in-flight operations
- * (implemented in driver/others/openblas_cancel.c).  These symbols are
- * exported without SYMBOLPREFIX/SYMBOLSUFFIX decoration. */
-size_t *openblas_cancel_token(void);
-OPENBLAS_EXPORT void openblas_cancel(size_t *token, size_t loaded_token);
-
-/* Internal helpers for the instrumented compute drivers. */
-size_t  openblas_cancel_begin(void);
-size_t *openblas_cancel_self(void);
-int     openblas_cancel_poll(size_t *slot, size_t gen);
+ * (implemented in driver/others/openblas_cancel.c). */
+OPENBLAS_EXPORT const unsigned char *openblas_set_thread_cancel_flag(const unsigned char *flag);
+const unsigned char *openblas_get_thread_cancel_flag(void);
+#if defined(HAVE_C11) && !defined(__cplusplus)
+#define OPENBLAS_CANCELLED(flag) \
+  ((flag) != NULL && atomic_load_explicit( \
+    (volatile _Atomic unsigned char *)(flag), memory_order_relaxed) != 0)
+#else
+#define OPENBLAS_CANCELLED(flag) \
+  ((flag) != NULL && *(volatile const unsigned char *)(flag) != 0)
+#endif
 
 void gotoblas_affinity_init(void);
 void gotoblas_affinity_quit(void);
