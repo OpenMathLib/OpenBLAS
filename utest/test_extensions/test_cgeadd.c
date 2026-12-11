@@ -976,4 +976,95 @@ CTEST(cgeadd, c_api_matrix_n_100_m_100_transA) {
   ASSERT_DBL_NEAR_TOL(0.0f, norm, SINGLE_EPS);
 }
 #endif
+
+/* Check conjugation independently of the AXPBY-based reference helper. */
+CTEST(cgeadd, conjugate_a) {
+#ifndef NO_CBLAS
+  const enum CBLAS_ORDER orders[] = {CblasColMajor, CblasRowMajor};
+  const enum CBLAS_TRANSPOSE transa[] = {CblasConjNoTrans, CblasConjTrans};
+  const enum CBLAS_TRANSPOSE transc[] = {CblasNoTrans, CblasTrans};
+#endif
+  const float alphas[4][2] = {{1.5, -0.5}, {1.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}};
+  const float betas[4][2] = {{-0.5, 1.0}, {0.0, 0.0}, {0.5, -0.5}, {0.0, 0.0}};
+  blasint m = 2, n = 3, lda = 5, ldc = 5;
+  int api, order, ta, tc, coeff, i, j, k;
+
+  for (api = 0; api < 3; api++) {
+#ifdef NO_CBLAS
+    if (api == 0) continue;
+#endif
+    for (order = 0; order < 2; order++) {
+      if (api > 0 && order == 1) continue;
+      for (ta = 0; ta < 2; ta++) {
+        for (tc = 0; tc < 2; tc++) {
+          for (coeff = 0; coeff < 4; coeff++) {
+            float a[32], a_copy[32], c[32], expected[32];
+            float alpha[2] = {alphas[coeff][0], alphas[coeff][1]};
+            float beta[2] = {betas[coeff][0], betas[coeff][1]};
+
+            for (k = 0; k < 32; k++) {
+              a[k] = coeff >= 2 ? NAN : (float)(k + 1) * 0.25;
+              c[k] = (float)(k - 3) * 0.5;
+            }
+            if (coeff == 1 || coeff == 3) {
+              for (i = 0; i < m; i++) {
+                for (j = 0; j < n; j++) {
+                  int r = tc ? j : i, col = tc ? i : j;
+                  int pos = 2 * (order ? r * ldc + col : r + col * ldc);
+                  c[pos] = c[pos + 1] = NAN;
+                }
+              }
+            }
+            memcpy(a_copy, a, sizeof(a));
+            memcpy(expected, c, sizeof(c));
+
+            for (i = 0; i < m; i++) {
+              for (j = 0; j < n; j++) {
+                int ar = ta ? j : i, ac = ta ? i : j;
+                int cr = tc ? j : i, cc = tc ? i : j;
+                int apos = 2 * (order ? ar * lda + ac : ar + ac * lda);
+                int cpos = 2 * (order ? cr * ldc + cc : cr + cc * ldc);
+                float real = 0.0, imag = 0.0;
+                if (coeff < 2) {
+                  float xr = a[apos], xi = -a[apos + 1];
+                  real = alpha[0] * xr - alpha[1] * xi;
+                  imag = alpha[0] * xi + alpha[1] * xr;
+                }
+                if (coeff == 0 || coeff == 2) {
+                  real += beta[0] * c[cpos] - beta[1] * c[cpos + 1];
+                  imag += beta[0] * c[cpos + 1] + beta[1] * c[cpos];
+                }
+                expected[cpos] = real;
+                expected[cpos + 1] = imag;
+              }
+            }
+
+#ifndef NO_CBLAS
+            if (api == 0) {
+              cblas_cgeadd(orders[order], transa[ta], transc[tc],
+                             m, n, alpha, a, lda, beta, c, ldc);
+            } else
+#endif
+            {
+              char transa_f = ta ? 'C' : 'R', transc_f = tc ? 'T' : 'N';
+              if (api == 2) {
+                transa_f = ta ? 'c' : 'r';
+                transc_f = tc ? 't' : 'n';
+              }
+              BLASFUNC(cgeadd)(&m, &n, alpha, a, &lda, beta, c, &ldc,
+                                  &transa_f, &transc_f);
+            }
+
+            ASSERT_EQUAL(0, memcmp(a_copy, a, sizeof(a)));
+            for (k = 0; k < 32; k++) {
+              ASSERT_TRUE(isfinite(c[k]));
+              ASSERT_DBL_NEAR_TOL(expected[k], c[k], SINGLE_EPS);
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
 #endif
