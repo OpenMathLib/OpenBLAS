@@ -311,3 +311,6 @@ hheei <hheei@users.noreply.github.com>
 
 * Mounir Lamouri <mounir@lamouri.fr>
   * [2026-12-06] Fix CPU detection of Bonnell/Saltwell Atoms and of unknown family 6 Intel CPUs without AVX
+
+* Mark Colley <https://github.com/M-Colley>
+  * [2026-12-13] Fix Clang debug builds of the Skylake-X SGEMM kernel.
