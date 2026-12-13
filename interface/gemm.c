@@ -191,6 +191,31 @@ static int init_amxtile_permission() {
 extern char* gotoblas_corename(void);
 #endif
 
+#if defined(ARCH_ARM64) && defined(DOUBLE) && (defined(USE_SGEMM_KERNEL_DIRECT)||defined(DYNAMIC_ARCH))
+#if defined(__linux__)
+#include <sys/auxv.h>
+#elif defined(__APPLE__)
+#include <sys/sysctl.h>
+#endif
+/* The double precision SME kernels use the 64-bit FMOPA, which needs FEAT_SME_F64F64 on top of FEAT_SME */
+static inline int support_sme_f64f64(void) {
+  static int ok = -1;
+  if (ok < 0) {
+#if defined(__linux__)
+    ok = (getauxval(AT_HWCAP2) & (1UL << 25)) != 0; /* HWCAP2_SME_F64F64 */
+#elif defined(__APPLE__)
+    int v = 0;
+    size_t len = sizeof(v);
+    /* every Apple core with SME has it, so only an explicit zero counts as absent */
+    ok = sysctlbyname("hw.optional.arm.FEAT_SME_F64F64", &v, &len, NULL, 0) != 0 || v;
+#else
+    ok = 1;
+#endif
+  }
+  return ok;
+}
+#endif
+
 #ifdef SMP
 #if defined(DYNAMIC_ARCH) || defined(NEOVERSEV1)
 static inline int get_gemm_optimal_nthreads_neoversev1(double MNK, int ncpu) {
@@ -591,6 +616,11 @@ sme_kernel = strcmp(gotoblas_corename(), "armv9sme") == 0
 #endif
 ;
 #endif //defined dynarch
+#if defined(DOUBLE)
+/* without FEAT_SME_F64F64 DGEMM and ZGEMM take the level-3 driver */
+if (sme_kernel && !support_sme_f64f64())
+  sme_kernel = 0;
+#endif
 #if USE_SMALL_MATRIX_OPT && !defined(COMPLEX)
 /* a target's small-matrix kernels come before its SME kernels */
 if (sme_kernel && *(FLOAT *)args.alpha != ZERO &&
