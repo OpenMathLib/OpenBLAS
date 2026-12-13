@@ -30,7 +30,6 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 int CNAME(int transa, int transb, BLASLONG M, BLASLONG N, BLASLONG K, FLOAT alpha, FLOAT beta)
 {
 	(void)alpha;
-	(void)beta;
 #if defined(__AVX2__) && \
     ((defined(__GNUC__) && !defined(__clang__) && __GNUC__ >= 6) || \
      (defined(__clang__) && __clang_major__ >= 9) || \
@@ -45,10 +44,28 @@ int CNAME(int transa, int transb, BLASLONG M, BLASLONG N, BLASLONG K, FLOAT alph
 	if (M > 128 || N > 128 || K > 256)
 		return 0;
 
+	/* Tiny M*N (up to 2x3 / 3x2) with long K is faster in OpenBLAS's standard path. */
+	if (M * N <= 6 && M <= 3 && N <= 3 && K > 64)
+		return 0;
+
+	/* Medium-to-large M,N with long K amortizes packing in standard GEMM. */
+	if (M >= 40 && N >= 40 && K > 64)
+		return 0;
+
 	double MNK = (double)M * (double)N * (double)K;
-	if (MNK <= 64.0 * 64.0 * 64.0)
+#if defined(HASWELL)
+	/* On HASWELL target, OpenBLAS's 8x4 packed GEMM overtakes the unpacked
+	 * small kernel above ~24^3 (and ~20^3 for beta != 0). */
+	double max_mnk = (beta == 0.0f) ? (24.0 * 24.0 * 24.0) : (20.0 * 20.0 * 20.0);
+#else
+	/* On ZEN target, beta == 0 wins through 64^3; beta != 0 crosses over
+	 * above ~32^3 due to C load-modify-store overhead vs packed GEMM. */
+	double max_mnk = (beta == 0.0f) ? (64.0 * 64.0 * 64.0) : (32.0 * 32.0 * 32.0);
+#endif
+	if (MNK <= max_mnk)
 		return 1;
 #else
+	(void)beta;
 	(void)transa;
 	(void)transb;
 	(void)M;
