@@ -34,6 +34,8 @@ int CNAME(BLASLONG rows, BLASLONG cols, FLOAT alphar, FLOAT alphai, FLOAT *a,
   FLOAT *aptr, *bptr;
   BLASLONG lda_elem = lda;
   BLASLONG ldb_elem = ldb;
+  BLASLONG conja = transa & 2;
+  transa &= 1;
   if (rows <= 0)
     return (0);
   if (cols <= 0)
@@ -55,6 +57,28 @@ int CNAME(BLASLONG rows, BLASLONG cols, FLOAT alphar, FLOAT alphai, FLOAT *a,
         SCAL_K(rows, 0, 0, betar, betai, bptr, ldb_elem, NULL, 0, NULL, 0);
         bptr += 2;
       }
+    }
+    return (0);
+  }
+  if (conja) {
+    BLASLONG j;
+    BLASLONG inc_a = transa ? lda : 2;
+    BLASLONG inc_b = transb ? ldb : 2;
+    for (i = 0; i < cols; i++) {
+      for (j = 0; j < rows; j++) {
+        FLOAT ar = aptr[j * inc_a], ai = aptr[j * inc_a + 1];
+        FLOAT real = alphar * ar + alphai * ai;
+        FLOAT imag = alphai * ar - alphar * ai;
+        if (betar != 0.0 || betai != 0.0) {
+          FLOAT br = bptr[j * inc_b], bi = bptr[j * inc_b + 1];
+          real += betar * br - betai * bi;
+          imag += betar * bi + betai * br;
+        }
+        bptr[j * inc_b] = real;
+        bptr[j * inc_b + 1] = imag;
+      }
+      aptr += transa ? 2 : lda;
+      bptr += transb ? 2 : ldb;
     }
     return (0);
   }

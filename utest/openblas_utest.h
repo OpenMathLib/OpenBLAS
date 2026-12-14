@@ -43,6 +43,10 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <common.h>
 #include <math.h>
 
+#ifndef NAN
+#define NAN 0.0/0.0
+#endif
+
 #define SINGLE_EPS 1e-04
 #define DOUBLE_EPS 1e-13
 #endif

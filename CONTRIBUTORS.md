@@ -309,5 +309,8 @@ hheei <hheei@users.noreply.github.com>
 * Ryan Curtin <ryan@ratml.org>
   * [2026-11-27] Fix TRMM kernels for mips architectures.
 
+* proffitteoy <https://github.com/proffitteoy>
+  * [2026-12-04] Fix conjugation of A in complex GEADD.
+
 * Mounir Lamouri <mounir@lamouri.fr>
   * [2026-12-06] Fix CPU detection of Bonnell/Saltwell Atoms and of unknown family 6 Intel CPUs without AVX
