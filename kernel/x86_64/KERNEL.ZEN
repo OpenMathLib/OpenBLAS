@@ -100,3 +100,7 @@ ZGEMM3MKERNEL    =  zgemm3m_kernel_4x4_haswell.c
 
 SROTKERNEL = srot.c
 DROTKERNEL = drot.c
+
+SGEMM_SMALL_M_PERMIT = sgemm_small_kernel_permit_zen.c
+SGEMM_SMALL_K_NN = sgemm_small_kernel_nn_zen.c
+SGEMM_SMALL_K_B0_NN = sgemm_small_kernel_nn_zen.c
