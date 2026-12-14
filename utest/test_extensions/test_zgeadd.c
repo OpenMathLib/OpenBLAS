@@ -1070,7 +1070,7 @@ CTEST(zgeadd, conjugate_a) {
 
             ASSERT_EQUAL(0, memcmp(a_copy, a, sizeof(a)));
             for (k = 0; k < 32; k++) {
-              ASSERT_TRUE(isfinite(c[k]));
+              ASSERT_TRUE(!isnan(c[k]) && !isinf(c[k]));
               ASSERT_DBL_NEAR_TOL(expected[k], c[k], DOUBLE_EPS);
             }
           }
