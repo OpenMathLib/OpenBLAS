@@ -68,4 +68,100 @@ CTEST(matrix_packing, strmm)
 }
 #endif
 
+/*
+ * The right-side TRSM driver packs the rows of B once for the TRSM kernel
+ * and for the GEMM kernel of its update, which do not take the same layout
+ * on every target (real kernels of ARMV8SVE since #5573). Solve
+ * X * op(A) = B for a B that is made from a known X, for the upper, lower
+ * and transposed cases. The update only runs when A has more columns than
+ * GEMM_Q, which is up to 896 (SGEMM on A64FX), and one thread keeps the rows
+ * of B together.
+ */
+#ifdef USE_OPENMP
+#include <omp.h>
+#endif
+
+static int mp_one_thread(void)
+{
+#ifdef USE_OPENMP
+    int saved = omp_get_max_threads();
+    omp_set_num_threads(1);
+#else
+    int saved = openblas_get_num_threads();
+    openblas_set_num_threads(1);
+#endif
+    return saved;
+}
+
+static void mp_restore_threads(int saved)
+{
+#ifdef USE_OPENMP
+    omp_set_num_threads(saved);
+#else
+    openblas_set_num_threads(saved);
+#endif
+}
+
+#define TRSM_RIGHT_PACKING(CBLAS, TYPE, TOL)                                  \
+    do {                                                                     \
+        const int m = 32, n = 1024;                                          \
+        const int saved = mp_one_thread();                                   \
+        TYPE *a = (TYPE *)malloc(sizeof(TYPE) * n * n);                       \
+        TYPE *b = (TYPE *)malloc(sizeof(TYPE) * m * n);                       \
+        TYPE *x = (TYPE *)malloc(sizeof(TYPE) * m * n);                       \
+        double err = 0.0;                                                    \
+        int c, i, j, k;                                                      \
+        ASSERT_TRUE(a != NULL && b != NULL && x != NULL);                     \
+        for (c = 0; c < 4; ++c) {                                             \
+            const int upper = c & 1, trans = c >> 1;                          \
+            for (j = 0; j < n; ++j) {                                         \
+                for (i = 0; i < n; ++i) {                                     \
+                    a[i + j * n] = i == j ? 2.0 + 0.25 * (i % 5)              \
+                                   : (upper ? i < j : i > j)                  \
+                                         ? ((i * 7 + j * 13) % 31 - 15) / (8.0 * n) \
+                                         : 0.0;                              \
+                }                                                            \
+            }                                                                \
+            for (i = 0; i < m * n; ++i) {                                     \
+                x[i] = ((i % m * 5 + i / m * 11) % 29 - 14) / 16.0;           \
+            }                                                                \
+            for (j = 0; j < n; ++j) {                                         \
+                for (i = 0; i < m; ++i) {                                     \
+                    double s = 0.0;                                          \
+                    for (k = 0; k < n; ++k) {                                 \
+                        s += (double)x[i + k * m] *                           \
+                             (trans ? a[j + k * n] : a[k + j * n]);           \
+                    }                                                        \
+                    b[i + j * m] = s;                                        \
+                }                                                            \
+            }                                                                \
+            CBLAS(CblasColMajor, CblasRight, upper ? CblasUpper : CblasLower, \
+                  trans ? CblasTrans : CblasNoTrans, CblasNonUnit,            \
+                  m, n, 1, a, n, b, m);                                      \
+            for (i = 0; i < m * n; ++i) {                                     \
+                double e = fabs((double)b[i] - (double)x[i]);                 \
+                if (!(e <= err)) err = e;                                     \
+            }                                                                \
+        }                                                                    \
+        free(a);                                                             \
+        free(b);                                                             \
+        free(x);                                                             \
+        mp_restore_threads(saved);                                           \
+        ASSERT_TRUE(err < TOL);                                               \
+    } while (0)
+
+#ifdef BUILD_DOUBLE
+CTEST(matrix_packing, dtrsm_right)
+{
+    TRSM_RIGHT_PACKING(cblas_dtrsm, double, 1e-12);
+}
+#endif
+
+#ifdef BUILD_SINGLE
+CTEST(matrix_packing, strsm_right)
+{
+    TRSM_RIGHT_PACKING(cblas_strsm, float, 1e-4);
+}
+#endif
+
 #endif
