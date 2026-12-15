@@ -208,6 +208,12 @@ blasint CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa,
 	}
 
 	if (ls + REAL_GEMM_R >= j ) {
+	  /* sa is packed for the GEMM kernel that the SYRK kernel uses. Where
+	     the TRMM kernel takes another layout (interleaved GEMM copies of
+	     ARMV8SVE), pack the block again before it is overwritten. */
+	  if (GEMM_TRMM_COPY_DIFFERS) {
+	    TRMM_ITCOPY(bk, min_i, a + (j * lda) * COMPSIZE, lda, sa);
+	  }
 	  for (ks = 0; ks < bk; ks += GEMM_P) {
 	    min_k = bk - ks;
 	    if (min_k > GEMM_P) min_k = GEMM_P;
@@ -234,6 +240,9 @@ blasint CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa,
 		      a + (is + ls * lda) * COMPSIZE, lda, is - ls);
 
 	  if (ls + REAL_GEMM_R >= j ) {
+	    if (GEMM_TRMM_COPY_DIFFERS) {
+	      TRMM_ITCOPY(bk, min_i, a + (is + j * lda) * COMPSIZE, lda, sa);
+	    }
 	    for (ks = 0; ks < bk; ks += GEMM_P) {
 	      min_k = bk - ks;
 	      if (min_k > GEMM_P) min_k = GEMM_P;
