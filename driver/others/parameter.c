@@ -897,8 +897,32 @@ void blas_set_parameter(void){
 
 #if defined(ARCH_ARM64)
 
+#ifdef GEMM_SVE_VL_PANELS
+BLASLONG sgemm_unroll_mn = SGEMM_DEFAULT_UNROLL_MN;
+BLASLONG dgemm_unroll_mn = DGEMM_DEFAULT_UNROLL_MN;
+BLASLONG cgemm_unroll_mn = CGEMM_DEFAULT_UNROLL_MN;
+BLASLONG zgemm_unroll_mn = ZGEMM_DEFAULT_UNROLL_MN;
+#endif
+
 void blas_set_parameter(void)
 {
+#ifdef GEMM_SVE_VL_PANELS
+  /* See GEMM_SVE_VL_PANELS in common_param.h */
+  BLASLONG vl = sve_vector_bytes();
+
+  sgemm_p = SGEMM_DEFAULT_P;
+  sgemm_unroll_mn = SGEMM_DEFAULT_UNROLL_MN;
+  SVE_VL_GEMM_BLOCKING(vl / 2, sgemm_p, sgemm_unroll_mn);
+  dgemm_p = DGEMM_DEFAULT_P;
+  dgemm_unroll_mn = DGEMM_DEFAULT_UNROLL_MN;
+  SVE_VL_GEMM_BLOCKING(vl / 4, dgemm_p, dgemm_unroll_mn);
+  cgemm_p = CGEMM_DEFAULT_P;
+  cgemm_unroll_mn = CGEMM_DEFAULT_UNROLL_MN;
+  SVE_VL_GEMM_BLOCKING(vl / 4, cgemm_p, cgemm_unroll_mn);
+  zgemm_p = ZGEMM_DEFAULT_P;
+  zgemm_unroll_mn = ZGEMM_DEFAULT_UNROLL_MN;
+  SVE_VL_GEMM_BLOCKING(vl / 8, zgemm_p, zgemm_unroll_mn);
+#endif
 }
 
 #endif
