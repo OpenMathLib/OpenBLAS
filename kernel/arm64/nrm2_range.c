@@ -26,7 +26,7 @@ static void add_limb(uint64_t *s, int i, uint64_t v)
 
 static void add_square(uint64_t *s, uint64_t m, int shift)
 {
-    /* m is at most 54 bits, including the midpoint's extra bit. */
+    /* m is at most 53 bits. */
     uint64_t a = (uint32_t)m, b = m >> 32;
     uint64_t low_product = a * a, cross = a * b;
     uint64_t lo = low_product + (cross << 33);
@@ -38,15 +38,6 @@ static void add_square(uint64_t *s, uint64_t m, int shift)
         add_limb(s, i + 1, lo >> (64 - r));
         add_limb(s, i + 2, hi >> (64 - r));
     }
-}
-
-static int compare(const uint64_t *a, const uint64_t *b)
-{
-    int i;
-    for (i = LIMBS - 1; i >= 0; --i) {
-        if (a[i] != b[i]) return a[i] > b[i] ? 1 : -1;
-    }
-    return 0;
 }
 
 static uint64_t range_significand(uint64_t bits, int fraction)
@@ -61,18 +52,54 @@ static int square_shift(uint64_t bits, int fraction)
     return 2 * (e ? e - 1 : 0) + 2;
 }
 
-static int compare_square(const uint64_t *sum, uint64_t bits, int fraction,
-                          int midpoint)
+/* One base-four digit of the squared norm gives one binary root bit.
+ * If the prefix is r^2 + rem, the next prefix is (2r)^2 + 4rem + d.
+ * Choosing 2r+1 costs 4r+1. Even with a guard bit, r has at most
+ * 54 bits and rem <= 2r, so the trial fits in uint64_t. */
+static uint64_t rounded_root(const uint64_t *sum, int fraction, uint64_t infinity)
 {
-    uint64_t square[LIMBS] = {0};
-    uint64_t m = range_significand(bits, fraction);
-    int shift = square_shift(bits, fraction);
-    if (midpoint) {
-        m = 2 * m + 1;
-        shift -= 2;
+    int i = LIMBS - 1, digit, exponent, mode, flags;
+    uint64_t root = 0, rem = 0, result, sticky;
+
+    while (i && !sum[i]) --i;
+    if (!sum[i]) return 0;
+    digit = 32 * i + 31;
+    while (!(sum[i] >> (2 * (digit % 32)))) --digit;
+    /* A stored value with exponent field e has its squared significand
+     * shifted by 2e. The assembly guard guarantees a normal root. */
+    exponent = digit - fraction;
+    if (exponent < 1) exponent = 1; /* Subnormals use the minimum spacing. */
+    mode = fegetround();
+    if (exponent >= (int)(infinity >> fraction)) {
+        feraiseexcept(FE_OVERFLOW | FE_INEXACT);
+        return mode == FE_DOWNWARD || mode == FE_TOWARDZERO ? infinity - 1 : infinity;
     }
-    add_square(square, m, shift);
-    return compare(sum, square);
+
+    /* Include one additional root bit for midpoint rounding. */
+    for (digit = exponent + fraction; digit >= exponent - 1; --digit) {
+        uint64_t trial = 4 * root + 1;
+        rem = 4 * rem + ((sum[digit / 32] >> (2 * (digit % 32))) & 3);
+        root *= 2;
+        if (rem >= trial) {
+            rem -= trial;
+            ++root;
+        }
+    }
+    /* The last digit consumed was exponent-1. Keep any lower bits. */
+    i = (exponent - 1) / 32;
+    sticky = rem | (sum[i] & ((UINT64_C(1) << (2 * ((exponent - 1) % 32))) - 1));
+    while (i > 0) sticky |= sum[--i];
+    result = ((uint64_t)(exponent - 1) << fraction) + (root >> 1);
+    if ((root & 1) || sticky) {
+        flags = FE_INEXACT;
+        if (mode == FE_UPWARD ||
+            (mode == FE_TONEAREST && (root & 1) && (sticky || (result & 1))))
+            ++result;
+        if (result == infinity) flags |= FE_OVERFLOW;
+        if (result < (UINT64_C(1) << fraction)) flags |= FE_UNDERFLOW;
+        feraiseexcept(flags);
+    }
+    return result;
 }
 
 static uint64_t range_bits(BLASLONG n, const void *vx, BLASLONG incx,
@@ -84,9 +111,8 @@ static uint64_t range_bits(BLASLONG n, const void *vx, BLASLONG incx,
     int bytes = single ? 4 : 8;
     uint64_t infinity = single ? UINT64_C(0x7f800000) : UINT64_C(0x7ff0000000000000);
     uint64_t sign = infinity | (infinity - 1);
-    uint64_t lo = 0, hi = infinity - 1, result;
     BLASLONG i;
-    int c, have_inf = 0, mode, exact, exceptions = 0;
+    int c, have_inf = 0;
 
     for (i = 0; i < n; ++i) {
         for (c = 0; c < components; ++c) {
@@ -99,6 +125,7 @@ static uint64_t range_bits(BLASLONG n, const void *vx, BLASLONG incx,
                 memcpy(&bits, x + c * bytes, sizeof(bits));
             }
             bits &= sign;
+            if (!bits) continue;
             /* Normally excluded by the assembly's finite-scale guard.
              * A later NaN can nevertheless leave a finite final scale.
              */
@@ -111,35 +138,7 @@ static uint64_t range_bits(BLASLONG n, const void *vx, BLASLONG incx,
     }
     if (have_inf) return infinity;
 
-    /* Find the greatest finite representable value with square <= sum.
-     * Positive IEEE encodings have the same ordering as their values.
-     */
-    while (lo < hi) {
-        uint64_t mid = lo + (hi - lo + 1) / 2;
-        if (compare_square(sum, mid, fraction, 0) >= 0) lo = mid;
-        else hi = mid - 1;
-    }
-    exact = compare_square(sum, lo, fraction, 0) == 0;
-    result = lo;
-    mode = fegetround();
-    if (!exact) {
-        exceptions = FE_INEXACT;
-        if (mode == FE_UPWARD) ++result;
-        else if (mode == FE_TONEAREST) {
-            int cmp = compare_square(sum, lo, fraction, 1);
-            if (cmp > 0 || (cmp == 0 && (lo & 1))) ++result;
-        }
-        /* Directed rounding can overflow while returning max finite.
-         * infinity's encoding is interpreted here as the next *finite*
-         * binade, i.e. 2^1024 or 2^128, for this squared comparison only.
-         */
-        if (result == infinity ||
-            (lo == infinity - 1 && compare_square(sum, infinity, fraction, 0) >= 0))
-            exceptions |= FE_OVERFLOW;
-        if (result < (UINT64_C(1) << fraction)) exceptions |= FE_UNDERFLOW;
-        feraiseexcept(exceptions);
-    }
-    return result;
+    return rounded_root(sum, fraction, infinity);
 }
 
 #if defined(__GNUC__) && !defined(_WIN32)

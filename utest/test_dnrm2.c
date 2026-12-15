@@ -32,6 +32,51 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 **********************************************************************************/
 #include <math.h>
 #include "openblas_utest.h"
+
+/* #6094. These targets use the shared arm64 assembly kernels. The exact
+ * norms of the pairs below lie between MAX - 0.5 ulp and MAX. */
+#if (defined(CORE_ARMV8) || defined(CORE_NEOVERSEN1)) && !defined(DYNAMIC_ARCH)
+#include <float.h>
+
+#ifdef BUILD_DOUBLE
+CTEST(dnrm2, finite_near_overflow)
+{
+	blasint n = 2, inc = 2;
+	double x[] = {0x1.a681399499ad2p+1023, 0., 0x1.2131e6d880433p+1023};
+	ASSERT_TRUE(BLASFUNC(dnrm2)(&n, x, &inc) == DBL_MAX);
+	x[0] = x[2] = DBL_MAX;
+	ASSERT_TRUE(BLASFUNC(dnrm2)(&n, x, &inc) > DBL_MAX);
+}
+#endif
+
+#ifdef BUILD_COMPLEX16
+CTEST(dznrm2, finite_near_overflow)
+{
+	blasint n = 1, inc = 1;
+	double x[] = {0x1.a681399499ad2p+1023, 0x1.2131e6d880433p+1023};
+	ASSERT_TRUE(BLASFUNC(dznrm2)(&n, x, &inc) == DBL_MAX);
+}
+#endif
+
+#ifdef BUILD_SINGLE
+CTEST(snrm2, finite_near_overflow)
+{
+	blasint n = 2, inc = 1;
+	float x[] = {0x1.800008p+127f, 0x1.52a7eep+127f};
+	ASSERT_TRUE(BLASFUNC(snrm2)(&n, x, &inc) == FLT_MAX);
+}
+#endif
+
+#ifdef BUILD_COMPLEX
+CTEST(scnrm2, finite_near_overflow)
+{
+	blasint n = 1, inc = 1;
+	float x[] = {0x1.800008p+127f, 0x1.52a7eep+127f};
+	ASSERT_TRUE(BLASFUNC(scnrm2)(&n, x, &inc) == FLT_MAX);
+}
+#endif
+#endif
+
 #if defined(BUILD_DOUBLE)
 
 #ifndef INFINITY
