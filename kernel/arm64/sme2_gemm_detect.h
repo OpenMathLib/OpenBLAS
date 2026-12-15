@@ -29,10 +29,23 @@ THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #ifndef SME2_GEMM_DETECT_H
 #define SME2_GEMM_DETECT_H
 
-/* The SME2 intrinsics used need Apple clang >= 17 or LLVM clang >= 18. */
-#if defined(__clang__) && defined(__ARM_FEATURE_SME) &&                                                          \
-    ((defined(__apple_build_version__) && __clang_major__ >= 17) || (!defined(__apple_build_version__) && __clang_major__ >= 18))
+/* The SME2 intrinsics used need Apple clang >= 17, LLVM clang >= 18 or GCC >= 14. Not with GCC on macOS:
+   its libgcc lacks the SME support routines (__arm_tpidr2_save). */
+#if defined(__ARM_FEATURE_SME) &&                                                                                \
+    ((defined(__clang__) && ((defined(__apple_build_version__) && __clang_major__ >= 17) ||                      \
+                             (!defined(__apple_build_version__) && __clang_major__ >= 18))) ||                   \
+     (!defined(__clang__) && !defined(__APPLE__) && defined(__GNUC__) && __GNUC__ >= 14))
 #define HAVE_SME2_GEMM 1
+
+/* The kernels are built with the SME flags of their target (no SME2): the functions between
+   S2_TARGET_PUSH and S2_TARGET_POP enable SME2 themselves. */
+#if defined(__clang__)
+#define S2_TARGET_PUSH _Pragma("clang attribute push(__attribute__((target(\"sme2\"))), apply_to = function)")
+#define S2_TARGET_POP _Pragma("clang attribute pop")
+#else
+#define S2_TARGET_PUSH _Pragma("GCC push_options") _Pragma("GCC target(\"+sme2\")")
+#define S2_TARGET_POP _Pragma("GCC pop_options")
+#endif
 
 #include <arm_sme.h>
 #if defined(__APPLE__)
