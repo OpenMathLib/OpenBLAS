@@ -1,1 +1,17 @@
 include $(KERNELDIR)/KERNEL.NEOVERSEN1
+
+ifeq ($(BUILD_BFLOAT16), 1)
+# NEON BFDOT sbgemm kernel (SBGEMM_UNROLL_M = SBGEMM_UNROLL_N = 8); without FEAT_BF16 in the
+# compiler flags it runs plain loops on the same panels
+SBGEMM_BETA     = ../generic/gemm_beta.c
+SBGEMMKERNEL    = sbgemm_kernel_bfdot.c
+# UNROLL_M = UNROLL_N: the driver reuses the O copies for the A side as well
+SBGEMMONCOPY    = sbgemm_oncopy_sme2.c
+SBGEMMOTCOPY    = sbgemm_otcopy_sme2.c
+SBGEMMONCOPYOBJ = sbgemm_oncopy$(TSUFFIX).$(SUFFIX)
+SBGEMMOTCOPYOBJ = sbgemm_otcopy$(TSUFFIX).$(SUFFIX)
+# The AMPERE1 flags (-march=armv8.6-a with GCC >= 12 or clang) include FEAT_BF16
+ifeq (1, $(filter 1,$(GCCVERSIONGTEQ12) $(ISCLANG)))
+SBGEMVTKERNEL   = sbgemv_t_bfdot.c
+endif
+endif
