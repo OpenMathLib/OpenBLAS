@@ -4117,13 +4117,21 @@ Until then, just keep it different than DGEMM_DEFAULT_UNROLL_N to keep copy rout
 #endif /* ARMv9 SME */
 
 /* NEON BFDOT sbgemm kernel (kernel/arm64/sbgemm_kernel_bfdot.c): 8x8 C blocks */
-#ifdef VORTEX
+#if defined(VORTEX) || defined(AMPERE1)
 #undef SBGEMM_DEFAULT_UNROLL_M
 #undef SBGEMM_DEFAULT_UNROLL_N
 #define SBGEMM_DEFAULT_UNROLL_M 8
 #define SBGEMM_DEFAULT_UNROLL_N 8
 #undef SBGEMM_ALIGN_K
 #define SBGEMM_ALIGN_K 2 /* k-pair interleaved panels: the sbgemm copies pad k to even */
+#endif
+#ifdef AMPERE1
+#undef SBGEMM_DEFAULT_P
+#undef SBGEMM_DEFAULT_Q
+#undef SBGEMM_DEFAULT_R
+#define SBGEMM_DEFAULT_P 512
+#define SBGEMM_DEFAULT_Q 512
+#define SBGEMM_DEFAULT_R 4096
 #endif
 
 #if defined(ARMV5)
