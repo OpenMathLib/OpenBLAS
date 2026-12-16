@@ -63,8 +63,19 @@ static inline int s2_usable(void) {
     int v = 0;
     size_t len = sizeof(v);
     sme2 = sysctlbyname("hw.optional.arm.FEAT_SME2", &v, &len, NULL, 0) == 0 && v;
+#ifdef DOUBLE
+    /* The fp64 outer products need FEAT_SME_F64F64. Every Apple core with SME has it,
+       so only an explicit zero counts as absent. */
+    v = 0;
+    len = sizeof(v);
+    if (sysctlbyname("hw.optional.arm.FEAT_SME_F64F64", &v, &len, NULL, 0) == 0 && !v) sme2 = 0;
+#endif
 #elif defined(__linux__)
     sme2 = (getauxval(AT_HWCAP2) & (1UL << 37)) != 0; /* HWCAP2_SME2 */
+#ifdef DOUBLE
+    /* The fp64 outer products need FEAT_SME_F64F64. */
+    if (!(getauxval(AT_HWCAP2) & (1UL << 25))) sme2 = 0; /* HWCAP2_SME_F64F64 */
+#endif
 #endif
     ok = sme2 && s2_sme2_svl_lanes() == 16;
   }
