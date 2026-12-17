@@ -58,6 +58,7 @@ extern int blas_omp_linked;
 #define BLAS_LEGACY	0x8000U
 #define BLAS_PTHREAD	0x4000U
 #define BLAS_NODE	0x2000U
+#define BLAS_SHORT_SPIN	0x40000U
 
 #define BLAS_PREC       0x000FU
 #define BLAS_INT8       0x0000U

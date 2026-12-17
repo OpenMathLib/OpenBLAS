@@ -317,3 +317,6 @@ hheei <hheei@users.noreply.github.com>
 
 * Rohan Arun <https://github.com/rohanarun>, TempleAGI <https://github.com/jrobert1430-cyber>, Cinna Davis <https://github.com/1337isnot1337>, James Guillochon <https://github.com/guillochon>, Jerry Jiaheng Chen <https://github.com/CubeJerry>, Ricardo Pinho <https://github.com/rpinho>, ZianYan <https://github.com/ZianYan>
   * [2026-12-08] Add AVX2+FMA small-matrix NN SGEMM kernel for AMD Zen (KERNEL.ZEN)
+
+* DigitalKnightLab <https://github.com/DigitalKnightLab>
+  * [2026-12-17] Use all three SME units of Apple M5 Pro and M5 Max in the SME2 GEMM kernel

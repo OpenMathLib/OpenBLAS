@@ -38,7 +38,8 @@ THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *  - Micro-kernel of 1 x NT tiles (fp32: 16 x 64, fp64: 8 x 64) with SME2 multi-vector loads, a 2 x (NT/2) kernel
  *    for column tails of half a panel or more, and an edge kernel with all tiles along M.
  *  - Four-row ZA moves (MOVA vg4) for the C tiles and for the transposition of A, core-side L2 prefetch.
- *  - One thread per SME unit (Apple: per performance cluster) when the problem is large enough.
+ *  - One thread per SME unit when the problem is large enough. On Apple M5 Pro and M5 Max, where the units differ
+ *    in speed, the threads take chunks along the longer dimension until none is left.
  *  - Problems of fewer than S2_SMALL_WORK multiply-adds run in plain loops, below the cost of streaming mode.
  */
 
@@ -573,8 +574,8 @@ static void s2_run(const s2_job *jb, void *work) {
 
 /*
  * SME units that threads can use: Apple M4 and M5 have one per cluster of the fastest cores. M5 Pro and M5 Max,
- * whose second tier is "Performance" rather than "Efficiency", have two per "Super" cluster (third-party
- * measurement, not verified here). Elsewhere assume one.
+ * whose second tier is "Performance" rather than "Efficiency", also have a slower one per cluster of that tier
+ * (Apple Silicon CPU Optimization Guide, table 5.1; about a third as fast on M5 Pro). Elsewhere assume one.
  */
 static int s2_units(void) {
   static int n = 0;
@@ -589,7 +590,10 @@ static int s2_units(void) {
         cpus / per > 1)
       u = cpus / per;
     len = sizeof(name) - 1;
-    if (sysctlbyname("hw.perflevel1.name", name, &len, NULL, 0) == 0 && strcmp(name, "Performance") == 0) u *= 2;
+    if (sysctlbyname("hw.perflevel1.name", name, &len, NULL, 0) == 0 && strcmp(name, "Performance") == 0 &&
+        (len = sizeof(int), sysctlbyname("hw.perflevel1.physicalcpu", &cpus, &len, NULL, 0) == 0) &&
+        (len = sizeof(int), sysctlbyname("hw.perflevel1.cpusperl2", &per, &len, NULL, 0) == 0) && per > 0)
+      u += (cpus + per - 1) / per;
 #endif
     n = u;
   }
@@ -597,10 +601,20 @@ static int s2_units(void) {
 }
 
 #ifdef SMP
+typedef struct {
+  const s2_job *job;
+  int n, next;
+} s2_chunks;
+
 static int s2_routine(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLOAT *sb, BLASLONG pos) {
-  s2_run((const s2_job *)args->common, sa);
+  s2_chunks *ch = (s2_chunks *)args->common;
+  int i;
+  /* sa is not used: under a threads callback concurrent callers share it */
+  while ((i = __sync_fetch_and_add(&ch->next, 1)) < ch->n) s2_run(&ch->job[i], NULL);
   return 0;
 }
+
+static int s2_slow_busy; /* a call is using the slower units (one at a time for each precision) */
 #endif
 
 #define S2_MAX_PARTS 4
@@ -686,23 +700,30 @@ static void s2_gemm(int trans_a, int trans_b, BLASLONG m, BLASLONG n, BLASLONG k
 #ifdef SMP
   /* One thread per SME unit from 2^22 multiply-adds, each part at least four panels wide along the split. */
   const int big = jb.M > jb.N ? jb.M : jb.N;
+  int uneven = 0;
   if ((double)jb.M * jb.N * jb.K >= (double)(1 << 22)) {
     parts = s2_units();
-    const int avail = num_cpu_avail(3);
+    const int avail = num_cpu_avail(1); /* level 3 counts only the fastest clusters */
+    const int fast = sme_level3_threads(parts);
     if (parts > avail) parts = avail;
+    /* Two or more slower units join a single fast one from three chunks per thread, for one call at a time
+       (Apple M5 Pro). */
+    uneven = fast == 1 && parts > 2 && big / (4 * S2_VL) >= 3 * parts &&
+             __sync_bool_compare_and_swap(&s2_slow_busy, 0, 1);
+    if (!uneven && parts > fast) parts = fast;
     if (parts > big / (4 * S2_VL)) parts = big / (4 * S2_VL);
     if (parts > S2_MAX_PARTS) parts = S2_MAX_PARTS;
     if (parts < 1) parts = 1;
   }
   if (parts > 1) {
-    s2_job pj[S2_MAX_PARTS];
-    blas_arg_t args[S2_MAX_PARTS];
+    s2_job pj[8 * S2_MAX_PARTS];
     blas_queue_t queue[S2_MAX_PARTS];
     const int split_m = jb.M >= jb.N;
     const int total = split_m ? jb.M : jb.N;
-    const int step = s2_round_up((total + parts - 1) / parts, 4 * S2_VL);
+    const int chunks = uneven ? 8 * parts : parts; /* small ones limit the cost of finishing on a slower unit */
+    const int step = s2_round_up((total + chunks - 1) / chunks, 4 * S2_VL);
     int used = 0;
-    for (int p = 0, off = 0; p < parts && off < total; ++p, off += step) {
+    for (int p = 0, off = 0; p < chunks && off < total; ++p, off += step) {
       const int len = total - off < step ? total - off : step;
       pj[p] = jb;
       if (split_m) {
@@ -714,27 +735,27 @@ static void s2_gemm(int trans_a, int trans_b, BLASLONG m, BLASLONG n, BLASLONG k
         pj[p].B = jb.b_cols ? jb.B + (BLASLONG)off * jb.ldb : jb.B + off;
         pj[p].C = jb.C + off;
       }
-      memset(&args[p], 0, sizeof(args[p]));
-      args[p].common = &pj[p];
+      used = p + 1;
+    }
+    s2_chunks ch = {pj, used, 0};
+    blas_arg_t args = {.common = &ch};
+    if (parts > used) parts = used;
+    for (int p = 0; p < parts; ++p) {
       memset(&queue[p], 0, sizeof(queue[p]));
 #ifdef DOUBLE
       queue[p].mode = BLAS_DOUBLE | BLAS_REAL;
 #else
       queue[p].mode = BLAS_SINGLE | BLAS_REAL;
 #endif
+      if (uneven) queue[p].mode |= BLAS_SHORT_SPIN; /* spinning workers can keep the caller off the fast cluster */
       queue[p].routine = (void *)s2_routine;
-      queue[p].args = &args[p];
+      queue[p].args = &args;
       queue[p].next = &queue[p + 1];
-      used = p + 1;
     }
-    queue[used - 1].next = NULL;
-    void *buffer = blas_memory_alloc(0); /* the calling thread runs queue[0] on the workspace it passes */
-    if (buffer != NULL) {
-      queue[0].sa = (char *)buffer + GEMM_OFFSET_A;
-      exec_blas(used, queue);
-      blas_memory_free(buffer);
-      return;
-    }
+    queue[parts - 1].next = NULL;
+    exec_blas(parts, queue);
+    if (uneven) __atomic_store_n(&s2_slow_busy, 0, __ATOMIC_RELEASE);
+    return;
   }
 #endif
   s2_run(&jb, NULL);
