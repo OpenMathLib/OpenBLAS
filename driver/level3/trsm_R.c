@@ -43,14 +43,14 @@
 const static FLOAT dm1 = -1.;
 
 #ifdef CONJ
-#define GEMM_KERNEL   GEMM_KERNEL_R
+#define TRMM_GEMM_KERNEL   TRMM_GEMM_KERNEL_R
 #if (!defined(TRANSA) && defined(UPPER)) || (defined(TRANSA) && !defined(UPPER))
 #define TRSM_KERNEL   TRSM_KERNEL_RR
 #else
 #define TRSM_KERNEL   TRSM_KERNEL_RC
 #endif
 #else
-#define GEMM_KERNEL   GEMM_KERNEL_N
+#define TRMM_GEMM_KERNEL   TRMM_GEMM_KERNEL_N
 #if (!defined(TRANSA) && defined(UPPER)) || (defined(TRANSA) && !defined(UPPER))
 #define TRSM_KERNEL   TRSM_KERNEL_RN
 #else
@@ -122,7 +122,7 @@ int CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLO
       min_i = m;
       if (min_i > GEMM_P) min_i = GEMM_P;
 
-      GEMM_ITCOPY(min_l, min_i, b + (ls * ldb) * COMPSIZE, ldb, sa);
+      TRMM_ITCOPY(min_l, min_i, b + (ls * ldb) * COMPSIZE, ldb, sa);
 
       for(jjs = js; jjs < js + min_j; jjs += min_jj){
 	min_jj = min_j + js - jjs;
@@ -136,7 +136,7 @@ int CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLO
 	GEMM_OTCOPY(min_l, min_jj, a + (jjs + ls * lda) * COMPSIZE, lda, sb + min_l * (jjs - js) * COMPSIZE);
 #endif
 
-	GEMM_KERNEL(min_i, min_jj, min_l, dm1,
+	TRMM_GEMM_KERNEL(min_i, min_jj, min_l, dm1,
 #ifdef COMPLEX
 		    ZERO,
 #endif
@@ -148,9 +148,9 @@ int CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLO
 	min_i = m - is;
 	if (min_i > GEMM_P) min_i = GEMM_P;
 
-	GEMM_ITCOPY(min_l, min_i, b + (is + ls * ldb) * COMPSIZE, ldb, sa);
+	TRMM_ITCOPY(min_l, min_i, b + (is + ls * ldb) * COMPSIZE, ldb, sa);
 
-	GEMM_KERNEL(min_i, min_j, min_l, dm1,
+	TRMM_GEMM_KERNEL(min_i, min_j, min_l, dm1,
 #ifdef COMPLEX
 		    ZERO,
 #endif
@@ -164,7 +164,7 @@ int CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLO
       min_i = m;
       if (min_i > GEMM_P) min_i = GEMM_P;
 
-      GEMM_ITCOPY(min_l, min_i, b + (ls * ldb) * COMPSIZE, ldb, sa);
+      TRMM_ITCOPY(min_l, min_i, b + (ls * ldb) * COMPSIZE, ldb, sa);
 
 #ifndef TRANSA
       TRSM_OUNCOPY(min_l, min_l, a + (ls + ls * lda) * COMPSIZE, lda, 0, sb);
@@ -194,7 +194,7 @@ int CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLO
 		   sb + min_l * (min_l + jjs) * COMPSIZE);
 #endif
 
-      GEMM_KERNEL(min_i, min_jj, min_l, dm1,
+      TRMM_GEMM_KERNEL(min_i, min_jj, min_l, dm1,
 #ifdef COMPLEX
 		  ZERO,
 #endif
@@ -207,7 +207,7 @@ int CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLO
 	min_i = m - is;
 	if (min_i > GEMM_P) min_i = GEMM_P;
 
-	GEMM_ITCOPY(min_l, min_i, b + (is + ls * ldb) * COMPSIZE, ldb, sa);
+	TRMM_ITCOPY(min_l, min_i, b + (is + ls * ldb) * COMPSIZE, ldb, sa);
 
 	TRSM_KERNEL(min_i, min_l, min_l, dm1,
 #ifdef COMPLEX
@@ -217,7 +217,7 @@ int CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLO
 		    sb,
 		    b + (is + ls * ldb) * COMPSIZE, ldb, 0);
 
-	GEMM_KERNEL(min_i, min_j - min_l + js - ls, min_l, dm1,
+	TRMM_GEMM_KERNEL(min_i, min_j - min_l + js - ls, min_l, dm1,
 #ifdef COMPLEX
 		    ZERO,
 #endif
@@ -239,7 +239,7 @@ int CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLO
       min_i = m;
       if (min_i > GEMM_P) min_i = GEMM_P;
 
-      GEMM_ITCOPY(min_l, min_i, b + (ls * ldb) * COMPSIZE, ldb, sa);
+      TRMM_ITCOPY(min_l, min_i, b + (ls * ldb) * COMPSIZE, ldb, sa);
 
       for(jjs = js; jjs < js + min_j; jjs += min_jj){
 	min_jj = min_j + js - jjs;
@@ -253,7 +253,7 @@ int CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLO
 	GEMM_OTCOPY(min_l, min_jj, a + ((jjs - min_j) + ls * lda) * COMPSIZE, lda, sb + min_l * (jjs - js) * COMPSIZE);
 #endif
 
-	GEMM_KERNEL(min_i, min_jj, min_l, dm1,
+	TRMM_GEMM_KERNEL(min_i, min_jj, min_l, dm1,
 #ifdef COMPLEX
 		    ZERO,
 #endif
@@ -265,9 +265,9 @@ int CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLO
 	min_i = m - is;
 	if (min_i > GEMM_P) min_i = GEMM_P;
 
-	GEMM_ITCOPY(min_l, min_i, b + (is + ls * ldb) * COMPSIZE, ldb, sa);
+	TRMM_ITCOPY(min_l, min_i, b + (is + ls * ldb) * COMPSIZE, ldb, sa);
 
-	GEMM_KERNEL(min_i, min_j, min_l, dm1,
+	TRMM_GEMM_KERNEL(min_i, min_j, min_l, dm1,
 #ifdef COMPLEX
 		    ZERO,
 #endif
@@ -284,7 +284,7 @@ int CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLO
       min_i = m;
       if (min_i > GEMM_P) min_i = GEMM_P;
 
-      GEMM_ITCOPY(min_l, min_i, b + (ls * ldb) * COMPSIZE, ldb, sa);
+      TRMM_ITCOPY(min_l, min_i, b + (ls * ldb) * COMPSIZE, ldb, sa);
 
 #ifndef TRANSA
       TRSM_OLNCOPY(min_l, min_l,           a + (ls + ls * lda) * COMPSIZE, lda,
@@ -316,7 +316,7 @@ int CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLO
 		     sb + min_l * jjs * COMPSIZE);
 #endif
 
-	GEMM_KERNEL(min_i, min_jj, min_l, dm1,
+	TRMM_GEMM_KERNEL(min_i, min_jj, min_l, dm1,
 #ifdef COMPLEX
 		    ZERO,
 #endif
@@ -329,7 +329,7 @@ int CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLO
 	min_i = m - is;
 	if (min_i > GEMM_P) min_i = GEMM_P;
 
-	GEMM_ITCOPY(min_l, min_i, b + (is + ls * ldb) * COMPSIZE, ldb, sa);
+	TRMM_ITCOPY(min_l, min_i, b + (is + ls * ldb) * COMPSIZE, ldb, sa);
 
 	TRSM_KERNEL(min_i, min_l, min_l, dm1,
 #ifdef COMPLEX
@@ -339,7 +339,7 @@ int CNAME(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLO
 		    sb + min_l * (min_j - js + ls) * COMPSIZE,
 		    b + (is + ls * ldb) * COMPSIZE, ldb, 0);
 
-	GEMM_KERNEL(min_i, min_j - js + ls, min_l, dm1,
+	TRMM_GEMM_KERNEL(min_i, min_j - js + ls, min_l, dm1,
 #ifdef COMPLEX
 		    ZERO,
 #endif
