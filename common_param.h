@@ -1317,6 +1317,9 @@ int (*shgemv_t) (BLASLONG, BLASLONG, float, hfloat16 *, BLASLONG, hfloat16 *, BL
 #if (BUILD_COMPLEX16==1)
   int    (*zgeadd_k) (BLASLONG, BLASLONG, double, double, double *, BLASLONG, double, double, double *, BLASLONG, BLASLONG, BLASLONG); 
 #endif
+
+  /* see GEMM_TRMM_COPY_DIFFERS; zero unless init_parameter sets them */
+  int sgemm_trmm_copy_differs, dgemm_trmm_copy_differs;
 } gotoblas_t;
 
 extern gotoblas_t *gotoblas;
@@ -1734,6 +1737,35 @@ extern gotoblas_t *gotoblas;
 #define GEMM_DEFAULT_UNROLL_M	CGEMM_DEFAULT_UNROLL_M
 #define GEMM_DEFAULT_UNROLL_N	CGEMM_DEFAULT_UNROLL_N
 #endif
+#endif
+
+/* Whether the inner copies of GEMM (GEMM_INCOPY, GEMM_ITCOPY) have another
+   layout than those of the TRMM and TRSM kernels (TRMM_INCOPY, TRMM_ITCOPY),
+   so that a buffer packed for one cannot be given to the other. A target
+   says so in param.h with SGEMM_DEFAULT_TRMM_COPY_DIFFERS and
+   DGEMM_DEFAULT_TRMM_COPY_DIFFERS. */
+#ifdef DYNAMIC_ARCH
+#define SGEMM_TRMM_COPY_DIFFERS	gotoblas -> sgemm_trmm_copy_differs
+#define DGEMM_TRMM_COPY_DIFFERS	gotoblas -> dgemm_trmm_copy_differs
+#else
+#ifdef SGEMM_DEFAULT_TRMM_COPY_DIFFERS
+#define SGEMM_TRMM_COPY_DIFFERS	SGEMM_DEFAULT_TRMM_COPY_DIFFERS
+#else
+#define SGEMM_TRMM_COPY_DIFFERS	0
+#endif
+#ifdef DGEMM_DEFAULT_TRMM_COPY_DIFFERS
+#define DGEMM_TRMM_COPY_DIFFERS	DGEMM_DEFAULT_TRMM_COPY_DIFFERS
+#else
+#define DGEMM_TRMM_COPY_DIFFERS	0
+#endif
+#endif
+
+#if defined(COMPLEX) || defined(XDOUBLE) || defined(HFLOAT16) || defined(BFLOAT16)
+#define GEMM_TRMM_COPY_DIFFERS	0
+#elif defined(DOUBLE)
+#define GEMM_TRMM_COPY_DIFFERS	DGEMM_TRMM_COPY_DIFFERS
+#else
+#define GEMM_TRMM_COPY_DIFFERS	SGEMM_TRMM_COPY_DIFFERS
 #endif
 
 #ifdef XDOUBLE

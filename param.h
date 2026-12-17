@@ -4105,6 +4105,13 @@ Until then, just keep it different than DGEMM_DEFAULT_UNROLL_N to keep copy rout
 
 #endif /* Cores */
 
+/* Targets that use kernel/arm64/KERNEL.ARMV8SVE: the real GEMM kernels take
+   interleaved inner copies, the TRMM and TRSM kernels the plain ones
+   (STRMMINCOPY, STRMMITCOPY, DTRMMINCOPY, DTRMMITCOPY there). */
+#if defined(ARMV8SVE) || defined(A64FX) || defined(ARMV9SME) || defined(CORTEXA510) || defined(CORTEXA710) || defined(CORTEXX2) || defined(NEOVERSEV1)
+#define SGEMM_DEFAULT_TRMM_COPY_DIFFERS 1
+#define DGEMM_DEFAULT_TRMM_COPY_DIFFERS 1
+#endif
 
 #endif /* ARMv8 */
 

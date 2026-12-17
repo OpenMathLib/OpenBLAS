@@ -989,6 +989,12 @@ gotoblas_t TABLE_NAME = {
 
 #if (ARCH_ARM64)
 static void init_parameter(void) {
+#ifdef SGEMM_DEFAULT_TRMM_COPY_DIFFERS
+  TABLE_NAME.sgemm_trmm_copy_differs = SGEMM_DEFAULT_TRMM_COPY_DIFFERS;
+#endif
+#ifdef DGEMM_DEFAULT_TRMM_COPY_DIFFERS
+  TABLE_NAME.dgemm_trmm_copy_differs = DGEMM_DEFAULT_TRMM_COPY_DIFFERS;
+#endif
 #if (BUILD_BFLOAT16)
   TABLE_NAME.sbgemm_p = SBGEMM_DEFAULT_P;
   TABLE_NAME.bgemm_p = BGEMM_DEFAULT_P;
