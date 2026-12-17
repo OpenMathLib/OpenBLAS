@@ -402,7 +402,7 @@ static void* blas_thread_server(void *arg){
 
   /* Thread identifier */
   BLASLONG  cpu = (BLASLONG)arg;
-  unsigned int last_tick;
+  unsigned int last_tick, timeout = thread_timeout;
   blas_queue_t	*queue;
 
 blas_queue_t *tscq;
@@ -446,7 +446,7 @@ blas_queue_t *tscq;
 	while(!tscq || tscq == 0x1) {
 	YIELDING;
 
-	if ((unsigned int)rpcc() - last_tick > thread_timeout) {
+	if ((unsigned int)rpcc() - last_tick > timeout) {
 
 
 	  if (!atomic_load_queue(&thread_status[cpu].queue)) {
@@ -485,6 +485,8 @@ blas_queue_t *tscq;
 #endif
 
   if(queue) {
+    /* BLAS_SHORT_SPIN: sleep sooner after this job (SME GEMM on units of unequal speed) */
+    timeout = (queue -> mode & BLAS_SHORT_SPIN) ? MIN(thread_timeout, (1U << 17)) : thread_timeout;
     exec_threads(cpu, queue, 0);
   }
 
