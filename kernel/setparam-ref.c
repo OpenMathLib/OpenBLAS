@@ -1046,6 +1046,25 @@ static void init_parameter(void) {
   TABLE_NAME.zgemm_r = ZGEMM_DEFAULT_R;
 #endif
 
+#ifdef GEMM_SVE_VL_PANELS
+  {
+    /* See GEMM_SVE_VL_PANELS in common_param.h */
+    BLASLONG vl = sve_vector_bytes();
+#if (BUILD_SINGLE == 1) || (BUILD_COMPLEX == 1)
+    SVE_VL_GEMM_BLOCKING(vl / 2, TABLE_NAME.sgemm_p, TABLE_NAME.sgemm_unroll_mn);
+#endif
+#if (BUILD_DOUBLE == 1) || (BUILD_COMPLEX16 == 1)
+    SVE_VL_GEMM_BLOCKING(vl / 4, TABLE_NAME.dgemm_p, TABLE_NAME.dgemm_unroll_mn);
+#endif
+#if BUILD_COMPLEX == 1
+    SVE_VL_GEMM_BLOCKING(vl / 4, TABLE_NAME.cgemm_p, TABLE_NAME.cgemm_unroll_mn);
+#endif
+#if BUILD_COMPLEX16 == 1
+    SVE_VL_GEMM_BLOCKING(vl / 8, TABLE_NAME.zgemm_p, TABLE_NAME.zgemm_unroll_mn);
+#endif
+  }
+#endif
+
 #ifdef EXPRECISION
   TABLE_NAME.qgemm_p = QGEMM_DEFAULT_P;
   TABLE_NAME.xgemm_p = XGEMM_DEFAULT_P;
