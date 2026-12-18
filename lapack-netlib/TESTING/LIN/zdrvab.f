@@ -149,6 +149,7 @@
       SUBROUTINE ZDRVAB( DOTYPE, NM, MVAL, NNS,
      $                   NSVAL, THRESH, NMAX, A, AFAC, B,
      $                   X, WORK, RWORK, SWORK, IWORK, NOUT )
+      IMPLICIT NONE
 *
 *  -- LAPACK test routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -170,6 +171,8 @@
 *  =====================================================================
 *
 *     .. Parameters ..
+      INTEGER            DP
+      PARAMETER          ( DP = KIND( 0.0D0 ) )
       DOUBLE PRECISION   ZERO
       PARAMETER          ( ZERO = 0.0D+0 )
       INTEGER            NTYPES
@@ -192,13 +195,19 @@
 *     ..
 *     .. Local Variables ..
       INTEGER            ITER, KASE
+      INTEGER            TI, TINFO, TITER
+      LOGICAL            TBAD
+      COMPLEX*16         TA( 2, 2 ), TB( 2, 1 ), TW( 2, 1 ), TX( 2, 1 )
+      COMPLEX            TSW( 6 )
+      INTEGER            TIP( 2 )
+      DOUBLE PRECISION   TRW( 2 )
 *     ..
 *     .. External Subroutines ..
       EXTERNAL           ALAERH, ALAHD, ZGET08, ZLACPY, ZLARHS, ZLASET,
-     $                   ZLATB4, ZLATMS
+     $                   ZLATB4, ZLATMS, ZCGESV
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          DCMPLX, DBLE, MAX, MIN, SQRT
+      INTRINSIC          ABS, CMPLX, DBLE, MAX, MIN, SQRT
 *     ..
 *     .. Scalars in Common ..
       LOGICAL            LERR, OK
@@ -288,8 +297,9 @@
                      A( IOFF+I ) = ZERO
    20             CONTINUE
                ELSE
-                  CALL ZLASET( 'Full', M, N-IZERO+1, DCMPLX(ZERO),
-     $                         DCMPLX(ZERO), A( IOFF+1 ), LDA )
+                  CALL ZLASET( 'Full', M, N-IZERO+1,
+     $                         CMPLX(ZERO,KIND=DP), CMPLX(ZERO,KIND=DP),
+     $                         A( IOFF+1 ), LDA )
                END IF
             ELSE
                IZERO = 0
@@ -383,6 +393,35 @@
   100    CONTINUE
   120 CONTINUE
 *
+*     Check that a single precision solve that overflows is
+*     detected and that the routine falls back to double precision.
+*     For A = diag( 1e-30, 1e-30 ) and B = 1e30, the solution X = 1e60
+*     is representable in double but not in single precision, so the
+*     single precision solve returns Inf.  We want ITER < 0, INFO = 0
+*     and X correct to double precision.
+*
+      TA( 1, 1 ) = 1.0D-30
+      TA( 2, 1 ) = ZERO
+      TA( 1, 2 ) = ZERO
+      TA( 2, 2 ) = 1.0D-30
+      TB( 1, 1 ) = 1.0D+30
+      TB( 2, 1 ) = 1.0D+30
+      SRNAMT = 'ZCGESV'
+      CALL ZCGESV( 2, 1, TA, 2, TIP, TB, 2, TX, 2, TW, TSW,
+     $             TRW, TITER, TINFO )
+      TBAD = TINFO.NE.0 .OR. TITER.GE.0
+      DO 130 TI = 1, 2
+         IF( .NOT.( ABS( TX( TI, 1 )-1.0D+60 ).LE.1.0D+50 ) )
+     $      TBAD = .TRUE.
+  130 CONTINUE
+      NRUN = NRUN + 1
+      IF( TBAD ) THEN
+         IF( NFAIL.EQ.0 .AND. NERRS.EQ.0 )
+     $      CALL ALAHD( NOUT, PATH )
+         WRITE( NOUT, FMT = 9987 )'ZCGESV', TITER, TINFO
+         NFAIL = NFAIL + 1
+      END IF
+*
 *     Print a summary of the results.
 *
       IF( NFAIL.GT.0 ) THEN
@@ -396,6 +435,9 @@
 *
  9998 FORMAT( ' TRANS=''', A1, ''', N =', I5, ', NRHS=', I3, ', type ',
      $      I2, ', test(', I2, ') =', G12.5 )
+ 9987 FORMAT( ' *** ', A6, ' did not fall back to double precision',
+     $      ' when the single precision solve overflowed: ITER =',
+     $      I5, ', INFO =', I5 )
  9996 FORMAT( 1X, A6, ': ', I6, ' out of ', I6,
      $      ' tests failed to pass the threshold' )
  9995 FORMAT( /1X, 'All tests for ', A6,
