@@ -220,21 +220,6 @@ typedef struct Namelist Namelist;
 //#define mymaxloc_(w,s,e,n) {if (sizeof(*(w)) == sizeof(double)) dmaxloc_((w),*(s),*(e),n); else dmaxloc_((w),*(s),*(e),n);}
 #define mymaxloc(w,s,e,n) {dmaxloc_(w,*(s),*(e),n)}
 
-/* procedure parameter types for -A and -C++ */
-
-
-#ifdef __cplusplus
-typedef logical (*L_fp)(...);
-#else
-typedef logical (*L_fp)();
-#endif
-/*  -- translated by f2c (version 20000121).
-   You must link the resulting object file with the libraries:
-	-lf2c -lm   (in that order)
-*/
-
-
-
 
 /* Table of constant values */
 
@@ -250,7 +235,6 @@ matrices</b> */
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download SSBEVD + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/ssbevd.
 f"> */
@@ -261,7 +245,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/ssbevd.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -284,12 +267,6 @@ f"> */
 /* > a real symmetric band matrix A. If eigenvectors are desired, it uses */
 /* > a divide and conquer algorithm. */
 /* > */
-/* > The divide and conquer algorithm makes very mild assumptions about */
-/* > floating point arithmetic. It will work on machines with a guard */
-/* > digit in add/subtract, or on those binary machines without guard */
-/* > digits which subtract like the Cray X-MP, Cray Y-MP, Cray C-90, or */
-/* > Cray-2. It could conceivably fail on hexadecimal or decimal machines */
-/* > without guard digits, but we know of none. */
 /* > \endverbatim */
 
 /*  Arguments: */
@@ -429,9 +406,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date December 2016 */
-
-/* > \ingroup realOTHEReigen */
+/* > \ingroup hbevd */
 
 /*  ===================================================================== */
 /* Subroutine */ void ssbevd_(char *jobz, char *uplo, integer *n, integer *kd, 
@@ -443,6 +418,7 @@ f"> */
     real r__1;
 
     /* Local variables */
+    real eps;
     integer inde;
     real anrm, rmin, rmax, sigma;
     extern logical lsame_(char *, char *);
@@ -470,13 +446,12 @@ f"> */
 	    integer *);
     real smlnum;
     logical lquery;
-    real eps;
+    extern real sroundup_lwork__(integer *);
 
 
-/*  -- LAPACK driver routine (version 3.7.0) -- */
+/*  -- LAPACK driver routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -486,11 +461,11 @@ f"> */
 
     /* Parameter adjustments */
     ab_dim1 = *ldab;
-    ab_offset = 1 + ab_dim1 * 1;
+    ab_offset = 1 + ab_dim1;
     ab -= ab_offset;
     --w;
     z_dim1 = *ldz;
-    z_offset = 1 + z_dim1 * 1;
+    z_offset = 1 + z_dim1;
     z__ -= z_offset;
     --work;
     --iwork;
@@ -525,12 +500,12 @@ f"> */
 	*info = -4;
     } else if (*ldab < *kd + 1) {
 	*info = -6;
-    } else if (*ldz < 1 || (wantz && *ldz < *n)) {
+    } else if (*ldz < 1 || wantz && *ldz < *n) {
 	*info = -9;
     }
 
     if (*info == 0) {
-	work[1] = (real) lwmin;
+	work[1] = sroundup_lwork__(&lwmin);
 	iwork[1] = liwmin;
 
 	if (*lwork < lwmin && ! lquery) {
@@ -555,7 +530,11 @@ f"> */
     }
 
     if (*n == 1) {
-	w[1] = ab[ab_dim1 + 1];
+	if (lower) {
+	    w[1] = ab[ab_dim1 + 1];
+	} else {
+	    w[1] = ab[*kd + 1 + ab_dim1];
+	}
 	if (wantz) {
 	    z__[z_dim1 + 1] = 1.f;
 	}
@@ -620,7 +599,7 @@ f"> */
 	sscal_(n, &r__1, &w[1], &c__1);
     }
 
-    work[1] = (real) lwmin;
+    work[1] = sroundup_lwork__(&lwmin);
     iwork[1] = liwmin;
     return;
 
