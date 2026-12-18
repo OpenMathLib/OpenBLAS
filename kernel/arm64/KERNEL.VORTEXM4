@@ -1,7 +1,7 @@
 include $(KERNELDIR)/KERNEL.NEOVERSEN1
 
-# SME2 level-3 kernels (GEMM_UNROLL_M 64 real, 16 complex; GEMM_UNROLL_N one streaming vector); GCC keeps NEON
-ifneq ($(C_COMPILER), GCC)
+# SME2 level-3 kernels (GEMM_UNROLL_M 64 real, 16 complex; GEMM_UNROLL_N one streaming vector); GCC before 16 keeps NEON
+ifeq ($(VORTEXM4_SME), 1)
 SGEMMKERNEL    = gemm_kernel_sme2.c
 STRMMKERNEL    = gemm_kernel_sme2.c
 SGEMMINCOPY    = gemm_ncopy_sme2.c

@@ -409,6 +409,7 @@ GCCVERSIONGTEQ11 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 11)
 GCCVERSIONGTEQ12 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 12)
 GCCVERSIONGTEQ13 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 13)
 GCCVERSIONGTEQ14 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 14)
+GCCVERSIONGTEQ16 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 16)
 # Note that the behavior of -dumpversion is compile-time-configurable for
 # gcc-7.x and newer. Use -dumpfullversion there
 ifeq ($(GCCVERSIONGTEQ7),1)
@@ -422,9 +423,22 @@ GCCMINORVERSIONGTEQ4 := $(shell expr `$(CC) $(GCCDUMPVERSION_PARAM) | cut -f2 -d
 GCCMINORVERSIONGTEQ7 := $(shell expr `$(CC) $(GCCDUMPVERSION_PARAM) | cut -f2 -d.` \>= 7)
 endif
 
+# The SME kernels of VORTEXM4 are built without SVE, which needs clang, or GCC 16 and later
+# (not on macOS, where the libgcc of GCC lacks the SME support routines such as __arm_tpidr2_save)
+VORTEXM4_SME = 1
+ifeq ($(C_COMPILER), GCC)
+ifneq ($(GCCVERSIONGTEQ16), 1)
+VORTEXM4_SME = 0
+endif
+ifeq ($(OSNAME), Darwin)
+VORTEXM4_SME = 0
+endif
+endif
+
 ifeq ($(C_COMPILER), CLANG)
 CLANGVERSIONGTEQ9 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 9)
 CLANGVERSIONGTEQ12 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 12)
+CLANGVERSIONGTEQ19 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 19)
 ifeq ($(F_COMPILER), GFORTRAN)
 GCCVERSIONGT4 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \> 4)
 endif
@@ -740,6 +754,17 @@ DYNAMIC_CORE += ARMV9SME
 ifeq ($(OSNAME), Darwin)
 ifneq ($(C_COMPILER), GCC)
 DYNAMIC_CORE += VORTEXM4
+endif
+endif
+# SME without SVE, as on Apple cores in a virtual machine (LLVM supports this from version 19)
+ifeq ($(OSNAME), Linux)
+ifeq ($(VORTEXM4_SME), 1)
+ifneq ($(C_COMPILER)$(CLANGVERSIONGTEQ19), CLANG0)
+DYNAMIC_CORE += VORTEXM4
+ifndef DYNAMIC_LIST
+CCOMMON_OPT += -DDYN_VORTEXM4
+endif
+endif
 endif
 endif
 endif

@@ -80,7 +80,7 @@ static void gvn_neon(BLASLONG m, BLASLONG n, FLOAT alpha, const FLOAT *a, BLASLO
 #endif
 
 #ifdef HAVE_SME2_GEMM
-#pragma clang attribute push(__attribute__((target("sme2"))), apply_to = function)
+S2_TARGET_PUSH
 
 /* Columns per 128-bit segment of x, used by the indexed FMLA. */
 #ifdef DOUBLE
@@ -134,7 +134,7 @@ __arm_new("za") __arm_locally_streaming static void gvn_sme2(BLASLONG m, BLASLON
   }
 }
 
-#pragma clang attribute pop
+S2_TARGET_POP
 #endif
 
 int CNAME(BLASLONG m, BLASLONG n, BLASLONG dummy1, FLOAT alpha, FLOAT *a, BLASLONG lda, FLOAT *x, BLASLONG inc_x,

@@ -78,7 +78,7 @@ static inline FLOAT s2b_cvt(IFLOAT h) {
 #endif
 
 /* The file is built with the SME flags of its target (no SME2); the functions here enable SME2 themselves. */
-#pragma clang attribute push(__attribute__((target("sme2"))), apply_to = function)
+S2_TARGET_PUSH
 
 S2_INL void s2b_op(const int SUB, int t, svbool_t p, svbfloat16_t b, svbfloat16_t a) S2_S S2_ZA {
   switch (t) {
@@ -136,7 +136,7 @@ __arm_new("za") __arm_locally_streaming static void s2b_drive(BLASLONG m, BLASLO
   }
 }
 
-#pragma clang attribute pop
+S2_TARGET_POP
 #endif
 
 static void s2b_loops(BLASLONG m, BLASLONG n, BLASLONG k, FLOAT alpha, const IFLOAT *sa, const IFLOAT *sb, FLOAT *C,

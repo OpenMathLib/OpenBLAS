@@ -33,6 +33,20 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #ifndef COMMON_ARM64
 #define COMMON_ARM64
 
+/* The SME kernels of VORTEXM4 are built without SVE, which needs clang, or GCC 16 and later
+   (not on macOS, where the libgcc of GCC lacks the SME support routines such as __arm_tpidr2_save) */
+#if defined(__clang__) || (defined(__GNUC__) && __GNUC__ >= 16 && !defined(__APPLE__))
+#define VORTEXM4_SME_KERNELS 1
+#endif
+
+/* SME without SVE: GCC 16 gets the vector length for the unwind information of a locally streaming function
+   from a call to __arm_get_current_vg in its prologue, but does not save the link register for that call
+   when the function is otherwise a leaf, so the function returns into itself. Keeping the frame record in
+   leaf functions makes it save the link register. */
+#if defined(__GNUC__) && !defined(__clang__) && defined(__ARM_FEATURE_SME) && !defined(__ARM_FEATURE_SVE)
+#pragma GCC target("no-omit-leaf-frame-pointer")
+#endif
+
 #ifdef C_MSVC
 #include <intrin.h>
 #define MB __dmb(_ARM64_BARRIER_ISH)

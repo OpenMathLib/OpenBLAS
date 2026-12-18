@@ -81,7 +81,7 @@ static void s2t_block_ref(BLASLONG ku, const FLOAT *au, const FLOAT *bu, const F
 }
 
 #ifdef HAVE_SME2_GEMM
-#pragma clang attribute push(__attribute__((target("sme2"))), apply_to = function)
+S2_TARGET_PUSH
 
 /* The solve in ZA; tile rows are columns of C. */
 S2_INL void s2t_solve(const int TN, const FLOAT *t, FLOAT *x, int wm, int wn) S2_S S2_ZA {
@@ -158,7 +158,7 @@ static const s2t_bfn s2t_blk[S2_NT] = {s2t_blk_1, s2t_blk_2, s2t_blk_3, s2t_blk_
 static const s2t_bfn s2t_blk[S2_NT] = {s2t_blk_1, s2t_blk_2, s2t_blk_3, s2t_blk_4};
 #endif
 
-#pragma clang attribute pop
+S2_TARGET_POP
 #endif
 
 static void s2t_block(int sme, BLASLONG ku, const FLOAT *au, const FLOAT *bu, const FLOAT *t, FLOAT *x, int wm, int wn,
