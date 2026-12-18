@@ -276,9 +276,9 @@ int /* Main program */ main(void)
 {
     /* Initialized data */
 
-    static char snames[9][13] = {"cblas_cgemm3m ", "cblas_chemm ", "cblas_csymm ", 
-	    "cblas_ctrmm ", "cblas_ctrsm ", "cblas_cherk ", "cblas_csyrk ", 
-	    "cblas_cher2k", "cblas_csyr2k"};
+    static char snames[9][14] = {"cblas_cgemm3m", "cblas_chemm  ", "cblas_csymm  ",
+	    "cblas_ctrmm  ", "cblas_ctrsm  ", "cblas_cherk  ",
+	    "cblas_csyrk  ", "cblas_cher2k ", "cblas_csyr2k "};
 
     /* System generated locals */
     integer i__1, i__2, i__3, i__4, i__5;
@@ -330,7 +330,7 @@ int /* Main program */ main(void)
     complex aa[4225], ab[8450]	/* was [65][130] */, bb[4225], cc[4225], as[
 	    4225], bs[4225], cs[4225], ct[65];
     logical sfatal, corder;
-    char snamet[12], transa[1], transb[1];
+    char snamet[14], transa[1], transb[1];
     real thresh;
     logical rorder;
     extern /* Subroutine */ int cc3chke_(char *);
@@ -523,14 +523,15 @@ L30:
    if (! fgets(line,80,stdin)) {
 	goto L60;
     }
-   i__1 = sscanf(line,"%12c %c",snamet,&tmpchar);
+   i__1 = sscanf(line,"%13c %c",snamet,&tmpchar);
+   snamet[13] = '\0';
    ltestt=FALSE_;
    if (tmpchar=='T')ltestt=TRUE_;
     if (i__1 < 2) {
 	goto L60;
     }
     for (i__ = 1; i__ <= 9; ++i__) {
-	if (s_cmp(snamet, snames[i__ - 1] , (ftnlen)12, (ftnlen)12) == 
+	if (s_cmp(snamet, snames[i__ - 1] , (ftnlen)13, (ftnlen)13) == 
 		0) {
 	    goto L50;
 	}
@@ -670,7 +671,7 @@ L80:
     for (isnum = 1; isnum <= 9; ++isnum) {
 	if (! ltest[isnum - 1]) {
 /*           Subprogram is not to be tested. */
-           printf("%12s WAS NOT TESTED\n",snames[isnum-1]);
+           printf("%13s WAS NOT TESTED\n",snames[isnum-1]);
 	} else {
 	    s_copy(srnamc_1.srnamt, snames[isnum - 1], (ftnlen)12, (
 		    ftnlen)12);
@@ -781,11 +782,13 @@ L190:
 
 L210:
     printf("\n****** FATAL ERROR - TESTS ABANDONED ******\n");
+    fatal = TRUE_;
     goto L230;
 
 L220:
     printf("AMEND DATA FILE OR INCREASE ARRAY SIZES IN PROGRAM\n");
     printf("****** TESTS ABANDONED ******\n");
+    fatal = TRUE_;
 L230:
     if (trace) {
 /*	cl__1.cerr = 0;
@@ -798,7 +801,7 @@ L230:
     cl__1.csta = 0;
     f_clos(&cl__1);
     s_stop("", (ftnlen)0);*/
-     exit(0);
+     exit(fatal ? 1 : 0);
 
 /*     End of CBLAT3. */
 
