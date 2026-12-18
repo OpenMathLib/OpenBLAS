@@ -258,8 +258,6 @@ typedef struct Namelist Namelist;
 */
 
 
-
-
 /* Table of constant values */
 
 static doublecomplex c_b1 = {-1.,0.};
@@ -273,7 +271,6 @@ static integer c__1 = 1;
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download ZCPOSV + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/zcposv.
 f"> */
@@ -284,7 +281,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/zcposv.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -441,7 +437,9 @@ f"> */
 /* >               -1 : the routine fell back to full precision for */
 /* >                    implementation- or machine-specific reasons */
 /* >               -2 : narrowing the precision induced an overflow, */
-/* >                    the routine fell back to full precision */
+/* >                    or the single precision solution or its */
+/* >                    residual was not finite (Inf or NaN), the */
+/* >                    routine fell back to full precision */
 /* >               -3 : failure of CPOTRF */
 /* >               -31: stop the iterative refinement after the 30th */
 /* >                    iterations */
@@ -454,10 +452,10 @@ f"> */
 /* >          INFO is INTEGER */
 /* >          = 0:  successful exit */
 /* >          < 0:  if INFO = -i, the i-th argument had an illegal value */
-/* >          > 0:  if INFO = i, the leading minor of order i of */
-/* >                (COMPLEX*16) A is not positive definite, so the */
-/* >                factorization could not be completed, and the solution */
-/* >                has not been computed. */
+/* >          > 0:  if INFO = i, the leading principal minor of order i */
+/* >                of (COMPLEX*16) A is not positive, so the factorization */
+/* >                could not be completed, and the solution has not been */
+/* >                computed. */
 /* > \endverbatim */
 
 /*  Authors: */
@@ -468,9 +466,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date June 2016 */
-
-/* > \ingroup complex16POsolve */
+/* > \ingroup posv_mixed */
 
 /*  ===================================================================== */
 /* Subroutine */ void zcposv_(char *uplo, integer *n, integer *nrhs, 
@@ -484,10 +480,11 @@ f"> */
     doublereal d__1, d__2;
 
     /* Local variables */
-    doublereal anrm;
+    integer i__;
+    doublereal cte, eps, anrm, ovfl;
     integer ptsa;
     doublereal rnrm, xnrm;
-    integer ptsx, i__;
+    integer ptsx;
     extern logical lsame_(char *, char *);
     integer iiter;
     extern /* Subroutine */ void zhemm_(char *, char *, integer *, integer *, 
@@ -504,23 +501,18 @@ f"> */
 	    integer *, doublereal *);
     extern integer izamax_(integer *, doublecomplex *, integer *);
     extern /* Subroutine */ void cpotrf_(char *, integer *, complex *, integer 
-	    *, integer *);
-    extern void zlacpy_(char *, integer *, integer *, 
+	    *, integer *), zlacpy_(char *, integer *, integer *, 
 	    doublecomplex *, integer *, doublecomplex *, integer *), 
 	    cpotrs_(char *, integer *, integer *, complex *, integer *, 
-	    complex *, integer *, integer *);
-    extern void zpotrf_(char *, integer 
-	    *, doublecomplex *, integer *, integer *);
-    extern void zpotrs_(char *,
+	    complex *, integer *, integer *), zpotrf_(char *, integer 
+	    *, doublecomplex *, integer *, integer *), zpotrs_(char *,
 	     integer *, integer *, doublecomplex *, integer *, doublecomplex *
 	    , integer *, integer *);
-    doublereal cte, eps;
 
 
-/*  -- LAPACK driver routine (version 3.8.0) -- */
+/*  -- LAPACK driver routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     June 2016 */
 
 
 /*  ===================================================================== */
@@ -533,16 +525,16 @@ f"> */
 
     /* Parameter adjustments */
     work_dim1 = *n;
-    work_offset = 1 + work_dim1 * 1;
+    work_offset = 1 + work_dim1;
     work -= work_offset;
     a_dim1 = *lda;
-    a_offset = 1 + a_dim1 * 1;
+    a_offset = 1 + a_dim1;
     a -= a_offset;
     b_dim1 = *ldb;
-    b_offset = 1 + b_dim1 * 1;
+    b_offset = 1 + b_dim1;
     b -= b_offset;
     x_dim1 = *ldx;
-    x_offset = 1 + x_dim1 * 1;
+    x_offset = 1 + x_dim1;
     x -= x_offset;
     --swork;
     --rwork;
@@ -590,6 +582,7 @@ f"> */
 
     anrm = zlanhe_("I", uplo, n, &a[a_offset], lda, &rwork[1]);
     eps = dlamch_("Epsilon");
+    ovfl = dlamch_("Overflow");
     cte = anrm * eps * sqrt((doublereal) (*n)) * 1.;
 
 /*     Set the indices PTSA, PTSX for referencing SA and SX in SWORK. */
@@ -654,6 +647,10 @@ f"> */
 	rnrm = (d__1 = work[i__2].r, abs(d__1)) + (d__2 = d_imag(&work[
 		izamax_(n, &work[i__ * work_dim1 + 1], &c__1) + i__ * 
 		work_dim1]), abs(d__2));
+	if (! (xnrm <= ovfl && rnrm <= ovfl)) {
+	    *iter = -2;
+	    goto L40;
+	}
 	if (rnrm > xnrm * cte) {
 	    goto L10;
 	}
@@ -715,6 +712,10 @@ L10:
 	    rnrm = (d__1 = work[i__2].r, abs(d__1)) + (d__2 = d_imag(&work[
 		    izamax_(n, &work[i__ * work_dim1 + 1], &c__1) + i__ * 
 		    work_dim1]), abs(d__2));
+	    if (! (xnrm <= ovfl && rnrm <= ovfl)) {
+		*iter = -2;
+		goto L40;
+	    }
 	    if (rnrm > xnrm * cte) {
 		goto L20;
 	    }
@@ -756,7 +757,7 @@ L40:
 
     return;
 
-/*     End of ZCPOSV. */
+/*     End of ZCPOSV */
 
 } /* zcposv_ */
 
