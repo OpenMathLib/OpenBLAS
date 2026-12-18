@@ -654,6 +654,8 @@
      $                   NERRS, NMATS, NMAX, NSPLIT, NTEST, NTESTT,
      $                   SMLSAV
       DOUBLE PRECISION   RNAN, RONE
+      DOUBLE PRECISION   POLES( 4 ), UPDATE( 4 ), DIST( 4 )
+      LOGICAL            POLESOK
       DOUBLE PRECISION   ABSTOL, ANINV, ANORM, COND, OVFL, RTOVFL,
      $                   RTUNFL, RZERO, TEMP1, TEMP2, TEMP3, TEMP4,
      $                   ULP, ULPINV, UNFL, VL, VU
@@ -676,6 +678,7 @@
       EXTERNAL           DISNAN, ILAENV, DLAMCH, DLARND, DSXT1
 *     ..
 *     .. External Subroutines ..
+      EXTERNAL           DLAED4
       EXTERNAL           DCHKSTEDS, DCOPY, DLACPY, DLASET, DLASUM,
      $                   DLATMR, DLATMS,
      $                   DOPGTR, DORGTR, DPTEQR, DSPT21, DSPTRD, DSTEBZ,
@@ -2244,6 +2247,27 @@
             NTESTT = NTESTT + 1
   330    CONTINUE
       END IF
+*
+*     Four-pole secular problem with a root close to a cluster of
+*     three poles. The distances returned by DLAED4 must preserve
+*     the spacing of these poles even after a large secular step.
+      POLES = (/ ZERO, TWO**(-36), TWO**(-36) + TWO**(-56), ONE /)
+      UPDATE = (/ TWO**(-16), TWO**(-28), TWO**(-29), ONE /)
+      UPDATE = UPDATE / SQRT( SUM( UPDATE**2 ) )
+      CALL DLAED4( 4, 3, POLES, UPDATE, DIST, HALF*HALF, TEMP1,
+     $             IINFO )
+      POLESOK = IINFO.EQ.0
+      IF( POLESOK ) THEN
+         POLESOK = ALL( ABS( ( DIST(1:2)-DIST(3) ) -
+     $                       ( POLES(1:2)-POLES(3) ) ).LE.
+     $             THRESH*ULP*MAX( ABS(DIST(1:2)), ABS(DIST(3)) ) )
+      END IF
+      IF( .NOT.POLESOK ) THEN
+         WRITE( NOUNIT, '(A,I6)' ) ' DLAED4: inconsistent pole' //
+     $                            ' distances, INFO=', IINFO
+         NERRS = NERRS + 1
+      END IF
+      NTESTT = NTESTT + 1
 *
       CALL DLASUM( 'DST', NOUNIT, NERRS, NTESTT )
       RETURN

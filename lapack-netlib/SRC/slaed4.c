@@ -220,30 +220,18 @@ typedef struct Namelist Namelist;
 //#define mymaxloc_(w,s,e,n) {if (sizeof(*(w)) == sizeof(double)) dmaxloc_((w),*(s),*(e),n); else dmaxloc_((w),*(s),*(e),n);}
 #define mymaxloc(w,s,e,n) {dmaxloc_(w,*(s),*(e),n)}
 
-/* procedure parameter types for -A and -C++ */
 
+/* Table of constant values */
 
-#ifdef __cplusplus
-typedef logical (*L_fp)(...);
-#else
-typedef logical (*L_fp)();
-#endif
-/*  -- translated by f2c (version 20000121).
-   You must link the resulting object file with the libraries:
-	-lf2c -lm   (in that order)
-*/
+static real c_b8 = 1.f;
 
-
-
-
-/* > \brief \b SLAED4 used by sstedc. Finds a single root of the secular equation. */
+/* > \brief \b SLAED4 used by SSTEDC. Finds a single root of the secular equation. */
 
 /*  =========== DOCUMENTATION =========== */
 
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download SLAED4 + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/slaed4.
 f"> */
@@ -254,7 +242,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/slaed4.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -369,9 +356,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date December 2016 */
-
-/* > \ingroup auxOTHERcomputational */
+/* > \ingroup laed4 */
 
 /* > \par Contributors: */
 /*  ================== */
@@ -388,32 +373,31 @@ f"> */
     real r__1;
 
     /* Local variables */
+    real a, b, c__;
+    integer j;
+    real w;
+    integer ii;
+    real dw, zz[3];
+    integer ip1;
+    real del, eta, phi, eps, tau, psi, eta1, eta2;
+    integer iim1, iip1;
     real dphi, dpsi;
     integer iter;
-    real temp, prew, temp1, a, b, c__;
-    integer j;
-    real w, dltlb, dltub, midpt;
+    real temp, prew, temp1, dltlb, dltub, midpt;
     integer niter;
     logical swtch;
     extern /* Subroutine */ void slaed5_(integer *, real *, real *, real *, 
 	    real *, real *), slaed6_(integer *, logical *, real *, real *, 
 	    real *, real *, real *, integer *);
     logical swtch3;
-    integer ii;
-    real dw;
     extern real slamch_(char *);
-    real zz[3];
     logical orgati;
     real erretm, rhoinv;
-    integer ip1;
-    real del, eta, phi, eps, tau, psi;
-    integer iim1, iip1;
 
 
-/*  -- LAPACK computational routine (version 3.7.0) -- */
+/*  -- LAPACK computational routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -576,9 +560,12 @@ f"> */
 	    c__ = abs(c__);
 	}
 	if (c__ == 0.f) {
-/*          ETA = B/A */
+/*           ETA = B/A */
 /*           ETA = RHO - TAU */
-	    eta = dltub - tau;
+/*           ETA = DLTUB - TAU */
+
+/*           Update proposed by Li, Ren-Cang: */
+	    eta = -w / (dpsi + dphi);
 	} else if (a >= 0.f) {
 	    eta = (a + sqrt((r__1 = a * a - b * 4.f * c__, abs(r__1)))) / (
 		    c__ * 2.f);
@@ -598,19 +585,33 @@ f"> */
 	}
 	temp = tau + eta;
 	if (temp > dltub || temp < dltlb) {
+	    eta1 = -w / (dpsi + dphi);
+	    temp = tau + eta1;
 	    if (w < 0.f) {
-		eta = (dltub - tau) / 2.f;
+		eta2 = (dltub - tau) / 2.f;
 	    } else {
-		eta = (dltlb - tau) / 2.f;
+		eta2 = (dltlb - tau) / 2.f;
+	    }
+	    if (dltlb <= temp && temp <= dltub) {
+
+/*                 If Newton step is within boundaries, */
+/*                 use the geometric mean of the distance */
+/*                 and keep the direction (sign). */
+
+		eta = r_sign(&c_b8, &eta1) * sqrt((abs(eta1))) * sqrt((abs(
+			eta2)));
+	    } else {
+		eta = eta2;
 	    }
 	}
+/*        Form all pole distances from the same shift. Updating them */
+/*        independently by ETA can retain roundoff from an earlier step. */
+	tau += eta;
 	i__1 = *n;
 	for (j = 1; j <= i__1; ++j) {
-	    delta[j] -= eta;
+	    delta[j] = d__[j] - d__[*i__] - tau;
 /* L50: */
 	}
-
-	tau += eta;
 
 /*        Evaluate PSI and the derivative DPSI */
 
@@ -687,13 +688,12 @@ f"> */
 		    eta = (dltlb - tau) / 2.f;
 		}
 	    }
+	    tau += eta;
 	    i__1 = *n;
 	    for (j = 1; j <= i__1; ++j) {
-		delta[j] -= eta;
+		delta[j] = d__[j] - d__[*i__] - tau;
 /* L70: */
 	    }
-
-	    tau += eta;
 
 /*           Evaluate PSI and the derivative DPSI */
 
@@ -977,9 +977,10 @@ f"> */
 
 	prew = w;
 
+	tau += eta;
 	i__1 = *n;
 	for (j = 1; j <= i__1; ++j) {
-	    delta[j] -= eta;
+	    delta[j] = d__[j] - d__[ii] - tau;
 /* L180: */
 	}
 
@@ -1016,7 +1017,7 @@ f"> */
 	temp = z__[ii] * temp;
 	w = rhoinv + phi + psi + temp;
 	erretm = (phi - psi) * 8.f + erretm + rhoinv * 2.f + abs(temp) * 3.f 
-		+ (r__1 = tau + eta, abs(r__1)) * dw;
+		+ abs(tau) * dw;
 
 	swtch = FALSE_;
 	if (orgati) {
@@ -1028,8 +1029,6 @@ f"> */
 		swtch = TRUE_;
 	    }
 	}
-
-	tau += eta;
 
 /*        Main loop to update the values of the array   DELTA */
 
@@ -1150,20 +1149,33 @@ f"> */
 	    }
 	    temp = tau + eta;
 	    if (temp > dltub || temp < dltlb) {
+		eta1 = -w / dw;
+		temp = tau + eta1;
 		if (w < 0.f) {
-		    eta = (dltub - tau) / 2.f;
+		    eta2 = (dltub - tau) / 2.f;
 		} else {
-		    eta = (dltlb - tau) / 2.f;
+		    eta2 = (dltlb - tau) / 2.f;
+		}
+		if (dltlb <= temp && temp <= dltub) {
+
+/*                 If Newton step is within boundaries, */
+/*                 use the geometric mean of the distance */
+/*                 and keep the direction (sign). */
+
+		    eta = r_sign(&c_b8, &eta1) * sqrt((abs(eta1))) * sqrt((
+			    abs(eta2)));
+		} else {
+		    eta = eta2;
 		}
 	    }
 
+	    tau += eta;
 	    i__1 = *n;
 	    for (j = 1; j <= i__1; ++j) {
-		delta[j] -= eta;
+		delta[j] = d__[j] - d__[ii] - tau;
 /* L210: */
 	    }
 
-	    tau += eta;
 	    prew = w;
 
 /*           Evaluate PSI and the derivative DPSI */
