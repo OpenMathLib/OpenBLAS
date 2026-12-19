@@ -187,6 +187,19 @@ endif()
 
 add_test(${OpenBLAS_utest_bin} ${CMAKE_CURRENT_BINARY_DIR}/${OpenBLAS_utest_bin})
 add_test(${OpenBLAS_utest_ext_bin} ${CMAKE_CURRENT_BINARY_DIR}/${OpenBLAS_utest_ext_bin})
+# a binary of its own, so that it runs before anything else has called BLAS
+if (WIN32 AND NOT (MSVC AND "${CMAKE_C_COMPILER_ID}" MATCHES Clang))
+  set(OpenBLAS_utest_startup_bin openblas_utest_startup)
+  add_executable(${OpenBLAS_utest_startup_bin} utest_main.c test_startup_buffers.c)
+  target_link_libraries(${OpenBLAS_utest_startup_bin} ${OpenBLAS_LIBNAME})
+  set_target_properties(${OpenBLAS_utest_startup_bin} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+  foreach (OUTPUTCONFIG ${CMAKE_CONFIGURATION_TYPES})
+    string(TOUPPER ${OUTPUTCONFIG} OUTPUTCONFIG)
+    set_target_properties(${OpenBLAS_utest_startup_bin} PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${OUTPUTCONFIG} ${CMAKE_CURRENT_BINARY_DIR})
+  endforeach()
+  add_test(${OpenBLAS_utest_startup_bin} ${CMAKE_CURRENT_BINARY_DIR}/${OpenBLAS_utest_startup_bin})
+endif()
+
 if (USE_OPENMP)
   add_test(NAME ${OpenBLAS_utest_bin}_omp_thread_limit
            COMMAND ${CMAKE_CURRENT_BINARY_DIR}/${OpenBLAS_utest_bin} omp_thread_limit)

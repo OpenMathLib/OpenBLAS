@@ -320,3 +320,6 @@ hheei <hheei@users.noreply.github.com>
 
 * Devanshi Jain <https://github.com/devanshi-code18>
   * [2026-12-14] Add AVX2+FMA small-matrix NT/TN/TT SGEMM kernels for AMD Zen (KERNEL.ZEN), extending the NN kernel from #6330
+
+* Kevin Ushey <https://github.com/kevinushey>
+  * [2026-12-18] On Windows, allocate the OpenMP thread server's work buffers on first use instead of at startup

@@ -99,7 +99,19 @@ extern int openblas_omp_adaptive_env(void);
 static _Atomic(void *) blas_thread_buffer[MAX_PARALLEL_NUMBER][MAX_CPU_NUMBER];
 static _Atomic _Bool blas_buffer_inuse[MAX_PARALLEL_NUMBER];
 
+/* On Windows blas_memory_alloc commits a buffer as soon as it allocates it, so sizing
+   the pool here charged BUFFER_SIZE of commit per thread to every process that loads
+   the library, whether or not it calls BLAS (#5587).  There each thread's buffer is
+   allocated the first time it runs a job, in exec_threads, and kept until
+   blas_thread_shutdown, so that resizing the pool never frees a buffer that a running
+   job may be using.  Not with USE_TLS, where a buffer belongs to the thread that
+   allocated it and is released when that thread exits. */
+#if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT) && !defined(USE_TLS)
+#define THREAD_BUFFERS_ON_FIRST_USE
+#endif
+
 static void adjust_thread_buffers(void) {
+#ifndef THREAD_BUFFERS_ON_FIRST_USE
 
   int i=0, j=0;
 
@@ -117,6 +129,7 @@ static void adjust_thread_buffers(void) {
       }
     }
   }
+#endif
 }
 
 /* OMP_THREAD_LIMIT caps every team below omp_get_max_threads(); the jobs of a threaded
@@ -355,12 +368,21 @@ static void exec_threads(int thread_num, blas_queue_t *queue, int buf_index){
   if ((sa == NULL) && (sb == NULL) && ((queue -> mode & BLAS_PTHREAD) == 0)) {
 
     pos= thread_num;
-    buffer = blas_thread_buffer[buf_index][pos];
+    //a team can outnumber MAX_CPU_NUMBER when OMP_NUM_THREADS exceeds NUM_THREADS, and
+    //with a dynamic OMP_SCHED any of its threads can pick up a job
+    buffer = pos < MAX_CPU_NUMBER ? blas_thread_buffer[buf_index][pos] : NULL;
 
     //fallback
     if(buffer==NULL) {
       buffer = blas_memory_alloc(2);
       release_flag=1;
+#ifdef THREAD_BUFFERS_ON_FIRST_USE
+      if(pos < MAX_CPU_NUMBER) {
+        //exec_blas holds buf_index for this call, so no other caller can use this slot
+        blas_thread_buffer[buf_index][pos] = buffer;
+        release_flag=0;
+      }
+#endif
     }
 
     if (sa == NULL) {
