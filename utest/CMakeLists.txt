@@ -139,6 +139,10 @@ set(OpenBLAS_utest_src
   ${OpenBLAS_utest_src}
   test_potrs.c
   )
+# test_potrf_workarea.c calls the single-threaded POTRF driver directly, which a shared libopenblas does not export
+if (BUILD_STATIC_LIBS)
+  set(OpenBLAS_utest_src ${OpenBLAS_utest_src} test_potrf_workarea.c)
+endif ()
 set(OpenBLAS_utest_ext_src
   ${OpenBLAS_utest_ext_src}
   ${DIR_EXT}/test_cspmv.c
