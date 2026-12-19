@@ -153,6 +153,7 @@ typedef struct blas_queue {
 
 extern int blas_server_avail;
 extern int blas_omp_number_max;
+int openblas_omp_adaptive_env(void);
 extern int blas_omp_threads_local;
 extern int blas_is_num_threads_set_explicitly;
 
@@ -217,7 +218,16 @@ static __inline int num_cpu_avail(int level) {
      in case the user hasn't made an explicit choice). */
   if (blas_is_num_threads_set_explicitly) {
 	  if (omp_in_parallel()) return 1;
-    return level >= 3 ? sme_level3_threads(blas_cpu_number) : blas_cpu_number;
+    /* but no more threads than the team of this thread gets: the jobs of a level-3
+       driver wait for each other, and those that no thread runs leave the others
+       waiting forever. Not when the jobs run on something else: with OMP_ADAPTIVE the
+       team is asked to have as many threads as there are jobs, and a threading callback
+       brings its own */
+    int explicit_nthreads = blas_cpu_number;
+    if (explicit_nthreads > omp_get_max_threads()
+        && !openblas_omp_adaptive_env() && !openblas_threads_callback_)
+      explicit_nthreads = omp_get_max_threads();
+    return level >= 3 ? sme_level3_threads(explicit_nthreads) : explicit_nthreads;
   }
 
 int openmp_nthreads;
