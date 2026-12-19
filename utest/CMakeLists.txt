@@ -171,11 +171,19 @@ if (${CMAKE_SYSTEM_NAME} STREQUAL "WindowsStore")
 set_target_properties( ${OpenBLAS_utest_bin} PROPERTIES COMPILE_DEFINITIONS "_CRT_SECURE_NO_WARNINGS")
 endif()
 
+# a binary of its own, so that it runs before anything else has called BLAS
+if (WIN32 AND NOT (MSVC AND "${CMAKE_C_COMPILER_ID}" MATCHES Clang))
+  set(OpenBLAS_utest_startup_bin openblas_utest_startup)
+  add_executable(${OpenBLAS_utest_startup_bin} utest_main.c test_startup_buffers.c)
+  target_link_libraries(${OpenBLAS_utest_startup_bin} ${OpenBLAS_LIBNAME})
+  add_test(${OpenBLAS_utest_startup_bin} ${CMAKE_CURRENT_BINARY_DIR}/${OpenBLAS_utest_startup_bin})
+endif()
+
 #Set output for utest
-set_target_properties( ${OpenBLAS_utest_bin} ${OpenBLAS_utest_ext_bin} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+set_target_properties( ${OpenBLAS_utest_bin} ${OpenBLAS_utest_ext_bin} ${OpenBLAS_utest_startup_bin} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 foreach (OUTPUTCONFIG ${CMAKE_CONFIGURATION_TYPES})
   string( TOUPPER ${OUTPUTCONFIG} OUTPUTCONFIG )
-  set_target_properties( ${OpenBLAS_utest_bin} ${OpenBLAS_utest_ext_bin} PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${OUTPUTCONFIG} ${CMAKE_CURRENT_BINARY_DIR})
+  set_target_properties( ${OpenBLAS_utest_bin} ${OpenBLAS_utest_ext_bin} ${OpenBLAS_utest_startup_bin} PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${OUTPUTCONFIG} ${CMAKE_CURRENT_BINARY_DIR})
 endforeach()
 
 if (MSVC AND BUILD_SHARED_LIBS)
