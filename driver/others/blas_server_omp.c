@@ -372,7 +372,7 @@ static void exec_threads(int thread_num, blas_queue_t *queue, int buf_index){
     //with a dynamic OMP_SCHED any of its threads can pick up a job
     buffer = pos < MAX_CPU_NUMBER ? blas_thread_buffer[buf_index][pos] : NULL;
 
-    //fallback
+    //no buffer cached for this thread
     if(buffer==NULL) {
       buffer = blas_memory_alloc(2);
       release_flag=1;

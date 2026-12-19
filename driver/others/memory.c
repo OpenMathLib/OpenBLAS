@@ -2856,56 +2856,6 @@ static MEMORY_TLS int memory_last_position = 0;
 #define MEMORY_CLAIM(p) __sync_bool_compare_and_swap((volatile int *)(p), 0, 1)
 #define MEMORY_RELEASE(p) __atomic_store_n((int *)(p), 0, __ATOMIC_RELEASE)
 #endif
-
-/* One-time setup for blas_memory_alloc, which gotoblas_init also calls in OpenMP builds */
-static void blas_memory_init(void){
-
-#if defined(WHEREAMI) && !defined(USE_OPENMP)
-  int position;
-#endif
-
-  if (!memory_initialized) {
-#if defined(SMP) && !defined(USE_OPENMP)
-    LOCK_COMMAND(&alloc_lock);
-    if (!memory_initialized) {
-#endif
-
-#if defined(WHEREAMI) && !defined(USE_OPENMP)
-    for (position = 0; position < NUM_BUFFERS; position ++){
-      memory[position].addr   = (void *)0;
-      memory[position].pos    = -1;
-      memory[position].used   = 0;
-      memory[position].lock   = 0;
-    }
-#endif
-
-#ifdef DYNAMIC_ARCH
-    gotoblas_dynamic_init();
-#endif
-
-#if defined(SMP) && defined(OS_LINUX) && !defined(NO_AFFINITY)
-    gotoblas_affinity_init();
-#endif
-
-#ifdef SMP
-    if (!blas_num_threads) blas_cpu_number = blas_get_cpu_number();
-#endif
-
-#if defined(ARCH_X86) || defined(ARCH_X86_64) || defined(ARCH_IA64) || defined(ARCH_MIPS64) || defined(ARCH_ARM64) || defined(ARCH_LOONGARCH64) || defined(ARCH_RISCV64)
-#ifndef DYNAMIC_ARCH
-    blas_set_parameter();
-#endif
-#endif
-
-    memory_initialized = 1;
-    WMB;
-#if defined(SMP) && !defined(USE_OPENMP)
-  }
-  UNLOCK_COMMAND(&alloc_lock);
-#endif
-  }
-}
-
 /*       Memory allocation routine           */
 /* procpos ... indicates where it comes from */
 /*                0 : Level 3 functions      */
@@ -2949,7 +2899,48 @@ void *blas_memory_alloc(int procpos){
   };
   void *(**func)(void *address);
 
-  blas_memory_init();
+  if (!memory_initialized) {
+    /* OpenMP builds lock this too: on Windows the OpenMP server allocates nothing at
+       startup, so several of its workers can make the first allocation at once */
+#ifdef SMP
+    LOCK_COMMAND(&alloc_lock);
+    if (!memory_initialized) {
+#endif
+
+#if defined(WHEREAMI) && !defined(USE_OPENMP)
+    for (position = 0; position < NUM_BUFFERS; position ++){
+      memory[position].addr   = (void *)0;
+      memory[position].pos    = -1;
+      memory[position].used   = 0;
+      memory[position].lock   = 0;
+    }
+#endif
+
+#ifdef DYNAMIC_ARCH
+    gotoblas_dynamic_init();
+#endif
+
+#if defined(SMP) && defined(OS_LINUX) && !defined(NO_AFFINITY)
+    gotoblas_affinity_init();
+#endif
+
+#ifdef SMP
+    if (!blas_num_threads) blas_cpu_number = blas_get_cpu_number();
+#endif
+
+#if defined(ARCH_X86) || defined(ARCH_X86_64) || defined(ARCH_IA64) || defined(ARCH_MIPS64) || defined(ARCH_ARM64) || defined(ARCH_LOONGARCH64) || defined(ARCH_RISCV64)
+#ifndef DYNAMIC_ARCH
+    blas_set_parameter();
+#endif
+#endif
+
+    memory_initialized = 1;
+    WMB;
+#ifdef SMP
+  }
+  UNLOCK_COMMAND(&alloc_lock);
+#endif
+}
 
 #ifdef DEBUG
   printf("Alloc Start ...\n");
@@ -3586,18 +3577,6 @@ void CONSTRUCTOR gotoblas_init(void) {
   if (blas_cpu_number == 0) blas_get_cpu_number();
 #ifdef SMP_SERVER
   if (blas_server_avail == 0) blas_thread_init();
-#endif
-#endif
-
-#ifdef USE_OPENMP
-  /* OpenMP builds run blas_memory_init without its lock, so finish it before any
-     BLAS call can: on Windows the OpenMP server allocates nothing at startup, so no
-     allocation has run it yet (see blas_server_omp.c) */
-  blas_memory_init();
-#ifdef DYNAMIC_ARCH
-  /* and the step blas_memory_alloc takes on its first call, whose check is unlocked;
-     gotoblas is set by now */
-  memory_initialized = 2;
 #endif
 #endif
 

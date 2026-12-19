@@ -32,12 +32,10 @@ THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 **********************************************************************************/
 
 /*
- * On Windows blas_memory_alloc commits a whole BUFFER_SIZE work area at once, so
- * the thread servers allocate a worker's work area when the worker first runs a
- * job, not when the library loads: allocating them at load time charges every
- * process that links OpenBLAS BUFFER_SIZE of commit per thread, whether or not it
- * ever calls BLAS (#5587).  This file is built into a binary of its own,
- * openblas_utest_startup, so that the check runs before any BLAS call.
+ * On Windows the thread servers allocate a worker's work area when the worker
+ * first runs a job, not when the library loads (#5587).  This file is built into
+ * a binary of its own, openblas_utest_startup, so that the check runs before any
+ * BLAS call.
  */
 
 #include "openblas_utest.h"
