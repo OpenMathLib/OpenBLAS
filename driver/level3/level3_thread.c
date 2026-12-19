@@ -254,15 +254,14 @@ static int inner_thread(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, 
   FLOAT *c;
   job_t *job = (job_t *)args -> common;
 
-  /* Cancellation token forwarded (by gemm_driver) from the thread that
+  /* Cancellation flag forwarded (by gemm_driver) from the thread that
    * issued this operation, or NULL.  Once cancellation is observed the
    * remaining compute (copy/kernel calls) is skipped, but every
    * synchronization point - buffer publication and flag clearing - is
    * still executed, so sibling threads never deadlock and the operation
    * finishes quickly with C left in an unspecified, partially-updated
    * state. */
-  size_t *cancel_slot = args -> cancel_slot;
-  size_t cancel_gen = args -> cancel_gen;
+  const unsigned char *cancel_flag = args -> cancel_flag;
   int cancelled = 0;
 
   BLASLONG nthreads_m;
@@ -329,7 +328,7 @@ static int inner_thread(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, 
     n_to   = range_n[mypos + 1];
   }
 
-  cancelled = openblas_cancel_poll(cancel_slot, cancel_gen);
+  cancelled = OPENBLAS_CANCELLED(cancel_flag);
 
   /* Multiply C by beta if needed (skipped when cancelled) */
   if (beta && !cancelled) {
@@ -360,7 +359,7 @@ static int inner_thread(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, 
   for(ls = 0; ls < k; ls += min_l){
 
     /* Poll for cancellation at block granularity */
-    if (!cancelled) cancelled = openblas_cancel_poll(cancel_slot, cancel_gen);
+    if (!cancelled) cancelled = OPENBLAS_CANCELLED(cancel_flag);
 
     /* Determine step size in k */
     min_l = k - ls;
@@ -414,7 +413,7 @@ static int inner_thread(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, 
       /* Fused operation to copy region of B into workspace and apply kernel
        * (skipped when cancelled; the buffer is still published below so
        * sibling threads do not stall) */
-      if (!cancelled) cancelled = openblas_cancel_poll(cancel_slot, cancel_gen);
+      if (!cancelled) cancelled = OPENBLAS_CANCELLED(cancel_flag);
       if (!cancelled)
         FUSED_KERNEL_OPERATION(min_i, MIN(n_to, js + div_n) - js, min_l, alpha,
 			       sa, buffer[bufferside], b, ldb, c, ldc, m_from, js, ls);
@@ -439,7 +438,7 @@ static int inner_thread(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, 
         /* Poll for cancellation between blocks; when cancelled, skip the
          * copy and kernel but keep iterating so the buffer is still
          * published below and sibling threads do not stall */
-	if (!cancelled) cancelled = openblas_cancel_poll(cancel_slot, cancel_gen);
+	if (!cancelled) cancelled = OPENBLAS_CANCELLED(cancel_flag);
 	if (!cancelled) {
 
         /* Copy part of local region of B into workspace */
@@ -492,7 +491,7 @@ static int inner_thread(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, 
 
           /* Apply kernel with local region of A and part of other region of B
            * (skipped when cancelled; the flag is still cleared below) */
-	  if (!cancelled) cancelled = openblas_cancel_poll(cancel_slot, cancel_gen);
+	  if (!cancelled) cancelled = OPENBLAS_CANCELLED(cancel_flag);
 	  if (!cancelled) {
 	  START_RPCC();
 	  KERNEL_OPERATION(min_i, MIN(range_n[current + 1]  - js,  div_n), min_l, alpha,
@@ -518,7 +517,7 @@ static int inner_thread(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, 
      * Note: First step has already been finished */
     for(is = m_from + min_i; is < m_to; is += min_i){
       /* Poll for cancellation between blocks */
-      if (!cancelled) cancelled = openblas_cancel_poll(cancel_slot, cancel_gen);
+      if (!cancelled) cancelled = OPENBLAS_CANCELLED(cancel_flag);
 
       min_i = m_to - is;
       if (min_i >= GEMM_P * 2) {
@@ -686,11 +685,9 @@ static int gemm_driver(blas_arg_t *args, BLASLONG *range_m, BLASLONG
   newarg.nthreads = args -> nthreads;
   newarg.common   = (void *)job;
 
-  /* Begin a cancellable generation on this (the calling, i.e. issuing)
-   * thread and forward it to the worker threads through the job
-   * arguments. */
-  newarg.cancel_gen = openblas_cancel_begin();
-  newarg.cancel_slot = openblas_cancel_self();
+  /* Forward the cancellation flag of this (the calling, i.e. issuing)
+   * thread to the worker threads through the job arguments. */
+  newarg.cancel_flag = openblas_get_thread_cancel_flag();
 #ifdef PARAMTEST
   newarg.gemm_p   = args -> gemm_p;
   newarg.gemm_q   = args -> gemm_q;
@@ -798,7 +795,7 @@ static int gemm_driver(blas_arg_t *args, BLASLONG *range_m, BLASLONG
     /* Skip the remaining column blocks once this operation has been
      * cancelled.  Each exec_blas() round is a full barrier, so bailing
      * out between rounds leaves the library in a consistent state. */
-    if (openblas_cancel_poll(newarg.cancel_slot, newarg.cancel_gen)) break;
+    if (OPENBLAS_CANCELLED(newarg.cancel_flag)) break;
   }
 
 #ifdef USE_ALLOC_HEAP
