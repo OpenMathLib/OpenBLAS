@@ -103,19 +103,25 @@ static void adjust_thread_buffers(void) {
 
   int i=0, j=0;
 
-  //adjust buffer for each thread
+  //a buffer stays until blas_thread_shutdown, also when the thread count drops: the call
+  //of another thread can be using it, and nothing here waits for that call
   for(i=0; i < MAX_PARALLEL_NUMBER; i++) {
     for(j=0; j < blas_cpu_number; j++){
       if(blas_thread_buffer[i][j] == NULL){
         blas_thread_buffer[i][j] = blas_memory_alloc(2);
       }
     }
+#ifdef USE_TLS
+    //except with USE_TLS, where a buffer is unmapped when the thread that allocated it
+    //exits: the buffers above the count are given back as before, so such a build
+    //keeps the race with the call of another thread
     for(; j < MAX_CPU_NUMBER; j++){
       if(blas_thread_buffer[i][j] != NULL){
         blas_memory_free(blas_thread_buffer[i][j]);
         blas_thread_buffer[i][j] = NULL;
       }
     }
+#endif
   }
 }
 
@@ -129,7 +135,8 @@ static int omp_thread_limit_cap(int num_threads) {
   return num_threads;
 }
 
-void goto_set_num_threads(int num_threads) {
+/* Returns the thread count that it set: another thread can change blas_cpu_number at any time */
+int blas_omp_set_num_threads(int num_threads) {
 
   if (num_threads < 1) num_threads = blas_num_threads;
 
@@ -151,6 +158,11 @@ void goto_set_num_threads(int num_threads) {
 #endif
 #endif
 
+  return num_threads;
+}
+
+void goto_set_num_threads(int num_threads) {
+  blas_omp_set_num_threads(num_threads);
 }
 OPENBLAS_EXPORT
 void openblas_set_num_threads(int num_threads) {

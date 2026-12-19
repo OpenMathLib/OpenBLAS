@@ -153,6 +153,7 @@ typedef struct blas_queue {
 
 extern int blas_server_avail;
 extern int blas_omp_number_max;
+int blas_omp_set_num_threads(int);
 int openblas_omp_adaptive_env(void);
 extern int blas_omp_threads_local;
 extern int blas_is_num_threads_set_explicitly;
@@ -250,11 +251,15 @@ int openmp_nthreads;
      openmp_nthreads = blas_omp_number_max;
      }
      if (blas_cpu_number != openmp_nthreads) {
-	  goto_set_num_threads(openmp_nthreads);
+	  openmp_nthreads = blas_omp_set_num_threads(openmp_nthreads);
   }
-#endif
+  /* not blas_cpu_number: a thread that calls at the same time can have set it to more
+     threads than the team of this one has */
+  return level >= 3 ? sme_level3_threads(openmp_nthreads) : openmp_nthreads;
+#else
 
   return level >= 3 ? sme_level3_threads(blas_cpu_number) : blas_cpu_number;
+#endif
 
 }
 
