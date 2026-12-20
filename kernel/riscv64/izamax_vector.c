@@ -100,6 +100,8 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #endif
 
 
+#include "index_first_rvv.h"
+
 BLASLONG CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
 {
         BLASLONG i=0, j=0;
@@ -141,9 +143,7 @@ BLASLONG CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
         v_res = VFREDMAXVS_FLOAT(v_max, v_res, gvl);
         maxf = EXTRACT_FLOAT(v_res);
         mask = VMFGEVF_FLOAT(v_max, maxf, gvl);
-        UINT_V_T compressed;
-        compressed = VCOMPRESS(v_max_index, mask, gvl);
-        max_index = VMV_X(compressed);
+        max_index = first_extreme_index(v_max_index, mask, gvl, j);
 
         if(j < n){
                 gvl = VSETVL(n-j);
