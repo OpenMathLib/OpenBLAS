@@ -33,6 +33,49 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "openblas_utest.h"
 
+/* A finite single-precision reduction identity can hide the winning
+ * index, even with only two double-precision inputs. */
+#if defined(CORE_RISCV64_ZVL128B) || defined(CORE_RISCV64_ZVL256B) || defined(CORE_X280)
+#include <math.h>
+#include <float.h>
+#ifdef BUILD_DOUBLE
+CTEST(index_range, real_double) {
+    blasint n = 2, inc = 1;
+    double x[2] = {0x1p901, 0x1p900};
+    ASSERT_EQUAL(2, BLASFUNC(idmin)(&n, x, &inc));
+    ASSERT_EQUAL(2, BLASFUNC(idamin)(&n, x, &inc));
+    x[0] = -x[0];
+    x[1] = -x[1];
+    ASSERT_EQUAL(2, BLASFUNC(idmax)(&n, x, &inc));
+}
+#endif
+#ifdef BUILD_COMPLEX16
+CTEST(index_range, complex_double) {
+    blasint n = 2, inc = 1;
+    double x[4] = {0x1p901, 0, 0, -0x1p900};
+    ASSERT_EQUAL(2, BLASFUNC(izamin)(&n, x, &inc));
+}
+#endif
+#if defined(BUILD_SINGLE) && defined(INFINITY)
+CTEST(index_range, real_single) {
+    blasint n = 2, inc = 1;
+    float x[2] = {INFINITY, FLT_MAX};
+    ASSERT_EQUAL(2, BLASFUNC(ismin)(&n, x, &inc));
+    ASSERT_EQUAL(2, BLASFUNC(isamin)(&n, x, &inc));
+    x[0] = -x[0];
+    x[1] = -x[1];
+    ASSERT_EQUAL(2, BLASFUNC(ismax)(&n, x, &inc));
+}
+#endif
+#if defined(BUILD_COMPLEX) && defined(INFINITY)
+CTEST(index_range, complex_single) {
+    blasint n = 2, inc = 1;
+    float x[4] = {INFINITY, 0, 0, -FLT_MAX};
+    ASSERT_EQUAL(2, BLASFUNC(icamin)(&n, x, &inc));
+}
+#endif
+#endif
+
 #define ELEMENTS 50
 #define INCREMENT 2
 
