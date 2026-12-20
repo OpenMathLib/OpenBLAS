@@ -184,7 +184,7 @@ exit(0);
     size_t n_bytes = sizeof(double) * n * n;
 
     pthread_t thread;
-    pid_t fork_pid;
+    pid_t fork_pid, waited_pid;
 
     for(i = 0; i < 3; ++i) m[i] = xmalloc(n_bytes);
     d = xmalloc(n_bytes);
@@ -205,16 +205,19 @@ exit(0);
         if (fork_pid == 0) {
             alarm(30);
             check_dgemm(m[0], m[1], d, expected, n);
-            _exit(0);
+            exit(0);
         }
-        ASSERT_TRUE(fork_pid > 0);
-        ASSERT_EQUAL(waitpid(fork_pid, &child_status, 0), fork_pid);
-        ASSERT_TRUE(WIFEXITED(child_status));
-        ASSERT_EQUAL(0, WEXITSTATUS(child_status));
+        waited_pid = waitpid(fork_pid, &child_status, 0);
+        if (fork_pid < 0 || waited_pid != fork_pid || child_status != 0) break;
     }
 
+    // A failed check leaves this function, so stop the other thread first
     stop_calls = 1;
     pthread_join(thread, NULL);
+    ASSERT_TRUE(fork_pid > 0);
+    ASSERT_EQUAL(fork_pid, waited_pid);
+    ASSERT_TRUE(WIFEXITED(child_status));
+    ASSERT_EQUAL(0, WEXITSTATUS(child_status));
     check_dgemm(m[0], m[1], d, expected, n);
     alarm(0);
 
