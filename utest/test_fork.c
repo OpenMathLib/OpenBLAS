@@ -163,6 +163,37 @@ static void *call_dgemm(void *arg)
         BLASFUNC(dgemm)(&trans1, &trans2, &n, &n, &n, &oned, m[0], &n, m[1], &n, &zerod, m[2], &n);
     return NULL;
 }
+
+static void *sleep_thread(void *arg)
+{
+    sleep(60);
+    return arg;
+}
+
+static void *empty_thread(void *arg)
+{
+    return arg;
+}
+
+// Some versions of QEMU's user mode abort when a process with several threads
+// forks and the child starts a thread. Try that without any BLAS call, in a
+// child of its own so that nothing is left behind here.
+static int can_start_thread_after_fork(void)
+{
+    int status = 1;
+    pthread_t thread;
+    pid_t pid = fork();
+
+    if (pid == 0) {
+        if (pthread_create(&thread, NULL, sleep_thread, NULL)) _exit(1);
+        pid = fork();
+        if (pid == 0)
+            _exit(pthread_create(&thread, NULL, empty_thread, NULL) || pthread_join(thread, NULL));
+        if (pid < 0 || waitpid(pid, &status, 0) != pid) _exit(1);
+        _exit(status != 0);
+    }
+    return pid > 0 && waitpid(pid, &status, 0) == pid && status == 0;
+}
 #endif
 
 // Fork while another thread is inside a threaded call. The parent used to hang
@@ -185,6 +216,11 @@ exit(0);
 
     pthread_t thread;
     pid_t fork_pid, waited_pid;
+
+    if (!can_start_thread_after_fork()) {
+        CTEST_LOG("skipped, threads don't work after fork() here");
+        return;
+    }
 
     for(i = 0; i < 3; ++i) m[i] = xmalloc(n_bytes);
     d = xmalloc(n_bytes);
