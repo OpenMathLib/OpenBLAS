@@ -252,8 +252,6 @@ typedef struct Namelist Namelist;
 //#define mymaxloc_(w,s,e,n) {if (sizeof(*(w)) == sizeof(double)) dmaxloc_((w),*(s),*(e),n); else dmaxloc_((w),*(s),*(e),n);}
 //#define mymaxloc(w,s,e,n) {dmaxloc_(w,*(s),*(e),n)}
 
-/* procedure parameter types for -A and -C++ */
-
 
 static inline void zdotc_(doublecomplex *z, integer *n_, doublecomplex *x, integer *incx_, doublecomplex *y, integer *incy_) {
 	integer n = *n_, incx = *incx_, incy = *incy_, i;
@@ -331,254 +329,11 @@ static inline void zdotu_(doublecomplex *z, integer *n_, doublecomplex *x, integ
 */
 
 
-
-
 /* Table of constant values */
 
 static integer c__1 = 1;
 static doublereal c_b36 = .5;
 
-/* > \brief \b ZLATBS solves a triangular banded system of equations. */
-
-/*  =========== DOCUMENTATION =========== */
-
-/* Online html documentation available at */
-/*            http://www.netlib.org/lapack/explore-html/ */
-
-/* > \htmlonly */
-/* > Download ZLATBS + dependencies */
-/* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/zlatbs.
-f"> */
-/* > [TGZ]</a> */
-/* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.zip?format=zip&filename=/lapack/lapack_routine/zlatbs.
-f"> */
-/* > [ZIP]</a> */
-/* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/zlatbs.
-f"> */
-/* > [TXT]</a> */
-/* > \endhtmlonly */
-
-/*  Definition: */
-/*  =========== */
-
-/*       SUBROUTINE ZLATBS( UPLO, TRANS, DIAG, NORMIN, N, KD, AB, LDAB, X, */
-/*                          SCALE, CNORM, INFO ) */
-
-/*       CHARACTER          DIAG, NORMIN, TRANS, UPLO */
-/*       INTEGER            INFO, KD, LDAB, N */
-/*       DOUBLE PRECISION   SCALE */
-/*       DOUBLE PRECISION   CNORM( * ) */
-/*       COMPLEX*16         AB( LDAB, * ), X( * ) */
-
-
-/* > \par Purpose: */
-/*  ============= */
-/* > */
-/* > \verbatim */
-/* > */
-/* > ZLATBS solves one of the triangular systems */
-/* > */
-/* >    A * x = s*b,  A**T * x = s*b,  or  A**H * x = s*b, */
-/* > */
-/* > with scaling to prevent overflow, where A is an upper or lower */
-/* > triangular band matrix.  Here A**T denotes the transpose of A, x and b */
-/* > are n-element vectors, and s is a scaling factor, usually less than */
-/* > or equal to 1, chosen so that the components of x will be less than */
-/* > the overflow threshold.  If the unscaled problem will not cause */
-/* > overflow, the Level 2 BLAS routine ZTBSV is called.  If the matrix A */
-/* > is singular (A(j,j) = 0 for some j), then s is set to 0 and a */
-/* > non-trivial solution to A*x = 0 is returned. */
-/* > \endverbatim */
-
-/*  Arguments: */
-/*  ========== */
-
-/* > \param[in] UPLO */
-/* > \verbatim */
-/* >          UPLO is CHARACTER*1 */
-/* >          Specifies whether the matrix A is upper or lower triangular. */
-/* >          = 'U':  Upper triangular */
-/* >          = 'L':  Lower triangular */
-/* > \endverbatim */
-/* > */
-/* > \param[in] TRANS */
-/* > \verbatim */
-/* >          TRANS is CHARACTER*1 */
-/* >          Specifies the operation applied to A. */
-/* >          = 'N':  Solve A * x = s*b     (No transpose) */
-/* >          = 'T':  Solve A**T * x = s*b  (Transpose) */
-/* >          = 'C':  Solve A**H * x = s*b  (Conjugate transpose) */
-/* > \endverbatim */
-/* > */
-/* > \param[in] DIAG */
-/* > \verbatim */
-/* >          DIAG is CHARACTER*1 */
-/* >          Specifies whether or not the matrix A is unit triangular. */
-/* >          = 'N':  Non-unit triangular */
-/* >          = 'U':  Unit triangular */
-/* > \endverbatim */
-/* > */
-/* > \param[in] NORMIN */
-/* > \verbatim */
-/* >          NORMIN is CHARACTER*1 */
-/* >          Specifies whether CNORM has been set or not. */
-/* >          = 'Y':  CNORM contains the column norms on entry */
-/* >          = 'N':  CNORM is not set on entry.  On exit, the norms will */
-/* >                  be computed and stored in CNORM. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] N */
-/* > \verbatim */
-/* >          N is INTEGER */
-/* >          The order of the matrix A.  N >= 0. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] KD */
-/* > \verbatim */
-/* >          KD is INTEGER */
-/* >          The number of subdiagonals or superdiagonals in the */
-/* >          triangular matrix A.  KD >= 0. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] AB */
-/* > \verbatim */
-/* >          AB is COMPLEX*16 array, dimension (LDAB,N) */
-/* >          The upper or lower triangular band matrix A, stored in the */
-/* >          first KD+1 rows of the array. The j-th column of A is stored */
-/* >          in the j-th column of the array AB as follows: */
-/* >          if UPLO = 'U', AB(kd+1+i-j,j) = A(i,j) for f2cmax(1,j-kd)<=i<=j; */
-/* >          if UPLO = 'L', AB(1+i-j,j)    = A(i,j) for j<=i<=f2cmin(n,j+kd). */
-/* > \endverbatim */
-/* > */
-/* > \param[in] LDAB */
-/* > \verbatim */
-/* >          LDAB is INTEGER */
-/* >          The leading dimension of the array AB.  LDAB >= KD+1. */
-/* > \endverbatim */
-/* > */
-/* > \param[in,out] X */
-/* > \verbatim */
-/* >          X is COMPLEX*16 array, dimension (N) */
-/* >          On entry, the right hand side b of the triangular system. */
-/* >          On exit, X is overwritten by the solution vector x. */
-/* > \endverbatim */
-/* > */
-/* > \param[out] SCALE */
-/* > \verbatim */
-/* >          SCALE is DOUBLE PRECISION */
-/* >          The scaling factor s for the triangular system */
-/* >             A * x = s*b,  A**T * x = s*b,  or  A**H * x = s*b. */
-/* >          If SCALE = 0, the matrix A is singular or badly scaled, and */
-/* >          the vector x is an exact or approximate solution to A*x = 0. */
-/* > \endverbatim */
-/* > */
-/* > \param[in,out] CNORM */
-/* > \verbatim */
-/* >          CNORM is DOUBLE PRECISION array, dimension (N) */
-/* > */
-/* >          If NORMIN = 'Y', CNORM is an input argument and CNORM(j) */
-/* >          contains the norm of the off-diagonal part of the j-th column */
-/* >          of A.  If TRANS = 'N', CNORM(j) must be greater than or equal */
-/* >          to the infinity-norm, and if TRANS = 'T' or 'C', CNORM(j) */
-/* >          must be greater than or equal to the 1-norm. */
-/* > */
-/* >          If NORMIN = 'N', CNORM is an output argument and CNORM(j) */
-/* >          returns the 1-norm of the offdiagonal part of the j-th column */
-/* >          of A. */
-/* > \endverbatim */
-/* > */
-/* > \param[out] INFO */
-/* > \verbatim */
-/* >          INFO is INTEGER */
-/* >          = 0:  successful exit */
-/* >          < 0:  if INFO = -k, the k-th argument had an illegal value */
-/* > \endverbatim */
-
-/*  Authors: */
-/*  ======== */
-
-/* > \author Univ. of Tennessee */
-/* > \author Univ. of California Berkeley */
-/* > \author Univ. of Colorado Denver */
-/* > \author NAG Ltd. */
-
-/* > \date November 2017 */
-
-/* > \ingroup complex16OTHERauxiliary */
-
-/* > \par Further Details: */
-/*  ===================== */
-/* > */
-/* > \verbatim */
-/* > */
-/* >  A rough bound on x is computed; if that is less than overflow, ZTBSV */
-/* >  is called, otherwise, specific code is used which checks for possible */
-/* >  overflow or divide-by-zero at every operation. */
-/* > */
-/* >  A columnwise scheme is used for solving A*x = b.  The basic algorithm */
-/* >  if A is lower triangular is */
-/* > */
-/* >       x[1:n] := b[1:n] */
-/* >       for j = 1, ..., n */
-/* >            x(j) := x(j) / A(j,j) */
-/* >            x[j+1:n] := x[j+1:n] - x(j) * A[j+1:n,j] */
-/* >       end */
-/* > */
-/* >  Define bounds on the components of x after j iterations of the loop: */
-/* >     M(j) = bound on x[1:j] */
-/* >     G(j) = bound on x[j+1:n] */
-/* >  Initially, let M(0) = 0 and G(0) = f2cmax{x(i), i=1,...,n}. */
-/* > */
-/* >  Then for iteration j+1 we have */
-/* >     M(j+1) <= G(j) / | A(j+1,j+1) | */
-/* >     G(j+1) <= G(j) + M(j+1) * | A[j+2:n,j+1] | */
-/* >            <= G(j) ( 1 + CNORM(j+1) / | A(j+1,j+1) | ) */
-/* > */
-/* >  where CNORM(j+1) is greater than or equal to the infinity-norm of */
-/* >  column j+1 of A, not counting the diagonal.  Hence */
-/* > */
-/* >     G(j) <= G(0) product ( 1 + CNORM(i) / | A(i,i) | ) */
-/* >                  1<=i<=j */
-/* >  and */
-/* > */
-/* >     |x(j)| <= ( G(0) / |A(j,j)| ) product ( 1 + CNORM(i) / |A(i,i)| ) */
-/* >                                   1<=i< j */
-/* > */
-/* >  Since |x(j)| <= M(j), we use the Level 2 BLAS routine ZTBSV if the */
-/* >  reciprocal of the largest M(j), j=1,..,n, is larger than */
-/* >  f2cmax(underflow, 1/overflow). */
-/* > */
-/* >  The bound on x(j) is also used to determine when a step in the */
-/* >  columnwise method can be performed without fear of overflow.  If */
-/* >  the computed bound is greater than a large constant, x is scaled to */
-/* >  prevent overflow, but if the bound overflows, x is set to 0, x(j) to */
-/* >  1, and scale to 0, and a non-trivial solution to A*x = 0 is found. */
-/* > */
-/* >  Similarly, a row-wise scheme is used to solve A**T *x = b  or */
-/* >  A**H *x = b.  The basic algorithm for A upper triangular is */
-/* > */
-/* >       for j = 1, ..., n */
-/* >            x(j) := ( b(j) - A[1:j-1,j]' * x[1:j-1] ) / A(j,j) */
-/* >       end */
-/* > */
-/* >  We simultaneously compute two bounds */
-/* >       G(j) = bound on ( b(i) - A[1:i-1,i]' * x[1:i-1] ), 1<=i<=j */
-/* >       M(j) = bound on x(i), 1<=i<=j */
-/* > */
-/* >  The initial values are G(0) = 0, M(0) = f2cmax{b(i), i=1,..,n}, and we */
-/* >  add the constraint G(j) >= G(j-1) and M(j) >= M(j-1) for j >= 1. */
-/* >  Then the bound on x(j) is */
-/* > */
-/* >       M(j) <= M(j-1) * ( 1 + CNORM(j) ) / | A(j,j) | */
-/* > */
-/* >            <= M(0) * product ( ( 1 + CNORM(i) ) / |A(i,i)| ) */
-/* >                      1<=i<=j */
-/* > */
-/* >  and we can safely call ZTBSV if 1/M(n) and 1/G(n) are both greater */
-/* >  than f2cmax(underflow, 1/overflow). */
-/* > \endverbatim */
-/* > */
-/*  ===================================================================== */
 /* Subroutine */ void zlatbs_(char *uplo, char *trans, char *diag, char *
 	normin, integer *n, integer *kd, doublecomplex *ab, integer *ldab, 
 	doublecomplex *x, doublereal *scale, doublereal *cnorm, integer *info)
@@ -589,16 +344,17 @@ f"> */
     doublecomplex z__1, z__2, z__3, z__4;
 
     /* Local variables */
+    integer i__, j;
+    doublereal xj, rec, tjj;
     integer jinc, jlen;
     doublereal xbnd;
     integer imax;
     doublereal tmax;
     doublecomplex tjjs;
     doublereal xmax, grow;
-    integer i__, j;
     extern /* Subroutine */ void dscal_(integer *, doublereal *, doublereal *, 
 	    integer *);
-    integer maind;
+    integer maind, kscan;
     extern logical lsame_(char *, char *);
     doublereal tscal;
     doublecomplex uscal;
@@ -611,13 +367,10 @@ f"> */
 	    doublecomplex *, integer *, doublecomplex *, integer *);
     extern /* Subroutine */ void ztbsv_(char *, char *, char *, integer *, 
 	    integer *, doublecomplex *, integer *, doublecomplex *, integer *), zaxpy_(integer *, doublecomplex *, 
-	    doublecomplex *, integer *, doublecomplex *, integer *), dlabad_(
-	    doublereal *, doublereal *);
+	    doublecomplex *, integer *, doublecomplex *, integer *);
     extern doublereal dlamch_(char *);
-    doublereal xj;
     extern integer idamax_(integer *, doublereal *, integer *);
-    extern /* Subroutine */ void xerbla_(char *, integer *, ftnlen);
-    extern void zdscal_(
+    extern /* Subroutine */ void xerbla_(char *, integer *, ftnlen), zdscal_(
 	    integer *, doublereal *, doublecomplex *, integer *);
     doublereal bignum;
     extern integer izamax_(integer *, doublecomplex *, integer *);
@@ -628,13 +381,11 @@ f"> */
     extern doublereal dzasum_(integer *, doublecomplex *, integer *);
     doublereal smlnum;
     logical nounit;
-    doublereal rec, tjj;
 
 
-/*  -- LAPACK auxiliary routine (version 3.8.0) -- */
+/*  -- LAPACK auxiliary routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     November 2017 */
 
 
 /*  ===================================================================== */
@@ -642,7 +393,7 @@ f"> */
 
     /* Parameter adjustments */
     ab_dim1 = *ldab;
-    ab_offset = 1 + ab_dim1 * 1;
+    ab_offset = 1 + ab_dim1;
     ab -= ab_offset;
     --x;
     --cnorm;
@@ -680,18 +431,15 @@ f"> */
 
 /*     Quick return if possible */
 
+    *scale = 1.;
     if (*n == 0) {
 	return;
     }
 
 /*     Determine machine dependent parameters to control overflow. */
 
-    smlnum = dlamch_("Safe minimum");
+    smlnum = dlamch_("Safe minimum") / dlamch_("Precision");
     bignum = 1. / smlnum;
-    dlabad_(&smlnum, &bignum);
-    smlnum /= dlamch_("Precision");
-    bignum = 1. / smlnum;
-    *scale = 1.;
 
     if (lsame_(normin, "N")) {
 
@@ -980,6 +728,19 @@ L90:
 
 /*           Solve A * x = b */
 
+/*           Outside the band, unsolved entries of X have only */
+/*           been scaled down. Keep their initial bound if it */
+/*           cannot affect BIGNUM-XMAX in the overflow tests. */
+/*           Otherwise retain the full scan. Scan at least one */
+/*           entry so that the maximum index is valid for KD=0. */
+
+	    kscan = f2cmax(1,*kd);
+	    xbnd = xmax;
+	    if (bignum - xbnd != bignum) {
+		kscan = *n;
+		xbnd = 0.;
+	    }
+
 	    i__1 = jlast;
 	    i__2 = jinc;
 	    for (j = jfirst; i__2 < 0 ? j >= i__1 : j <= i__1; j += i__2) {
@@ -1104,11 +865,16 @@ L110:
 			z__1.r = tscal * z__2.r, z__1.i = tscal * z__2.i;
 			zaxpy_(&jlen, &z__1, &ab[*kd + 1 - jlen + j * ab_dim1]
 				, &c__1, &x[j - jlen], &c__1);
-			i__3 = j - 1;
-			i__ = izamax_(&i__3, &x[1], &c__1);
+/* Computing MIN */
+			i__3 = kscan, i__4 = j - 1;
+			jlen = f2cmin(i__3,i__4);
+			i__ = j - jlen - 1 + izamax_(&jlen, &x[j - jlen], &
+				c__1);
+/* Computing MAX */
 			i__3 = i__;
-			xmax = (d__1 = x[i__3].r, abs(d__1)) + (d__2 = d_imag(
-				&x[i__]), abs(d__2));
+			d__3 = xbnd, d__4 = (d__1 = x[i__3].r, abs(d__1)) + (
+				d__2 = d_imag(&x[i__]), abs(d__2));
+			xmax = f2cmax(d__3,d__4);
 		    }
 		} else if (j < *n) {
 
@@ -1126,11 +892,15 @@ L110:
 			zaxpy_(&jlen, &z__1, &ab[j * ab_dim1 + 2], &c__1, &x[
 				j + 1], &c__1);
 		    }
-		    i__3 = *n - j;
-		    i__ = j + izamax_(&i__3, &x[j + 1], &c__1);
+/* Computing MIN */
+		    i__3 = kscan, i__4 = *n - j;
+		    jlen = f2cmin(i__3,i__4);
+		    i__ = j + izamax_(&jlen, &x[j + 1], &c__1);
+/* Computing MAX */
 		    i__3 = i__;
-		    xmax = (d__1 = x[i__3].r, abs(d__1)) + (d__2 = d_imag(&x[
-			    i__]), abs(d__2));
+		    d__3 = xbnd, d__4 = (d__1 = x[i__3].r, abs(d__1)) + (d__2 
+			    = d_imag(&x[i__]), abs(d__2));
+		    xmax = f2cmax(d__3,d__4);
 		}
 /* L120: */
 	    }
