@@ -89,3 +89,58 @@ CTEST(ismax, negative_step_2){
   ASSERT_EQUAL(9, index);
 }
 #endif
+
+/* The first tied value is in lane 1 of the first chunk. A later
+ * match is in lane 0 for the common RVV vector lengths. */
+#if defined(CORE_RISCV64_ZVL256B)
+#ifdef BUILD_SINGLE
+CTEST(index_tie, real_single) {
+    float x[1024];
+    blasint n = 1024, inc = 1, i;
+    for (i = 0; i < n; ++i) x[i] = 1;
+    x[1] = x[512] = 2;
+    ASSERT_EQUAL(2, BLASFUNC(isamax)(&n, x, &inc));
+    ASSERT_EQUAL(2, BLASFUNC(ismax)(&n, x, &inc));
+    x[1] = x[512] = 0;
+    ASSERT_EQUAL(2, BLASFUNC(isamin)(&n, x, &inc));
+    ASSERT_EQUAL(2, BLASFUNC(ismin)(&n, x, &inc));
+}
+#endif
+#ifdef BUILD_DOUBLE
+CTEST(index_tie, real_double) {
+    double x[2048];
+    blasint n = 1024, inc = 2, i;
+    for (i = 0; i < n * inc; ++i) x[i] = 1;
+    x[2] = x[1024] = 2;
+    ASSERT_EQUAL(2, BLASFUNC(idamax)(&n, x, &inc));
+    ASSERT_EQUAL(2, BLASFUNC(idmax)(&n, x, &inc));
+    x[2] = x[1024] = 0;
+    ASSERT_EQUAL(2, BLASFUNC(idamin)(&n, x, &inc));
+    ASSERT_EQUAL(2, BLASFUNC(idmin)(&n, x, &inc));
+}
+#endif
+#ifdef BUILD_COMPLEX
+CTEST(index_tie, complex_single) {
+    float x[2048];
+    blasint n = 1024, inc = 1, i;
+    for (i = 0; i < 2 * n; ++i) x[i] = 1;
+    x[3] = -2;
+    x[1024] = 2;
+    ASSERT_EQUAL(2, BLASFUNC(icamax)(&n, x, &inc));
+    x[3] = x[1024] = 0;
+    ASSERT_EQUAL(2, BLASFUNC(icamin)(&n, x, &inc));
+}
+#endif
+#ifdef BUILD_COMPLEX16
+CTEST(index_tie, complex_double) {
+    double x[2048];
+    blasint n = 1024, inc = 1, i;
+    for (i = 0; i < 2 * n; ++i) x[i] = 1;
+    x[3] = -2;
+    x[1024] = 2;
+    ASSERT_EQUAL(2, BLASFUNC(izamax)(&n, x, &inc));
+    x[3] = x[1024] = 0;
+    ASSERT_EQUAL(2, BLASFUNC(izamin)(&n, x, &inc));
+}
+#endif
+#endif
