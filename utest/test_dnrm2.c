@@ -33,6 +33,43 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <math.h>
 #include "openblas_utest.h"
 
+/* In the RVV scaled sum the first chunk can contain only zeros and
+ * NaNs. A later nonzero must not hide a NaN from that chunk. */
+#if defined(NAN) && (defined(CORE_RISCV64_ZVL128B) || defined(CORE_RISCV64_ZVL256B) || defined(CORE_X280))
+#ifdef BUILD_DOUBLE
+CTEST(dnrm2, nan_at_zero_scale)
+{
+	blasint n = 2, inc = 1;
+	double x[513] = {0.0};
+	x[0] = NAN;
+	ASSERT_TRUE(isnan(BLASFUNC(dnrm2)(&n, x, &inc)));
+	n = 257;
+	inc = 2;
+	x[512] = 3.0;
+	ASSERT_TRUE(isnan(BLASFUNC(dnrm2)(&n, x, &inc)));
+	x[0] = 0.0;
+	x[512] = NAN;
+	ASSERT_TRUE(isnan(BLASFUNC(dnrm2)(&n, x, &inc)));
+}
+#endif
+#ifdef BUILD_SINGLE
+CTEST(snrm2, nan_at_zero_scale)
+{
+	blasint n = 2, inc = 1;
+	float x[513] = {0.0f};
+	x[0] = NAN;
+	ASSERT_TRUE(isnan(BLASFUNC(snrm2)(&n, x, &inc)));
+	n = 257;
+	inc = 2;
+	x[512] = 3.0f;
+	ASSERT_TRUE(isnan(BLASFUNC(snrm2)(&n, x, &inc)));
+	x[0] = 0.0f;
+	x[512] = NAN;
+	ASSERT_TRUE(isnan(BLASFUNC(snrm2)(&n, x, &inc)));
+}
+#endif
+#endif
+
 /* #6094. These targets use the shared arm64 assembly kernels. The exact
  * norms of the pairs below lie between MAX - 0.5 ulp and MAX. */
 #if (defined(CORE_ARMV8) || defined(CORE_NEOVERSEN1)) && !defined(DYNAMIC_ARCH)
