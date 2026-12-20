@@ -156,8 +156,8 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
 			gvl = VSETVL(n);
 			vr = VFMVVF_FLOAT(0, gvl);
 			v_zero = VFMVVF_FLOAT(0, gvl);
-			unsigned int stride_x = inc_x * sizeof(FLOAT);
-			int idx = 0, inc_v = inc_x * gvl;
+			BLASLONG stride_x = inc_x * sizeof(FLOAT);
+			BLASLONG idx = 0, inc_v = inc_x * gvl;
 			for (i = 0, j = 0; i < n / gvl; i++) {
 				v0 = VLSEV_FLOAT(&x[idx], stride_x, gvl);
 				// fabs(vector)
@@ -228,8 +228,7 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
 	}
 	else{
         // using scalar ops when inc_x < 0
-        n *= inc_x;
-        while(abs(i) < abs(n)){
+        for (BLASLONG left = n; left > 0; --left) {
 			if ( x[i] != 0.0 ){
 				FLOAT absxi = ABS( x[i] );
 				if ( scale < absxi ){
