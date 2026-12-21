@@ -3837,6 +3837,9 @@ is a big desktop or server with abundant cache rather than a phone or embedded d
 
 #elif defined(NEOVERSEV1) // 256-bit SVE
 
+/* A is packed in VL-sized panels: see GEMM_SVE_VL_PANELS in common_param.h */
+#define GEMM_SVE_VL_PANELS
+
 #define GEMM_DIVIDE_LIMIT       3
 
 #if defined(XDOUBLE) || defined(DOUBLE)
@@ -3870,9 +3873,11 @@ is a big desktop or server with abundant cache rather than a phone or embedded d
 
 #define SGEMM_DEFAULT_UNROLL_M  16
 #define SGEMM_DEFAULT_UNROLL_N  8
+#define SGEMM_DEFAULT_UNROLL_MN 16
 
 #define DGEMM_DEFAULT_UNROLL_M  4 // Actually 2VL (8) but kept separate to keep copies separate
 #define DGEMM_DEFAULT_UNROLL_N  8
+#define DGEMM_DEFAULT_UNROLL_MN 8
 
 #define CGEMM_DEFAULT_UNROLL_M  2
 #define CGEMM_DEFAULT_UNROLL_N  4
@@ -3990,6 +3995,9 @@ is a big desktop or server with abundant cache rather than a phone or embedded d
 
 #elif defined(A64FX) // 512-bit SVE
 
+/* A is packed in VL-sized panels: see GEMM_SVE_VL_PANELS in common_param.h */
+#define GEMM_SVE_VL_PANELS
+
 #define GEMM_DIVIDE_RATE  1
 
 #if defined(XDOUBLE) || defined(DOUBLE)
@@ -4039,6 +4047,9 @@ Until then, just keep it different than DGEMM_DEFAULT_UNROLL_N to keep copy rout
 
 #elif defined(ARMV8SVE) || defined(ARMV9SME) || defined(ARMV9) || defined(CORTEXA510)|| defined(CORTEXA710) || defined(CORTEXX2) // 128-bit SVE
 
+/* A is packed in VL-sized panels: see GEMM_SVE_VL_PANELS in common_param.h */
+#define GEMM_SVE_VL_PANELS
+
 #if defined(XDOUBLE) || defined(DOUBLE)
 #define SWITCH_RATIO            8
 #else
@@ -4047,9 +4058,11 @@ Until then, just keep it different than DGEMM_DEFAULT_UNROLL_N to keep copy rout
 
 #define SGEMM_DEFAULT_UNROLL_M  4 // Actually 1VL (8) but kept seperate to keep copies seperate
 #define SGEMM_DEFAULT_UNROLL_N  8
+#define SGEMM_DEFAULT_UNROLL_MN 8
 
 #define DGEMM_DEFAULT_UNROLL_M  4
 #define DGEMM_DEFAULT_UNROLL_N  8
+#define DGEMM_DEFAULT_UNROLL_MN 8
 
 #define CGEMM_DEFAULT_UNROLL_M  2
 #define CGEMM_DEFAULT_UNROLL_N  4
@@ -4105,6 +4118,13 @@ Until then, just keep it different than DGEMM_DEFAULT_UNROLL_N to keep copy rout
 
 #endif /* Cores */
 
+/* Targets that use kernel/arm64/KERNEL.ARMV8SVE: the real GEMM kernels take
+   interleaved inner copies, the TRMM and TRSM kernels the plain ones
+   (STRMMINCOPY, STRMMITCOPY, DTRMMINCOPY, DTRMMITCOPY there). */
+#if defined(ARMV8SVE) || defined(A64FX) || defined(ARMV9SME) || defined(CORTEXA510) || defined(CORTEXA710) || defined(CORTEXX2) || defined(NEOVERSEV1)
+#define SGEMM_DEFAULT_TRMM_COPY_DIFFERS 1
+#define DGEMM_DEFAULT_TRMM_COPY_DIFFERS 1
+#endif
 
 #endif /* ARMv8 */
 

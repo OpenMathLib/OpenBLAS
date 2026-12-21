@@ -989,6 +989,12 @@ gotoblas_t TABLE_NAME = {
 
 #if (ARCH_ARM64)
 static void init_parameter(void) {
+#ifdef SGEMM_DEFAULT_TRMM_COPY_DIFFERS
+  TABLE_NAME.sgemm_trmm_copy_differs = SGEMM_DEFAULT_TRMM_COPY_DIFFERS;
+#endif
+#ifdef DGEMM_DEFAULT_TRMM_COPY_DIFFERS
+  TABLE_NAME.dgemm_trmm_copy_differs = DGEMM_DEFAULT_TRMM_COPY_DIFFERS;
+#endif
 #if (BUILD_BFLOAT16)
   TABLE_NAME.sbgemm_p = SBGEMM_DEFAULT_P;
   TABLE_NAME.bgemm_p = BGEMM_DEFAULT_P;
@@ -1038,6 +1044,25 @@ static void init_parameter(void) {
 #endif
 #if BUILD_COMPLEX16==1
   TABLE_NAME.zgemm_r = ZGEMM_DEFAULT_R;
+#endif
+
+#ifdef GEMM_SVE_VL_PANELS
+  {
+    /* See GEMM_SVE_VL_PANELS in common_param.h */
+    BLASLONG vl = sve_vector_bytes();
+#if (BUILD_SINGLE == 1) || (BUILD_COMPLEX == 1)
+    SVE_VL_GEMM_BLOCKING(vl / 2, TABLE_NAME.sgemm_p, TABLE_NAME.sgemm_unroll_mn);
+#endif
+#if (BUILD_DOUBLE == 1) || (BUILD_COMPLEX16 == 1)
+    SVE_VL_GEMM_BLOCKING(vl / 4, TABLE_NAME.dgemm_p, TABLE_NAME.dgemm_unroll_mn);
+#endif
+#if BUILD_COMPLEX == 1
+    SVE_VL_GEMM_BLOCKING(vl / 4, TABLE_NAME.cgemm_p, TABLE_NAME.cgemm_unroll_mn);
+#endif
+#if BUILD_COMPLEX16 == 1
+    SVE_VL_GEMM_BLOCKING(vl / 8, TABLE_NAME.zgemm_p, TABLE_NAME.zgemm_unroll_mn);
+#endif
+  }
 #endif
 
 #ifdef EXPRECISION

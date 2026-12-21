@@ -34,13 +34,29 @@ int CNAME(int transa, int transb, BLASLONG M, BLASLONG N, BLASLONG K, FLOAT alph
     ((defined(__GNUC__) && !defined(__clang__) && __GNUC__ >= 6) || \
      (defined(__clang__) && __clang_major__ >= 9) || \
      defined(_MSC_VER))
-	/* Enable AVX2+FMA small-matrix fast path for NN SGEMM (which also covers
-	 * CblasRowMajor NoTrans/NoTrans via argument swap in interface/gemm.c). */
-	if (transa != 0 || transb != 0)
+	/* NT/TN/TT (and RowMajor with a transpose, via the argument swap in
+	 * interface/gemm.c): sgemm_small_kernel_template_zen.c, wired up in
+	 * KERNEL.ZEN only. Same size caps as NN. beta == 1 with K < 8 and
+	 * M >= 32 is mostly the C update; there the small kernel measured down
+	 * to 0.6x of the packed path (which skips its beta pass for beta == 1)
+	 * on Zen 4. Above 64^3 interface/gemm.c may use more than one thread
+	 * (default GEMM_MULTITHREAD_THRESHOLD). */
+	if (transa != 0 || transb != 0) {
+#if defined(ZEN)
+		if (M > 128 || N > 128 || K > 256)
+			return 0;
+		if (beta == ONE && K < 8 && M >= 32)
+			return 0;
+		return (double)M * (double)N * (double)K <= 64.0 * 64.0 * 64.0;
+#else
 		return 0;
+#endif
+	}
 
-	/* Avoid routing very skinny giant-K/M/N shapes (e.g. M=1, N=1, K=200000)
-	 * into the small-matrix scalar tail instead of vectorized sdot/sgemv. */
+	/* NN, which also covers CblasRowMajor NoTrans/NoTrans via argument swap
+	 * in interface/gemm.c. Avoid routing very skinny giant-K/M/N shapes
+	 * (e.g. M=1, N=1, K=200000) into the small-matrix scalar tail instead
+	 * of vectorized sdot/sgemv. */
 	if (M > 128 || N > 128 || K > 256)
 		return 0;
 

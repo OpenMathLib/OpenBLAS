@@ -320,3 +320,6 @@ hheei <hheei@users.noreply.github.com>
 
 * Mark Colley <https://github.com/M-Colley>
   * [2026-12-13] Fix Clang debug builds of the Skylake-X SGEMM kernel.
+
+* Devanshi Jain <https://github.com/devanshi-code18>
+  * [2026-12-14] Add AVX2+FMA small-matrix NT/TN/TT SGEMM kernels for AMD Zen (KERNEL.ZEN), extending the NN kernel from #6330

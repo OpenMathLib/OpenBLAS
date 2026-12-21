@@ -163,4 +163,105 @@ CTEST(sgemm, small_matrix_nn)
     }
 }
 
+/* Small-matrix SGEMM in all four transpose cases (NN again, plus the
+ * NT/TN/TT kernels), ColMajor and RowMajor, padded leading dims, alpha in
+ * {1,-1,2.5}, beta in {0,1,-0.5}; K = 0 must still scale C, K > 64 crosses
+ * the K blocks of the NT/TN/TT kernels. C holds NaN when beta == 0 and NaN
+ * pads A and B, so any read outside the operands shows up in C; the padding
+ * of C must stay untouched. */
+CTEST(sgemm, small_matrix_trans)
+{
+    static const int shapes[][3] = {
+        {1, 1, 1}, {3, 5, 7}, {4, 4, 5}, {7, 9, 11}, {8, 8, 8},
+        {12, 13, 8}, {15, 15, 15}, {16, 16, 16}, {17, 19, 23}, {24, 11, 17},
+        {9, 10, 100}, {20, 6, 130}, {32, 32, 32}, {33, 29, 37}, {64, 64, 64},
+        {5, 6, 0}
+    };
+    static const float alphas[3] = {1.0f, -1.0f, 2.5f};
+    static const float betas[3] = {0.0f, 1.0f, -0.5f};
+    static float a[72 * 72], b[72 * 72], c[72 * 72], c0[72 * 72];
+    int s, ord, t, ab, i, j, p;
+    int nshapes = (int)(sizeof(shapes) / sizeof(shapes[0]));
+
+    for (s = 0; s < nshapes; s++) {
+        int m = shapes[s][0], n = shapes[s][1], k = shapes[s][2];
+        for (ord = 0; ord < 2; ord++) {
+            int cm = (ord == 0);
+            CBLAS_ORDER order = cm ? CblasColMajor : CblasRowMajor;
+            for (t = 0; t < 4; t++) {
+                int ta = t & 1, tb = t >> 1;
+                /* (cm ^ ta): A is stored with M along the leading dim */
+                int lda = (cm ^ ta) ? (m + 3) : (k + 3), na = (cm ^ ta) ? k : m;
+                int ldb = (cm ^ tb) ? (k + 5) : (n + 5), nb = (cm ^ tb) ? n : k;
+                int ldc = cm ? (m + 7) : (n + 7), nc = cm ? n : m;
+                for (ab = 0; ab < 9; ab++) {
+                    float alpha = alphas[ab / 3], beta = betas[ab % 3];
+                    for (i = 0; i < na * lda; i++)
+                        a[i] = (i % lda < ((cm ^ ta) ? m : k)) ? (float)((i * 17 + 3) % 29 - 14) * 0.125f : NAN;
+                    for (i = 0; i < nb * ldb; i++)
+                        b[i] = (i % ldb < ((cm ^ tb) ? k : n)) ? (float)((i * 13 + 7) % 23 - 11) * 0.125f : NAN;
+                    for (i = 0; i < nc * ldc; i++) {
+                        if (i % ldc >= (cm ? m : n))
+                            c[i] = 99.0f;
+                        else
+                            c[i] = (beta == 0.0f) ? NAN : (float)((i * 11 + 5) % 19 - 9) * 0.25f;
+                        c0[i] = c[i];
+                    }
+
+                    cblas_sgemm(order, ta ? CblasTrans : CblasNoTrans, tb ? CblasTrans : CblasNoTrans,
+                                m, n, k, alpha, a, lda, b, ldb, beta, c, ldc);
+
+                    for (i = 0; i < m; i++) {
+                        for (j = 0; j < n; j++) {
+                            double sum = 0.0, ref, d;
+                            int idx = cm ? (j * ldc + i) : (i * ldc + j);
+                            for (p = 0; p < k; p++) {
+                                float av = (cm ^ ta) ? a[p * lda + i] : a[i * lda + p];
+                                float bv = (cm ^ tb) ? b[j * ldb + p] : b[p * ldb + j];
+                                sum += (double)av * (double)bv;
+                            }
+                            ref = (double)alpha * sum;
+                            if (beta != 0.0f)
+                                ref += (double)beta * (double)c0[idx];
+                            d = ref - (double)c[idx];
+                            if (d < 0) d = -d;
+                            ASSERT_TRUE(d <= 1e-3); /* fails on NaN too */
+                        }
+                    }
+                    for (i = 0; i < nc * ldc; i++)
+                        if (i % ldc >= (cm ? m : n))
+                            ASSERT_TRUE(c[i] == 99.0f);
+                }
+            }
+        }
+    }
+
+    /* a NaN in op(A)(12, 3), the last row of a 13-row strip, must reach
+     * row 12 of C and nothing else */
+    for (t = 0; t < 4; t++) {
+        int ta = t & 1, tb = t >> 1, m = 13, n = 7, k = 9;
+        int lda = ta ? k : m, ldb = tb ? n : k, ldc = m + 7;
+        for (i = 0; i < 72 * 72; i++) {
+            a[i] = 0.5f;
+            b[i] = 0.25f;
+        }
+        for (i = 0; i < n * ldc; i++)
+            c[i] = (i % ldc < m) ? 0.0f : 99.0f;
+        a[ta ? (12 * lda + 3) : (3 * lda + 12)] = NAN;
+        cblas_sgemm(CblasColMajor, ta ? CblasTrans : CblasNoTrans, tb ? CblasTrans : CblasNoTrans,
+                    m, n, k, 1.0f, a, lda, b, ldb, 0.0f, c, ldc);
+        for (j = 0; j < n; j++) {
+            for (i = 0; i < ldc; i++) {
+                float v = c[j * ldc + i];
+                if (i == 12)
+                    ASSERT_TRUE(v != v);
+                else if (i < m)
+                    ASSERT_TRUE(v == 1.125f); /* 9 * 0.5 * 0.25, exact */
+                else
+                    ASSERT_TRUE(v == 99.0f);
+            }
+        }
+    }
+}
+
 #endif

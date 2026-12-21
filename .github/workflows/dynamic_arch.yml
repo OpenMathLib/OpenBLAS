@@ -246,6 +246,7 @@ jobs:
 
     env:
       CHERE_INVOKING: 1
+      OPENBLAS_VERBOSE: 2
 
     steps:
       - name: Get CPU name

@@ -68,7 +68,7 @@ jobs:
       - name: Install qemu
         run: |
           cd qemu
-          ./configure --prefix=$GITHUB_WORKSPACE/qemu-install --target-list=loongarch64-linux-user --disable-system --static
+          ./configure --prefix=$GITHUB_WORKSPACE/qemu-install --target-list=loongarch64-linux-user --disable-system --static --disable-plugins
           make -j$(nproc)
           make install
 

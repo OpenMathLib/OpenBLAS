@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download DSPOSV + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/dsposv.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/dsposv.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -164,7 +162,9 @@
 *>               -1 : the routine fell back to full precision for
 *>                    implementation- or machine-specific reasons
 *>               -2 : narrowing the precision induced an overflow,
-*>                    the routine fell back to full precision
+*>                    or the single precision solution or its
+*>                    residual was not finite (Inf or NaN), the
+*>                    routine fell back to full precision
 *>               -3 : failure of SPOTRF
 *>               -31: stop the iterative refinement after the 30th
 *>                    iterations
@@ -191,11 +191,12 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup doublePOsolve
+*> \ingroup posv_mixed
 *
 *  =====================================================================
       SUBROUTINE DSPOSV( UPLO, N, NRHS, A, LDA, B, LDB, X, LDX, WORK,
      $                   SWORK, ITER, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK driver routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -228,10 +229,11 @@
 *
 *     .. Local Scalars ..
       INTEGER            I, IITER, PTSA, PTSX
-      DOUBLE PRECISION   ANRM, CTE, EPS, RNRM, XNRM
+      DOUBLE PRECISION   ANRM, CTE, EPS, OVFL, RNRM, XNRM
 *
 *     .. External Subroutines ..
-      EXTERNAL           DAXPY, DSYMM, DLACPY, DLAT2S, DLAG2S, SLAG2D,
+      EXTERNAL           DAXPY, DSYMM, DLACPY, DLAT2S, DLAG2S,
+     $                   SLAG2D,
      $                   SPOTRF, SPOTRS, DPOTRF, DPOTRS, XERBLA
 *     ..
 *     .. External Functions ..
@@ -250,7 +252,8 @@
 *
 *     Test the input parameters.
 *
-      IF( .NOT.LSAME( UPLO, 'U' ) .AND. .NOT.LSAME( UPLO, 'L' ) ) THEN
+      IF( .NOT.LSAME( UPLO, 'U' ) .AND.
+     $    .NOT.LSAME( UPLO, 'L' ) ) THEN
          INFO = -1
       ELSE IF( N.LT.0 ) THEN
          INFO = -2
@@ -285,6 +288,7 @@
 *
       ANRM = DLANSY( 'I', UPLO, N, A, LDA, WORK )
       EPS = DLAMCH( 'Epsilon' )
+      OVFL = DLAMCH( 'Overflow' )
       CTE = ANRM*EPS*SQRT( DBLE( N ) )*BWDMAX
 *
 *     Set the indices PTSA, PTSX for referencing SA and SX in SWORK.
@@ -343,6 +347,10 @@
       DO I = 1, NRHS
          XNRM = ABS( X( IDAMAX( N, X( 1, I ), 1 ), I ) )
          RNRM = ABS( WORK( IDAMAX( N, WORK( 1, I ), 1 ), I ) )
+         IF( .NOT.( XNRM.LE.OVFL .AND. RNRM.LE.OVFL ) ) THEN
+            ITER = -2
+            GO TO 40
+         END IF
          IF( RNRM.GT.XNRM*CTE )
      $      GO TO 10
       END DO
@@ -369,7 +377,8 @@
 *
 *        Solve the system SA*SX = SR.
 *
-         CALL SPOTRS( UPLO, N, NRHS, SWORK( PTSA ), N, SWORK( PTSX ), N,
+         CALL SPOTRS( UPLO, N, NRHS, SWORK( PTSA ), N, SWORK( PTSX ),
+     $                N,
      $                INFO )
 *
 *        Convert SX back to double precision and update the current
@@ -394,6 +403,10 @@
          DO I = 1, NRHS
             XNRM = ABS( X( IDAMAX( N, X( 1, I ), 1 ), I ) )
             RNRM = ABS( WORK( IDAMAX( N, WORK( 1, I ), 1 ), I ) )
+            IF( .NOT.( XNRM.LE.OVFL .AND. RNRM.LE.OVFL ) ) THEN
+               ITER = -2
+               GO TO 40
+            END IF
             IF( RNRM.GT.XNRM*CTE )
      $         GO TO 20
          END DO
