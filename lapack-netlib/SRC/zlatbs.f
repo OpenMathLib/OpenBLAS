@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download ZLATBS + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/zlatbs.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/zlatbs.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -163,7 +161,7 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup complex16OTHERauxiliary
+*> \ingroup latbs
 *
 *> \par Further Details:
 *  =====================
@@ -238,8 +236,10 @@
 *> \endverbatim
 *>
 *  =====================================================================
-      SUBROUTINE ZLATBS( UPLO, TRANS, DIAG, NORMIN, N, KD, AB, LDAB, X,
+      SUBROUTINE ZLATBS( UPLO, TRANS, DIAG, NORMIN, N, KD, AB, LDAB,
+     $                   X,
      $                   SCALE, CNORM, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK auxiliary routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -258,13 +258,16 @@
 *  =====================================================================
 *
 *     .. Parameters ..
+      INTEGER            DP
+      PARAMETER          ( DP = KIND( 0.0D0 ) )
       DOUBLE PRECISION   ZERO, HALF, ONE, TWO
       PARAMETER          ( ZERO = 0.0D+0, HALF = 0.5D+0, ONE = 1.0D+0,
      $                   TWO = 2.0D+0 )
 *     ..
 *     .. Local Scalars ..
       LOGICAL            NOTRAN, NOUNIT, UPPER
-      INTEGER            I, IMAX, J, JFIRST, JINC, JLAST, JLEN, MAIND
+      INTEGER            I, IMAX, J, JFIRST, JINC, JLAST, JLEN, KSCAN,
+     $                   MAIND
       DOUBLE PRECISION   BIGNUM, GROW, REC, SMLNUM, TJJ, TMAX, TSCAL,
      $                   XBND, XJ, XMAX
       COMPLEX*16         CSUMJ, TJJS, USCAL, ZDUM
@@ -274,22 +277,23 @@
       INTEGER            IDAMAX, IZAMAX
       DOUBLE PRECISION   DLAMCH, DZASUM
       COMPLEX*16         ZDOTC, ZDOTU, ZLADIV
-      EXTERNAL           LSAME, IDAMAX, IZAMAX, DLAMCH, DZASUM, ZDOTC,
+      EXTERNAL           LSAME, IDAMAX, IZAMAX, DLAMCH, DZASUM,
+     $                   ZDOTC,
      $                   ZDOTU, ZLADIV
 *     ..
 *     .. External Subroutines ..
       EXTERNAL           DSCAL, XERBLA, ZAXPY, ZDSCAL, ZTBSV
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          ABS, DBLE, DCMPLX, DCONJG, DIMAG, MAX, MIN
+      INTRINSIC          ABS, AIMAG, CMPLX, CONJG, DBLE, MAX, MIN
 *     ..
 *     .. Statement Functions ..
       DOUBLE PRECISION   CABS1, CABS2
 *     ..
 *     .. Statement Function definitions ..
-      CABS1( ZDUM ) = ABS( DBLE( ZDUM ) ) + ABS( DIMAG( ZDUM ) )
+      CABS1( ZDUM ) = ABS( DBLE( ZDUM ) ) + ABS( AIMAG( ZDUM ) )
       CABS2( ZDUM ) = ABS( DBLE( ZDUM ) / 2.D0 ) +
-     $                ABS( DIMAG( ZDUM ) / 2.D0 )
+     $                ABS( AIMAG( ZDUM ) / 2.D0 )
 *     ..
 *     .. Executable Statements ..
 *
@@ -574,6 +578,19 @@
 *
 *           Solve A * x = b
 *
+*           Outside the band, unsolved entries of X have only
+*           been scaled down. Keep their initial bound if it
+*           cannot affect BIGNUM-XMAX in the overflow tests.
+*           Otherwise retain the full scan. Scan at least one
+*           entry so that the maximum index is valid for KD=0.
+*
+            KSCAN = MAX( 1, KD )
+            XBND = XMAX
+            IF( BIGNUM-XBND.NE.BIGNUM ) THEN
+               KSCAN = N
+               XBND = ZERO
+            END IF
+*
             DO 120 J = JFIRST, JLAST, JINC
 *
 *              Compute x(j) = b(j) / A(j,j), scaling x if necessary.
@@ -673,8 +690,9 @@
                      JLEN = MIN( KD, J-1 )
                      CALL ZAXPY( JLEN, -X( J )*TSCAL,
      $                           AB( KD+1-JLEN, J ), 1, X( J-JLEN ), 1 )
-                     I = IZAMAX( J-1, X, 1 )
-                     XMAX = CABS1( X( I ) )
+                     JLEN = MIN( KSCAN, J-1 )
+                     I = J-JLEN-1 + IZAMAX( JLEN, X( J-JLEN ), 1 )
+                     XMAX = MAX( XBND, CABS1( X( I ) ) )
                   END IF
                ELSE IF( J.LT.N ) THEN
 *
@@ -686,8 +704,9 @@
                   IF( JLEN.GT.0 )
      $               CALL ZAXPY( JLEN, -X( J )*TSCAL, AB( 2, J ), 1,
      $                           X( J+1 ), 1 )
-                  I = J + IZAMAX( N-J, X( J+1 ), 1 )
-                  XMAX = CABS1( X( I ) )
+                  JLEN = MIN( KSCAN, N-J )
+                  I = J + IZAMAX( JLEN, X( J+1 ), 1 )
+                  XMAX = MAX( XBND, CABS1( X( I ) ) )
                END IF
   120       CONTINUE
 *
@@ -729,7 +748,7 @@
                END IF
 *
                CSUMJ = ZERO
-               IF( USCAL.EQ.DCMPLX( ONE ) ) THEN
+               IF( USCAL.EQ.CMPLX( ONE, KIND=DP ) ) THEN
 *
 *                 If the scaling needed for A in the dot product is 1,
 *                 call ZDOTU to perform the dot product.
@@ -762,7 +781,7 @@
                   END IF
                END IF
 *
-               IF( USCAL.EQ.DCMPLX( TSCAL ) ) THEN
+               IF( USCAL.EQ.CMPLX( TSCAL, KIND=DP ) ) THEN
 *
 *                 Compute x(j) := ( x(j) - CSUMJ ) / A(j,j) if 1/A(j,j)
 *                 was not used to scale the dotproduct.
@@ -851,7 +870,7 @@
 *
                   REC = REC*HALF
                   IF( NOUNIT ) THEN
-                     TJJS = DCONJG( AB( MAIND, J ) )*TSCAL
+                     TJJS = CONJG( AB( MAIND, J ) )*TSCAL
                   ELSE
                      TJJS = TSCAL
                   END IF
@@ -871,7 +890,7 @@
                END IF
 *
                CSUMJ = ZERO
-               IF( USCAL.EQ.DCMPLX( ONE ) ) THEN
+               IF( USCAL.EQ.CMPLX( ONE, KIND=DP ) ) THEN
 *
 *                 If the scaling needed for A in the dot product is 1,
 *                 call ZDOTC to perform the dot product.
@@ -893,19 +912,19 @@
                   IF( UPPER ) THEN
                      JLEN = MIN( KD, J-1 )
                      DO 180 I = 1, JLEN
-                        CSUMJ = CSUMJ + ( DCONJG( AB( KD+I-JLEN, J ) )*
+                        CSUMJ = CSUMJ + ( CONJG( AB( KD+I-JLEN, J ) )*
      $                          USCAL )*X( J-JLEN-1+I )
   180                CONTINUE
                   ELSE
                      JLEN = MIN( KD, N-J )
                      DO 190 I = 1, JLEN
-                        CSUMJ = CSUMJ + ( DCONJG( AB( I+1, J ) )*USCAL )
+                        CSUMJ = CSUMJ + ( CONJG( AB( I+1, J ) )*USCAL )
      $                          *X( J+I )
   190                CONTINUE
                   END IF
                END IF
 *
-               IF( USCAL.EQ.DCMPLX( TSCAL ) ) THEN
+               IF( USCAL.EQ.CMPLX( TSCAL, KIND=DP ) ) THEN
 *
 *                 Compute x(j) := ( x(j) - CSUMJ ) / A(j,j) if 1/A(j,j)
 *                 was not used to scale the dotproduct.
@@ -916,7 +935,7 @@
 *
 *                    Compute x(j) = x(j) / A(j,j), scaling if necessary.
 *
-                     TJJS = DCONJG( AB( MAIND, J ) )*TSCAL
+                     TJJS = CONJG( AB( MAIND, J ) )*TSCAL
                   ELSE
                      TJJS = TSCAL
                      IF( TSCAL.EQ.ONE )

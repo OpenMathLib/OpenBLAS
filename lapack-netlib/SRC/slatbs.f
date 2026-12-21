@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download SLATBS + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/slatbs.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/slatbs.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -162,7 +160,7 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup realOTHERauxiliary
+*> \ingroup latbs
 *
 *> \par Further Details:
 *  =====================
@@ -237,8 +235,10 @@
 *> \endverbatim
 *>
 *  =====================================================================
-      SUBROUTINE SLATBS( UPLO, TRANS, DIAG, NORMIN, N, KD, AB, LDAB, X,
+      SUBROUTINE SLATBS( UPLO, TRANS, DIAG, NORMIN, N, KD, AB, LDAB,
+     $                   X,
      $                   SCALE, CNORM, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK auxiliary routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -261,7 +261,8 @@
 *     ..
 *     .. Local Scalars ..
       LOGICAL            NOTRAN, NOUNIT, UPPER
-      INTEGER            I, IMAX, J, JFIRST, JINC, JLAST, JLEN, MAIND
+      INTEGER            I, IMAX, J, JFIRST, JINC, JLAST, JLEN, KSCAN,
+     $                   MAIND
       REAL               BIGNUM, GROW, REC, SMLNUM, SUMJ, TJJ, TJJS,
      $                   TMAX, TSCAL, USCAL, XBND, XJ, XMAX
 *     ..
@@ -535,6 +536,19 @@
 *
 *           Solve A * x = b
 *
+*           Outside the band, unsolved entries of X have only
+*           been scaled down. Keep their initial bound if it
+*           cannot affect BIGNUM-XMAX in the overflow tests.
+*           Otherwise retain the full scan. Scan at least one
+*           entry so that the maximum index is valid for KD=0.
+*
+            KSCAN = MAX( 1, KD )
+            XBND = XMAX
+            IF( BIGNUM-XBND.NE.BIGNUM ) THEN
+               KSCAN = N
+               XBND = ZERO
+            END IF
+*
             DO 100 J = JFIRST, JLAST, JINC
 *
 *              Compute x(j) = b(j) / A(j,j), scaling x if necessary.
@@ -634,8 +648,9 @@
                      JLEN = MIN( KD, J-1 )
                      CALL SAXPY( JLEN, -X( J )*TSCAL,
      $                           AB( KD+1-JLEN, J ), 1, X( J-JLEN ), 1 )
-                     I = ISAMAX( J-1, X, 1 )
-                     XMAX = ABS( X( I ) )
+                     JLEN = MIN( KSCAN, J-1 )
+                     I = J-JLEN-1 + ISAMAX( JLEN, X( J-JLEN ), 1 )
+                     XMAX = MAX( XBND, ABS( X( I ) ) )
                   END IF
                ELSE IF( J.LT.N ) THEN
 *
@@ -647,8 +662,9 @@
                   IF( JLEN.GT.0 )
      $               CALL SAXPY( JLEN, -X( J )*TSCAL, AB( 2, J ), 1,
      $                           X( J+1 ), 1 )
-                  I = J + ISAMAX( N-J, X( J+1 ), 1 )
-                  XMAX = ABS( X( I ) )
+                  JLEN = MIN( KSCAN, N-J )
+                  I = J + ISAMAX( JLEN, X( J+1 ), 1 )
+                  XMAX = MAX( XBND, ABS( X( I ) ) )
                END IF
   100       CONTINUE
 *
@@ -702,7 +718,8 @@
                   ELSE
                      JLEN = MIN( KD, N-J )
                      IF( JLEN.GT.0 )
-     $                  SUMJ = SDOT( JLEN, AB( 2, J ), 1, X( J+1 ), 1 )
+     $                  SUMJ = SDOT( JLEN, AB( 2, J ), 1, X( J+1 ),
+     $                               1 )
                   END IF
                ELSE
 *
