@@ -67,7 +67,7 @@ jobs:
           patch -p1 < ../qemu-clone-lock.patch
           patch -p1 < ../qemu-sched-attr.patch
           export CXXFLAGS="-Wno-error"; export CFLAGS="-Wno-error"
-          ./configure --prefix=$GITHUB_WORKSPACE/qemu-install --target-list=riscv64-linux-user --disable-system
+          ./configure --prefix=$GITHUB_WORKSPACE/qemu-install --target-list=riscv64-linux-user --disable-system --disable-plugins
           make -j$(nproc)
           make install
 
