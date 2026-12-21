@@ -107,20 +107,20 @@ BLASLONG CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
         BLASLONG i=0, j=0;
         unsigned int min_index = 0;
         if (n <= 0 || inc_x <= 0) return(min_index);
-        FLOAT minf=FLT_MAX;
+        FLOAT minf=INFINITY;
 
         FLOAT_V_T vx, vx2, v_min;
         UINT_V_T v_min_index;
         MASK_T mask;
         unsigned int gvl = 0;
         FLOAT_V_T_M1 v_res;
-        v_res = VFMVVF_FLOAT_M1(FLT_MAX, 1);
+        v_res = VFMVVF_FLOAT_M1(INFINITY, 1);
 
         gvl = VSETVL(n);
         unsigned int stride_x = inc_x * 2 * sizeof(FLOAT);
         unsigned int idx = 0, inc_v = gvl * inc_x * 2;
 
-        v_min = VFMVVF_FLOAT(FLT_MAX, gvl);
+        v_min = VFMVVF_FLOAT(INFINITY, gvl);
         v_min_index = VMVVX_UINT(0, gvl);
         for(i=0,j=0; i < n/gvl; i++){
                 vx = VLSEV_FLOAT(&x[idx], stride_x, gvl);

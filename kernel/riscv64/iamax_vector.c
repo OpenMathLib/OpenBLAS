@@ -97,21 +97,21 @@ BLASLONG CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
         BLASLONG i=0, j=0;
         unsigned int max_index = 0;
         if (n <= 0 || inc_x <= 0) return(max_index);
-        FLOAT maxf=-FLT_MAX;
+        FLOAT maxf=-INFINITY;
 
         FLOAT_V_T vx, v_max;
         UINT_V_T v_max_index;
         MASK_T mask;
         unsigned int gvl = 0;
         FLOAT_V_T_M1 v_res;
-        v_res = VFMVVF_FLOAT_M1(-FLT_MAX, 1);
+        v_res = VFMVVF_FLOAT_M1(-INFINITY, 1);
 
         gvl = VSETVL(n);
         UINT_V_T vid = VIDV_UINT(gvl);
 
         if(inc_x == 1){
                 v_max_index = VMVVX_UINT(0, gvl);
-                v_max = VFMVVF_FLOAT(-FLT_MAX, gvl);
+                v_max = VFMVVF_FLOAT(-INFINITY, gvl);
                 for(i=0,j=0; i < n/gvl; i++){
                         vx = VLEV_FLOAT(&x[j], gvl);
                         vx = VFABS_FLOAT(vx, gvl);
@@ -151,7 +151,7 @@ BLASLONG CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
                 unsigned int stride_x = inc_x * sizeof(FLOAT);
                 unsigned int idx = 0, inc_v = gvl * inc_x;
 
-                v_max = VFMVVF_FLOAT(-FLT_MAX, gvl);
+                v_max = VFMVVF_FLOAT(-INFINITY, gvl);
                 v_max_index = VMVVX_UINT(0, gvl);
                 for(i=0,j=0; i < n/gvl; i++){
                         vx = VLSEV_FLOAT(&x[idx], stride_x, gvl);
