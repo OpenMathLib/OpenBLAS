@@ -291,6 +291,9 @@ CTEST(snrm2, rvv_finite_boundary)
     ASSERT_TRUE(BLASFUNC(snrm2)(&n, x, &inc) > FLT_MAX);
 }
 #endif
+#endif
+
+#ifdef BUILD_DOUBLE
 #if defined(__riscv) && defined(__riscv_flen) && defined(BUILD_DOUBLE)
 CTEST(dnrm2, rvv_exact_flags)
 {
@@ -320,6 +323,9 @@ CTEST(dnrm2, rvv_rmm_midpoint)
     __asm__ volatile ("fscsr %0" : : "r"(saved) : "memory");
     ASSERT_TRUE(value == 0x1.4000000000003p+1023);
 }
+#endif
+#endif
+
 /* Negative increments are supported by the public NRM2 interfaces. Keep
    complex RVV byte strides signed when the wrapper starts at the last item. */
 #if !defined(NO_CBLAS) && (defined(BUILD_COMPLEX) || defined(BUILD_COMPLEX16))
