@@ -26,7 +26,7 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 *****************************************************************************/
 
 #include "common.h"
-#include <float.h>
+#include <math.h>
 
 #if defined(DOUBLE)
 #define VSETVL(n)               __riscv_vsetvl_e64m8(n)
@@ -103,7 +103,7 @@ BLASLONG CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
   
     size_t vlmax = VSETVL_MAX;
     v_max_index = VMVVX_UINT(0, vlmax);
-    v_max = VFMVVF_FLOAT(-FLT_MAX, vlmax);
+    v_max = VFMVVF_FLOAT(-INFINITY, vlmax);
     BLASLONG j=0;
     FLOAT maxf=0.0;
     
@@ -144,7 +144,7 @@ BLASLONG CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
     }
 
     FLOAT_V_T_M1 v_res;
-    v_res = VFMVVF_FLOAT_M1(-FLT_MAX, vlmax);
+    v_res = VFMVVF_FLOAT_M1(-INFINITY, vlmax);
 
     v_res = VFREDMAXVS_FLOAT(v_max, v_res, vlmax);
     maxf = VFMVFS_FLOAT_M1(v_res);
