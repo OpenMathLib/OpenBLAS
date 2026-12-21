@@ -38,8 +38,8 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define VLSEG2_FLOAT            __riscv_vlseg2e32_v_f32m2
 #define VFMVVF_FLOAT            __riscv_vfmv_v_f_f32m2
 #define VFMACCVF_FLOAT          __riscv_vfmacc_vf_f32m2
-#define VFMACCVV_FLOAT          __riscv_vfmacc_vv_f32m2
-#define VFNMSACVV_FLOAT         __riscv_vfnmsac_vv_f32m2
+#define VFMACCVV_FLOAT          __riscv_vfmacc_vv_f32m2_tu
+#define VFNMSACVV_FLOAT         __riscv_vfnmsac_vv_f32m2_tu
 #define VFREDSUMVS_FLOAT        __riscv_vfredusum_vs_f32m2_f32m1
 #define VFMVVF_FLOAT_M1         __riscv_vfmv_v_f_f32m1
 #define VFMVFS_FLOAT_M1         __riscv_vfmv_f_s_f32m1_f32
@@ -54,8 +54,8 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define VLSEG2_FLOAT            __riscv_vlseg2e64_v_f64m2
 #define VFMVVF_FLOAT            __riscv_vfmv_v_f_f64m2
 #define VFMACCVF_FLOAT          __riscv_vfmacc_vf_f64m2
-#define VFMACCVV_FLOAT          __riscv_vfmacc_vv_f64m2
-#define VFNMSACVV_FLOAT         __riscv_vfnmsac_vv_f64m2
+#define VFMACCVV_FLOAT          __riscv_vfmacc_vv_f64m2_tu
+#define VFNMSACVV_FLOAT         __riscv_vfnmsac_vv_f64m2_tu
 #define VFREDSUMVS_FLOAT        __riscv_vfredusum_vs_f64m2_f64m1
 #define VFMVVF_FLOAT_M1         __riscv_vfmv_v_f_f64m1
 #define VFMVFS_FLOAT_M1         __riscv_vfmv_f_s_f64m1_f64
