@@ -110,3 +110,7 @@ SGEMM_SMALL_K_B0_NN = sgemm_small_kernel_nn_zen.c
 
 SROTKERNEL = srot.c
 DROTKERNEL = drot.c
+
+SNRM2KERNEL = nrm2_sse.S
+DNRM2KERNEL = nrm2_sse.S
+
