@@ -2325,7 +2325,7 @@ static void init_parameter(void) {
 {
     int l3_kb = get_l3_size();
     int l2_kb = get_l2_size();
-    int epyc = readenv_atoi("EPYC_RESIZE");
+    int epyc = readenv_atoi("OPENBLAS_EPYC_RESIZE");
     unsigned int eax, ebx, ecx, edx;
     unsigned int cpuid7_eax, cpuid7_ebx, cpuid7_ecx, cpuid7_edx;
     if (epyc != 0) {
