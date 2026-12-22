@@ -117,8 +117,8 @@ BLASLONG CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
         v_res = VFMVVF_FLOAT_M1(-FLT_MAX, 1);
 
         gvl = VSETVL(n);
-        unsigned int stride_x = inc_x * 2 * sizeof(FLOAT);
-        unsigned int idx = 0, inc_v = gvl * inc_x * 2;
+        BLASLONG stride_x = inc_x * 2 * sizeof(FLOAT);
+        BLASLONG idx = 0, inc_v = gvl * inc_x * 2;
 
         v_max = VFMVVF_FLOAT(-FLT_MAX, gvl);
         v_max_index = VMVVX_UINT(0, gvl);
