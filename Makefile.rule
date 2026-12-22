@@ -331,7 +331,11 @@ COMMON_PROF = -pg
 # VM e.g. in Octave or with the java-based libhdfs in numpy or scipy code
 # BLAS3_MEM_ALLOC_THRESHOLD = 160
 
-
+# For AMD EPYC models (Zen4 and above) with a 32MB L3 and 1MB L2 cache, the GEMM blocking 
+# parameters can be adjusted to provide better performance for multithreaded calculations
+# on large square matrices. However, the adjusted parameters have been shown to cause massive
+# slowdown in concurrent single-threaded workloads 
+# EPYC_RESIZE = 1
 
 # By default the library contains BLAS functions (and LAPACK if selected) for all input types.
 # To build a smaller library supporting e.g. only single precision real (SGEMM etc.) or only

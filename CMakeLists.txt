@@ -60,6 +60,8 @@ else()
   set(NO_AFFINITY 1)
 endif()
 
+option(EPYC_RESIZE "If compiling for x86_64 COOPERLAKE, this option chooses special parameters for AMD EPYC cpus that are geared towards multithreaded calculation on large square matrices, but may cause dramatic slowdown for small or single-threaded workloads. If in doubt, choose OFF" OFF)
+
 option(CPP_THREAD_SAFETY_TEST "Run massively parallel DGEMM tests to confirm thread safety of the library (requires about 1.3GB of RAM)" OFF)
 option(CPP_THREAD_SAFETY_USE_OPENMP "Use OpenMP to launch the C++ thread safety tests" ON)
 

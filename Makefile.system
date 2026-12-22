@@ -311,6 +311,10 @@ CCOMMON_OPT += -DBGEMM_GEMV_FORWARD
 endif
 endif
 
+ifeq ($(EPYC_RESIZE), 1)
+CCOMMON_OPT += -DEPYC_RESIZE
+endif
+
 # This operation is expensive, so execution should be once.
 ifndef GOTOBLAS_MAKEFILE
 export GOTOBLAS_MAKEFILE = 1

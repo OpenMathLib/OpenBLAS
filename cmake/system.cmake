@@ -523,6 +523,12 @@ if (WASM)
   set(GEMM_GEMV_FORWARD TRUE)
 endif ()
 
+if (X86 OR X86_64)
+  if (EPYC_RESIZE)
+	set(CCOMMON_OPT "${CCOMMON_OPT} -DEPYC_RESIZE")
+  endif()
+endif()
+
 if (GEMM_GEMV_FORWARD)
   set(CCOMMON_OPT "${CCOMMON_OPT} -DGEMM_GEMV_FORWARD")
 endif ()
