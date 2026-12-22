@@ -323,6 +323,7 @@ CTEST(dnrm2, rvv_rmm_midpoint)
 }
 #endif
 #endif
+#endif
 
 /* Negative increments are supported by the public NRM2 interfaces. Keep
    complex RVV byte strides signed when the wrapper starts at the last item. */
