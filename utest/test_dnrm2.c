@@ -253,6 +253,78 @@ CTEST(dnrm2,dznrm2_x87_precision_control)
 #endif
 #endif
 
+/* The AArch64 boundary pair from #6094 also exercises the real RVV
+ * kernels. Check normal and reverse traversal with an unused gap. */
+#if defined(CORE_RISCV64_ZVL128B) || defined(CORE_RISCV64_ZVL256B) || defined(CORE_X280)
+#include <float.h>
+#ifdef BUILD_DOUBLE
+CTEST(dnrm2, rvv_finite_boundary)
+{
+    blasint n = 2, inc = 2;
+    double x[] = {0x1.a681399499ad2p+1023, 0., 0x1.2131e6d880433p+1023};
+    ASSERT_TRUE(BLASFUNC(dnrm2)(&n, x, &inc) == DBL_MAX);
+    inc = -2;
+    ASSERT_TRUE(BLASFUNC(dnrm2)(&n, x, &inc) == DBL_MAX);
+    x[0] = x[2] = DBL_MAX;
+    ASSERT_TRUE(BLASFUNC(dnrm2)(&n, x, &inc) > DBL_MAX);
+}
+#endif
+#ifdef BUILD_SINGLE
+CTEST(snrm2, rvv_finite_boundary)
+{
+    blasint n = 2, inc = 1;
+    float x[] = {0x1.800008p+127f, 0x1.52a7eep+127f};
+    ASSERT_TRUE(BLASFUNC(snrm2)(&n, x, &inc) == FLT_MAX);
+#if defined(__riscv) && defined(__riscv_flen)
+    /* The exact norm lies just below FLT_MAX, even RUP stays finite. */
+    unsigned int saved;
+    float value;
+    __asm__ volatile ("frcsr %0" : "=r"(saved) : : "memory");
+    __asm__ volatile ("fsrmi 3" : : : "memory");
+    value = BLASFUNC(snrm2)(&n, x, &inc);
+    __asm__ volatile ("fscsr %0" : : "r"(saved) : "memory");
+    ASSERT_TRUE(value == FLT_MAX);
+#endif
+    inc = -1;
+    ASSERT_TRUE(BLASFUNC(snrm2)(&n, x, &inc) == FLT_MAX);
+    x[0] = x[1] = FLT_MAX;
+    ASSERT_TRUE(BLASFUNC(snrm2)(&n, x, &inc) > FLT_MAX);
+}
+#endif
+#ifdef BUILD_DOUBLE
+#if defined(__riscv) && defined(__riscv_flen) && defined(BUILD_DOUBLE)
+CTEST(dnrm2, rvv_exact_flags)
+{
+    /* The scaled ratio 5/12 is inexact. Its 5:12:13 norm is exact. */
+    blasint n = 2, inc = 1;
+    double x[] = {0x1.4p+1022, 0x1.8p+1023};
+    unsigned int saved, after;
+    double value;
+    __asm__ volatile ("frcsr %0" : "=r"(saved) : : "memory");
+    __asm__ volatile ("fscsr %0" : : "r"(24u) : "memory"); /* RNE, NV and DZ */
+    value = BLASFUNC(dnrm2)(&n, x, &inc);
+    __asm__ volatile ("fscsr %0, %1" : "=r"(after) : "r"(saved) : "memory");
+    ASSERT_TRUE(value == 0x1.ap+1023);
+    ASSERT_TRUE(after == 24u);
+}
+
+CTEST(dnrm2, rvv_rmm_midpoint)
+{
+    /* Exact norm of a 3:4 pair, halfway between doubles. */
+    blasint n = 2, inc = 1;
+    double x[] = {0x1.8000000000003p+1022, 0x1.0000000000002p+1023};
+    unsigned int saved;
+    double value;
+    __asm__ volatile ("frcsr %0" : "=r"(saved) : : "memory");
+    __asm__ volatile ("fsrmi 4" : : : "memory");
+    value = BLASFUNC(dnrm2)(&n, x, &inc);
+    __asm__ volatile ("fscsr %0" : : "r"(saved) : "memory");
+    ASSERT_TRUE(value == 0x1.4000000000003p+1023);
+}
+#endif
+#endif
+#endif
+
 /* Negative increments are supported by the public NRM2 interfaces. Keep
    complex RVV byte strides signed when the wrapper starts at the last item. */
 #if !defined(NO_CBLAS) && (defined(BUILD_COMPLEX) || defined(BUILD_COMPLEX16))

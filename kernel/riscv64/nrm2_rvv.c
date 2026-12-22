@@ -27,6 +27,42 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "common.h"
 
+#include "../generic/nrm2_range.h"
+
+/* For scale < 2^(e+1), norm < 2^(e+1) * sqrt(n).
+ * With d = Emax - e > 0 and n <= 4^(d-1), norm is below
+ * 2^Emax, far from overflow. d > 32 covers every BLASLONG n.
+ * The unsigned subtraction excludes Inf and NaN as well. */
+static inline int nrm2_large_scale(FLOAT scale, BLASLONG n)
+{
+#ifdef DOUBLE
+    uint64_t bits;
+    memcpy(&bits, &scale, sizeof(bits));
+    unsigned int d = 2046u - (unsigned int)(bits >> 52);
+#else
+    uint32_t bits;
+    memcpy(&bits, &scale, sizeof(bits));
+    unsigned int d = 254u - (bits >> 23);
+#endif
+    if (d > 32) return 0;
+    return d == 0 || (uint64_t)n > (UINT64_C(1) << (2 * (d - 1)));
+}
+
+#if defined(__GNUC__)
+__attribute__((cold, noinline))
+#endif
+static FLOAT nrm2_exact(BLASLONG n, const FLOAT *x, BLASLONG inc_x)
+{
+#ifdef DOUBLE
+    uint64_t bits = range_bits(n, x, inc_x, 1, 0);
+#else
+    uint32_t bits = (uint32_t)range_bits(n, x, inc_x, 1, 1);
+#endif
+    FLOAT value;
+    memcpy(&value, &bits, sizeof(value));
+    return value;
+}
+
 #if !defined(DOUBLE)
 #define VSETVL(n)           __riscv_vsetvl_e32m4(n)
 #define VSETVL_MAX          __riscv_vsetvlmax_e32m4()
@@ -102,6 +138,12 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
 {
     if (n <= 0 || inc_x == 0) return(0.0);
     if ( n == 1 ) return( ABS(x[0]) );
+
+    /* Keep the caller's sticky exception flags. The scaled first pass
+     * can lose tiny terms or round an intermediate division. */
+    const BLASLONG count = n;
+    unsigned int incoming;
+    __asm__ volatile ("frflags %0" : "=r"(incoming) : : "memory");
 
     BLASLONG i = 0, j = 0;
 	FLOAT scale = 0.0, ssq = 0.0;
@@ -227,6 +269,10 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
 			i += inc_x;
         }
 	}
+    if (nrm2_large_scale(scale, count) && isfinite(ssq)) {
+        __asm__ volatile ("fsflags %0" : : "r"(incoming) : "memory");
+        return nrm2_exact(count, x, inc_x);
+    }
 	FLOAT norm = scale * sqrt(ssq);
 	if (inc_x > 0 && isnan(norm)) {
 		// An infinite element makes the scaled update compute inf/inf = NaN. The norm is +Inf
