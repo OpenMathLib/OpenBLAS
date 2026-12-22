@@ -291,8 +291,6 @@ CTEST(snrm2, rvv_finite_boundary)
     ASSERT_TRUE(BLASFUNC(snrm2)(&n, x, &inc) > FLT_MAX);
 }
 #endif
-#endif
-
 #ifdef BUILD_DOUBLE
 #if defined(__riscv) && defined(__riscv_flen) && defined(BUILD_DOUBLE)
 CTEST(dnrm2, rvv_exact_flags)
