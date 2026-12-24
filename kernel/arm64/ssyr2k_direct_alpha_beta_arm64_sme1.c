@@ -19,6 +19,7 @@
 #define SGEMM_DIRECT2X2 sgemm_direct_alpha_beta_sme1_2VLx2VL
 #endif
 #if defined(HAVE_SME)
+#include "sme_fpsr.h"
 
 #if defined(__ARM_FEATURE_SME) && defined(__clang__) && __clang_major__ >= 16
 #include <arm_sme.h>
@@ -256,6 +257,7 @@ void CNAME (BLASLONG N, BLASLONG K, float alpha, float * __restrict A, \
             BLASLONG strideA, float * __restrict B, BLASLONG strideB, \
             float beta, float * __restrict R, BLASLONG strideR)
 {
+        SME_KEEP_FPSR;
         if (alpha == 0.0f || K == 0) {
                 if (beta == 1.0f)
                         return;

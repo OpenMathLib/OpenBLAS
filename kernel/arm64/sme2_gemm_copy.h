@@ -166,6 +166,7 @@ __arm_new("za") __arm_locally_streaming static __attribute__((noinline)) void s2
 static inline void s2c_rows(BLASLONG m, BLASLONG w, const FLOAT *a, BLASLONG lda, FLOAT *b) {
 #ifdef HAVE_SME2_GEMM
   if (m * w >= S2C_SME && s2_usable()) {
+    SME_KEEP_FPSR;
     s2c_rows_sme(m, w, a, lda, b);
     return;
   }
@@ -177,6 +178,7 @@ static inline void s2c_rows(BLASLONG m, BLASLONG w, const FLOAT *a, BLASLONG lda
 static inline void s2c_cols(BLASLONG m, BLASLONG w, const FLOAT *a, BLASLONG lda, FLOAT *b) {
 #ifdef HAVE_SME2_GEMM
   if (m * w >= S2C_SME && s2_usable()) {
+    SME_KEEP_FPSR;
     s2c_cols_sme(m, w, a, lda, b);
     return;
   }
@@ -239,6 +241,7 @@ __arm_new("za") __arm_locally_streaming static __attribute__((noinline)) void s2
 static inline void s2c_b_panels(int rows, BLASLONG m, BLASLONG n, const FLOAT *a, BLASLONG lda, FLOAT *b) {
 #ifdef HAVE_SME2_GEMM
   if (m * n >= S2C_SME && s2_usable()) {
+    SME_KEEP_FPSR;
     s2c_b_panels_sme(rows, m, n, a, lda, b);
     return;
   }

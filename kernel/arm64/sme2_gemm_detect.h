@@ -35,6 +35,7 @@ THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define HAVE_SME2_GEMM 1
 
 #include <arm_sme.h>
+#include "sme_fpsr.h"
 #if defined(__APPLE__)
 #include <sys/sysctl.h>
 #elif defined(__linux__)

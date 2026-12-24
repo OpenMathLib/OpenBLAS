@@ -8,6 +8,7 @@
 #include <inttypes.h>
 //#include "sme_abi.h"
 #if defined(HAVE_SME)
+#include "sme_fpsr.h"
 
 #if defined(__ARM_FEATURE_SME) && defined(__clang__) && __clang_major__ >= 16
 #include <arm_sme.h>
@@ -240,6 +241,7 @@ static void strmm_direct_alpha_sme1_2VLx2VL(uint64_t m, uint64_t k, uint64_t n, 
 
 void CNAME (BLASLONG M, BLASLONG N, float alpha, float * __restrict A,\
             BLASLONG strideA, float * __restrict B, BLASLONG strideB){
+    SME_KEEP_FPSR;
     if (alpha == 0.0f) {
         for (BLASLONG i = 0; i < M; i++) {
             float *row = B + i * strideB;

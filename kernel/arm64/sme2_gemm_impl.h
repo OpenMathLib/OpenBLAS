@@ -564,7 +564,10 @@ static void s2_run(const s2_job *jb, void *work) {
   if (work == NULL && (buffer = blas_memory_alloc(0)) != NULL) work = (char *)buffer + GEMM_OFFSET_A;
   if (work == NULL && (work = heap = malloc(bytes + 128)) == NULL) return;
   char *base = (char *)(((uintptr_t)work + 127) & ~(uintptr_t)127);
-  s2_drive(jb, b, (FLOAT *)base, (FLOAT *)(base + a_bytes));
+  {
+    SME_KEEP_FPSR;
+    s2_drive(jb, b, (FLOAT *)base, (FLOAT *)(base + a_bytes));
+  }
   if (buffer) blas_memory_free(buffer);
   free(heap);
 }

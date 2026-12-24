@@ -186,6 +186,7 @@ int CNAME(BLASLONG bm, BLASLONG bn, BLASLONG bk, FLOAT alpha, FLOAT *ba, FLOAT *
   if (bm <= 0 || bn <= 0) return 0;
 #ifdef HAVE_SME2_GEMM
   if (s2_usable()) {
+    SME_KEEP_FPSR;
     s2p_drive(bm, bn, bk, alpha, ba, bb, C, ldc, offset);
     return 0;
   }

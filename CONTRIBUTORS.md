@@ -328,3 +328,6 @@ hheei <hheei@users.noreply.github.com>
 
 * Jeongkyu Shin <https://github.com/inureyes>
   * [2026-12-24] Fix an out-of-bounds read in the ARM64 8-column SGEMM transpose copy kernel
+
+* BL3IP <https://github.com/BL3IP>
+  * [2026-12-24] Keep the floating-point exception flags of the caller in the arm64 SME kernels
