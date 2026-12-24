@@ -1046,6 +1046,25 @@ static void init_parameter(void) {
   TABLE_NAME.zgemm_r = ZGEMM_DEFAULT_R;
 #endif
 
+#ifdef GEMM_SVE_VL_PANELS
+  {
+    /* See GEMM_SVE_VL_PANELS in common_param.h */
+    BLASLONG vl = sve_vector_bytes();
+#if (BUILD_SINGLE == 1) || (BUILD_COMPLEX == 1)
+    SVE_VL_GEMM_BLOCKING(vl / 2, TABLE_NAME.sgemm_p, TABLE_NAME.sgemm_unroll_mn);
+#endif
+#if (BUILD_DOUBLE == 1) || (BUILD_COMPLEX16 == 1)
+    SVE_VL_GEMM_BLOCKING(vl / 4, TABLE_NAME.dgemm_p, TABLE_NAME.dgemm_unroll_mn);
+#endif
+#if BUILD_COMPLEX == 1
+    SVE_VL_GEMM_BLOCKING(vl / 4, TABLE_NAME.cgemm_p, TABLE_NAME.cgemm_unroll_mn);
+#endif
+#if BUILD_COMPLEX16 == 1
+    SVE_VL_GEMM_BLOCKING(vl / 8, TABLE_NAME.zgemm_p, TABLE_NAME.zgemm_unroll_mn);
+#endif
+  }
+#endif
+
 #ifdef EXPRECISION
   TABLE_NAME.qgemm_p = QGEMM_DEFAULT_P;
   TABLE_NAME.xgemm_p = XGEMM_DEFAULT_P;
@@ -2306,17 +2325,18 @@ static void init_parameter(void) {
 {
     int l3_kb = get_l3_size();
     int l2_kb = get_l2_size();
+    int epyc = readenv_atoi("OPENBLAS_EPYC_RESIZE");
     unsigned int eax, ebx, ecx, edx;
     unsigned int cpuid7_eax, cpuid7_ebx, cpuid7_ecx, cpuid7_edx;
+    if (epyc != 0) {
+      cpuid(0, &eax, &ebx, &ecx, &edx);
 
-    cpuid(0, &eax, &ebx, &ecx, &edx);
+      if ((ebx == 0x68747541) && (l3_kb > 0) && (l3_kb % 32768 == 0) && (l2_kb == 1024)) { //Auth AMD
+        if (strcmp(gotoblas_corename(), "Cooperlake") == 0 || strcmp(gotoblas_corename(), "SkylakeX") == 0 || strcmp(gotoblas_corename(), "SapphireRapids") == 0) {
 
-    if ((ebx == 0x68747541) && (l3_kb > 0) && (l3_kb % 32768 == 0) && (l2_kb == 1024)) { //Auth AMD
-      if (strcmp(gotoblas_corename(), "Cooperlake") == 0 || strcmp(gotoblas_corename(), "SkylakeX") == 0 || strcmp(gotoblas_corename(), "SapphireRapids") == 0) {
-
-        cpuid(7, &cpuid7_eax, &cpuid7_ebx, &cpuid7_ecx, &cpuid7_edx);
+          cpuid(7, &cpuid7_eax, &cpuid7_ebx, &cpuid7_ecx, &cpuid7_edx);
         
-        if (cpuid7_ebx & (1 << 16)) { // avx512 - Zen 4, 5
+          if (cpuid7_ebx & (1 << 16)) { // avx512 - Zen 4, 5
 #if BUILD_SINGLE == 1
             TABLE_NAME.sgemm_p = 384;
             TABLE_NAME.sgemm_q = 512;
@@ -2333,9 +2353,10 @@ static void init_parameter(void) {
             TABLE_NAME.zgemm_p = 176;
             TABLE_NAME.zgemm_q = 256;
 #endif
+          }
         }
+      }
     }
-  }
 }
 #endif
 

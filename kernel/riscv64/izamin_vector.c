@@ -27,7 +27,6 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "common.h"
 #include <math.h>
-#include <float.h>
 
 #if defined(DOUBLE)
 
@@ -100,25 +99,27 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #endif
 
 
+#include "index_first_rvv.h"
+
 BLASLONG CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
 {
         BLASLONG i=0, j=0;
         unsigned int min_index = 0;
         if (n <= 0 || inc_x <= 0) return(min_index);
-        FLOAT minf=FLT_MAX;
+        FLOAT minf=INFINITY;
 
         FLOAT_V_T vx, vx2, v_min;
         UINT_V_T v_min_index;
         MASK_T mask;
         unsigned int gvl = 0;
         FLOAT_V_T_M1 v_res;
-        v_res = VFMVVF_FLOAT_M1(FLT_MAX, 1);
+        v_res = VFMVVF_FLOAT_M1(INFINITY, 1);
 
         gvl = VSETVL(n);
-        unsigned int stride_x = inc_x * 2 * sizeof(FLOAT);
-        unsigned int idx = 0, inc_v = gvl * inc_x * 2;
+        BLASLONG stride_x = inc_x * 2 * sizeof(FLOAT);
+        BLASLONG idx = 0, inc_v = gvl * inc_x * 2;
 
-        v_min = VFMVVF_FLOAT(FLT_MAX, gvl);
+        v_min = VFMVVF_FLOAT(INFINITY, gvl);
         v_min_index = VMVVX_UINT(0, gvl);
         for(i=0,j=0; i < n/gvl; i++){
                 vx = VLSEV_FLOAT(&x[idx], stride_x, gvl);
@@ -142,9 +143,7 @@ BLASLONG CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
         v_res = VFREDMINVS_FLOAT(v_min, v_res, gvl);
         minf = EXTRACT_FLOAT(v_res);
         mask = VMFLEVF_FLOAT(v_min, minf, gvl);
-        UINT_V_T compressed;
-        compressed = VCOMPRESS(v_min_index, mask, gvl);
-        min_index = VMV_X(compressed);
+        min_index = first_extreme_index(v_min_index, mask, gvl, j);
 
         if(j < n){
                 gvl = VSETVL(n-j);

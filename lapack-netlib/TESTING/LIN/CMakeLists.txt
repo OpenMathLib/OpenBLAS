@@ -252,6 +252,7 @@ endif()
 if(BUILD_DOUBLE)
   add_lin_executable(xlintstd ${ALINTST} ${DLINTST} ${DZLNTST})
   add_lin_executable(xlintstrfd ${DLINTSTRFP})
+  add_lin_executable(xdlatbs_scaling test_dlatbs_scaling.f90)
 endif()
 
 if(BUILD_SINGLE AND BUILD_DOUBLE)

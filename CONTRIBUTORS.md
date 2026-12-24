@@ -321,5 +321,13 @@ hheei <hheei@users.noreply.github.com>
 * Devanshi Jain <https://github.com/devanshi-code18>
   * [2026-12-14] Add AVX2+FMA small-matrix NT/TN/TT SGEMM kernels for AMD Zen (KERNEL.ZEN), extending the NN kernel from #6330
 
+* David Heffernan <https://github.com/davidheff>
+  * [2026-08-11] Take the float format from <float.h> in the C_LAPACK dlamch/slamch
+  * [2026-08-13] Make the AVX-512 asum/sum kernels independent of buffer alignment
+  * [2026-12-03] Fix core name reported for Prescott with DYNAMIC_LIST
+
 * Kevin Ushey <https://github.com/kevinushey>
   * [2026-12-18] On Windows, allocate the OpenMP thread server's work buffers on first use instead of at startup
+
+* Jeongkyu Shin <https://github.com/inureyes>
+  * [2026-12-24] Fix an out-of-bounds read in the ARM64 8-column SGEMM transpose copy kernel

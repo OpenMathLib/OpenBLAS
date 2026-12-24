@@ -368,11 +368,12 @@
                ETA = ETA2
             END IF
          END IF
-         DO 50 J = 1, N
-            DELTA( J ) = DELTA( J ) - ETA
-   50    CONTINUE
-*
+*        Form all pole distances from the same shift. Updating them
+*        independently by ETA can retain roundoff from an earlier step.
          TAU = TAU + ETA
+         DO 50 J = 1, N
+            DELTA( J ) = ( D( J )-D( I ) ) - TAU
+   50    CONTINUE
 *
 *        Evaluate PSI and the derivative DPSI
 *
@@ -444,11 +445,10 @@
                   ETA = ( DLTLB-TAU ) / TWO
                END IF
             END IF
-            DO 70 J = 1, N
-               DELTA( J ) = DELTA( J ) - ETA
-   70       CONTINUE
-*
             TAU = TAU + ETA
+            DO 70 J = 1, N
+               DELTA( J ) = ( D( J )-D( I ) ) - TAU
+   70       CONTINUE
 *
 *           Evaluate PSI and the derivative DPSI
 *
@@ -703,8 +703,9 @@
 *
          PREW = W
 *
+         TAU = TAU + ETA
          DO 180 J = 1, N
-            DELTA( J ) = DELTA( J ) - ETA
+            DELTA( J ) = ( D( J )-D( II ) ) - TAU
   180    CONTINUE
 *
 *        Evaluate PSI and the derivative DPSI
@@ -736,7 +737,7 @@
          TEMP = Z( II )*TEMP
          W = RHOINV + PHI + PSI + TEMP
          ERRETM = EIGHT*( PHI-PSI ) + ERRETM + TWO*RHOINV +
-     $            THREE*ABS( TEMP ) + ABS( TAU+ETA )*DW
+     $            THREE*ABS( TEMP ) + ABS( TAU )*DW
 *
          SWTCH = .FALSE.
          IF( ORGATI ) THEN
@@ -746,8 +747,6 @@
             IF( W.GT.ABS( PREW ) / TEN )
      $         SWTCH = .TRUE.
          END IF
-*
-         TAU = TAU + ETA
 *
 *        Main loop to update the values of the array   DELTA
 *
@@ -881,11 +880,11 @@
                END IF
             END IF
 *
+            TAU = TAU + ETA
             DO 210 J = 1, N
-               DELTA( J ) = DELTA( J ) - ETA
+               DELTA( J ) = ( D( J )-D( II ) ) - TAU
   210       CONTINUE
 *
-            TAU = TAU + ETA
             PREW = W
 *
 *           Evaluate PSI and the derivative DPSI

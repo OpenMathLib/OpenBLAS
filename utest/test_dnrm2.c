@@ -30,8 +30,46 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
 USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 **********************************************************************************/
+#include <float.h>
 #include <math.h>
 #include "openblas_utest.h"
+
+/* In the RVV scaled sum the first chunk can contain only zeros and
+ * NaNs. A later nonzero must not hide a NaN from that chunk. */
+#if defined(NAN) && (defined(CORE_RISCV64_ZVL128B) || defined(CORE_RISCV64_ZVL256B) || defined(CORE_X280))
+#ifdef BUILD_DOUBLE
+CTEST(dnrm2, nan_at_zero_scale)
+{
+	blasint n = 2, inc = 1;
+	double x[513] = {0.0};
+	x[0] = NAN;
+	ASSERT_TRUE(isnan(BLASFUNC(dnrm2)(&n, x, &inc)));
+	n = 257;
+	inc = 2;
+	x[512] = 3.0;
+	ASSERT_TRUE(isnan(BLASFUNC(dnrm2)(&n, x, &inc)));
+	x[0] = 0.0;
+	x[512] = NAN;
+	ASSERT_TRUE(isnan(BLASFUNC(dnrm2)(&n, x, &inc)));
+}
+#endif
+#ifdef BUILD_SINGLE
+CTEST(snrm2, nan_at_zero_scale)
+{
+	blasint n = 2, inc = 1;
+	float x[513] = {0.0f};
+	x[0] = NAN;
+	ASSERT_TRUE(isnan(BLASFUNC(snrm2)(&n, x, &inc)));
+	n = 257;
+	inc = 2;
+	x[512] = 3.0f;
+	ASSERT_TRUE(isnan(BLASFUNC(snrm2)(&n, x, &inc)));
+	x[0] = 0.0f;
+	x[512] = NAN;
+	ASSERT_TRUE(isnan(BLASFUNC(snrm2)(&n, x, &inc)));
+}
+#endif
+#endif
 
 /* #6094. These targets use the shared arm64 assembly kernels. The exact
  * norms of the pairs below lie between MAX - 0.5 ulp and MAX. */
@@ -212,5 +250,133 @@ CTEST(dnrm2,dznrm2_x87_precision_control)
 	ASSERT_EQUAL(cw_53, cw_after);
 	ASSERT_DBL_NEAR_TOL(res_64, res_53, DOUBLE_EPS);
 }
+#endif
+#endif
+
+/* The AArch64 boundary pair from #6094 also exercises the real RVV
+ * kernels. Check normal and reverse traversal with an unused gap. */
+#if defined(CORE_RISCV64_ZVL128B) || defined(CORE_RISCV64_ZVL256B) || defined(CORE_X280)
+#include <float.h>
+#ifdef BUILD_DOUBLE
+CTEST(dnrm2, rvv_finite_boundary)
+{
+    blasint n = 2, inc = 2;
+    double x[] = {0x1.a681399499ad2p+1023, 0., 0x1.2131e6d880433p+1023};
+    ASSERT_TRUE(BLASFUNC(dnrm2)(&n, x, &inc) == DBL_MAX);
+    inc = -2;
+    ASSERT_TRUE(BLASFUNC(dnrm2)(&n, x, &inc) == DBL_MAX);
+    x[0] = x[2] = DBL_MAX;
+    ASSERT_TRUE(BLASFUNC(dnrm2)(&n, x, &inc) > DBL_MAX);
+}
+#endif
+#ifdef BUILD_SINGLE
+CTEST(snrm2, rvv_finite_boundary)
+{
+    blasint n = 2, inc = 1;
+    float x[] = {0x1.800008p+127f, 0x1.52a7eep+127f};
+    ASSERT_TRUE(BLASFUNC(snrm2)(&n, x, &inc) == FLT_MAX);
+#if defined(__riscv) && defined(__riscv_flen)
+    /* The exact norm lies just below FLT_MAX, even RUP stays finite. */
+    unsigned int saved;
+    float value;
+    __asm__ volatile ("frcsr %0" : "=r"(saved) : : "memory");
+    __asm__ volatile ("fsrmi 3" : : : "memory");
+    value = BLASFUNC(snrm2)(&n, x, &inc);
+    __asm__ volatile ("fscsr %0" : : "r"(saved) : "memory");
+    ASSERT_TRUE(value == FLT_MAX);
+#endif
+    inc = -1;
+    ASSERT_TRUE(BLASFUNC(snrm2)(&n, x, &inc) == FLT_MAX);
+    x[0] = x[1] = FLT_MAX;
+    ASSERT_TRUE(BLASFUNC(snrm2)(&n, x, &inc) > FLT_MAX);
+}
+#endif
+#ifdef BUILD_DOUBLE
+#if defined(__riscv) && defined(__riscv_flen) && defined(BUILD_DOUBLE)
+CTEST(dnrm2, rvv_exact_flags)
+{
+    /* The scaled ratio 5/12 is inexact. Its 5:12:13 norm is exact. */
+    blasint n = 2, inc = 1;
+    double x[] = {0x1.4p+1022, 0x1.8p+1023};
+    unsigned int saved, after;
+    double value;
+    __asm__ volatile ("frcsr %0" : "=r"(saved) : : "memory");
+    __asm__ volatile ("fscsr %0" : : "r"(24u) : "memory"); /* RNE, NV and DZ */
+    value = BLASFUNC(dnrm2)(&n, x, &inc);
+    __asm__ volatile ("fscsr %0, %1" : "=r"(after) : "r"(saved) : "memory");
+    ASSERT_TRUE(value == 0x1.ap+1023);
+    ASSERT_TRUE(after == 24u);
+}
+
+CTEST(dnrm2, rvv_rmm_midpoint)
+{
+    /* Exact norm of a 3:4 pair, halfway between doubles. */
+    blasint n = 2, inc = 1;
+    double x[] = {0x1.8000000000003p+1022, 0x1.0000000000002p+1023};
+    unsigned int saved;
+    double value;
+    __asm__ volatile ("frcsr %0" : "=r"(saved) : : "memory");
+    __asm__ volatile ("fsrmi 4" : : : "memory");
+    value = BLASFUNC(dnrm2)(&n, x, &inc);
+    __asm__ volatile ("fscsr %0" : : "r"(saved) : "memory");
+    ASSERT_TRUE(value == 0x1.4000000000003p+1023);
+}
+#endif
+#endif
+#endif
+
+/* Negative increments are supported by the public NRM2 interfaces. Keep
+   complex RVV byte strides signed when the wrapper starts at the last item. */
+#if !defined(NO_CBLAS) && (defined(BUILD_COMPLEX) || defined(BUILD_COMPLEX16))
+#include "cblas.h"
+#endif
+
+#if defined(BUILD_COMPLEX)
+static void check_cnrm2_stride(int c_api, blasint increment) {
+    blasint n = 3;
+    float x[10] = {3.0f, 4.0f, 0.0f, 0.0f, 0.0f,
+                   0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+    float result;
+    (void)c_api;
+#ifndef NO_CBLAS
+    if (c_api) result = cblas_scnrm2(n, x, increment);
+    else
+#endif
+    result = BLASFUNC(scnrm2)(&n, x, &increment);
+    ASSERT_TRUE(result >= -FLT_MAX && result <= FLT_MAX);
+    ASSERT_DBL_NEAR_TOL(5.0, result, SINGLE_EPS);
+}
+CTEST(cnrm2, negative_unit_fortran) { check_cnrm2_stride(0, -1); }
+CTEST(cnrm2, negative_nonunit_fortran) { check_cnrm2_stride(0, -2); }
+CTEST(cnrm2, positive_nonunit_fortran) { check_cnrm2_stride(0, 2); }
+#ifndef NO_CBLAS
+CTEST(cnrm2, negative_unit_cblas) { check_cnrm2_stride(1, -1); }
+CTEST(cnrm2, negative_nonunit_cblas) { check_cnrm2_stride(1, -2); }
+CTEST(cnrm2, positive_nonunit_cblas) { check_cnrm2_stride(1, 2); }
+#endif
+#endif
+
+#if defined(BUILD_COMPLEX16)
+static void check_znrm2_stride(int c_api, blasint increment) {
+    blasint n = 3;
+    double x[10] = {3.0, 4.0, 0.0, 0.0, 0.0,
+                    0.0, 0.0, 0.0, 0.0, 0.0};
+    double result;
+    (void)c_api;
+#ifndef NO_CBLAS
+    if (c_api) result = cblas_dznrm2(n, x, increment);
+    else
+#endif
+    result = BLASFUNC(dznrm2)(&n, x, &increment);
+    ASSERT_TRUE(result >= -DBL_MAX && result <= DBL_MAX);
+    ASSERT_DBL_NEAR_TOL(5.0, result, DOUBLE_EPS);
+}
+CTEST(znrm2, negative_unit_fortran) { check_znrm2_stride(0, -1); }
+CTEST(znrm2, negative_nonunit_fortran) { check_znrm2_stride(0, -2); }
+CTEST(znrm2, positive_nonunit_fortran) { check_znrm2_stride(0, 2); }
+#ifndef NO_CBLAS
+CTEST(znrm2, negative_unit_cblas) { check_znrm2_stride(1, -1); }
+CTEST(znrm2, negative_nonunit_cblas) { check_znrm2_stride(1, -2); }
+CTEST(znrm2, positive_nonunit_cblas) { check_znrm2_stride(1, 2); }
 #endif
 #endif

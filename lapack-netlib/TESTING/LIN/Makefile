@@ -265,7 +265,7 @@ complex16: xlintstz
 
 .PHONY: proto-single proto-double proto-complex proto-complex16
 proto-single: xlintstrfs
-proto-double: xlintstds xlintstrfd
+proto-double: xlintstds xlintstrfd xdlatbs_scaling
 proto-complex: xlintstrfc
 proto-complex16: xlintstzc xlintstrfz
 	
@@ -292,7 +292,10 @@ xlintstrfs: $(SLINTSTRFP) $(TMGLIB) $(VARLIB) ../$(LAPACKLIB) $(BLASLIB)
  
 xlintstrfd: $(DLINTSTRFP) $(TMGLIB) $(VARLIB) ../$(LAPACKLIB) $(BLASLIB)
 	$(LOADER) $(FFLAGS) $(LDFLAGS) -o $@ $^
- 
+
+xdlatbs_scaling: test_dlatbs_scaling.f90 ../$(LAPACKLIB)
+	$(LOADER) $(FFLAGS) $(LDFLAGS) -o $@ $^
+
 xlintstrfc: $(CLINTSTRFP) $(TMGLIB) $(VARLIB) ../$(LAPACKLIB) $(BLASLIB)
 	$(LOADER) $(FFLAGS) $(LDFLAGS) -o $@ $^
  

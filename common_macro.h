@@ -2978,6 +2978,12 @@ extern BLASLONG zgemm_r;
 extern BLASLONG xgemm_p;
 extern BLASLONG xgemm_q;
 extern BLASLONG xgemm_r;
+#ifdef GEMM_SVE_VL_PANELS
+extern BLASLONG sgemm_unroll_mn;
+extern BLASLONG dgemm_unroll_mn;
+extern BLASLONG cgemm_unroll_mn;
+extern BLASLONG zgemm_unroll_mn;
+#endif
 #endif
 
 typedef struct {
