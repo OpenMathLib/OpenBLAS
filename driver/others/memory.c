@@ -3666,7 +3666,7 @@ static int on_process_term(void)
 #endif
 
 #ifdef _WIN64
-static const PIMAGE_TLS_CALLBACK dll_callback(HINSTANCE h, DWORD ul_reason_for_call, PVOID pv) = OpenBLASDllMain;
+static const PIMAGE_TLS_CALLBACK dll_callback = (PIMAGE_TLS_CALLBACK)OpenBLASDllMain;
 #pragma const_seg()
 #else
 static void (APIENTRY *dll_callback)(HINSTANCE h, DWORD ul_reason_for_call, PVOID pv) = OpenBLASDllMain;
