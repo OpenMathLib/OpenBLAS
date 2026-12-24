@@ -385,7 +385,9 @@ static logical c_false = FALSE_;
     }
 /*     Read the flag that directs rewinding of the snapshot file. */
    fgets(line,80,stdin);
-   sscanf(line,"%d",&rewi);
+   sscanf(line,"%c",&tmpchar);
+   rewi=FALSE_;
+   if (tmpchar=='T')rewi=TRUE_;
    rewi = rewi && trace;
 /*     Read the flag that directs stopping on any failure. */
    fgets(line,80,stdin);
@@ -400,7 +402,7 @@ static logical c_false = FALSE_;
    if (tmpchar=='T')tsterr=TRUE_;
 /*     Read the flag that indicates whether row-major data layout to be tested. */
    fgets(line,80,stdin);
-   sscanf(line,"%d",&layout);
+   sscanf(line,BIFS,&layout);
 /*     Read the threshold value of the test ratio */
    fgets(line,80,stdin);
    sscanf(line,"%lf",&thresh);

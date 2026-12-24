@@ -408,7 +408,9 @@ int /* Main program */ main(void)
     }
 /*     Read the flag that directs rewinding of the snapshot file. */
    fgets(line,80,stdin);
-   sscanf(line,"%d",&rewi);
+   sscanf(line,"%c",&tmpchar);
+   rewi=FALSE_;
+   if (tmpchar=='T')rewi=TRUE_;
    rewi = rewi && trace;
 /*     Read the flag that directs stopping on any failure. */
    fgets(line,80,stdin);
@@ -420,7 +422,7 @@ int /* Main program */ main(void)
    tsterr=FALSE_;
    if (tmpchar=='T')tsterr=TRUE_;
    fgets(line,80,stdin);
-   sscanf(line,"%d",&layout);
+   sscanf(line,BIFS,&layout);
    fgets(line,80,stdin);
    sscanf(line,"%f",&thresh);
 
