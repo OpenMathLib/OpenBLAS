@@ -158,6 +158,11 @@ extern gotoblas_t gotoblas_A64FX;
 #else
 #define gotoblas_A64FX gotoblas_ARMV8
 #endif
+#ifdef DYN_FUJITSU_MONAKA
+extern gotoblas_t gotoblas_FUJITSU_MONAKA;
+#else
+#define gotoblas_FUJITSU_MONAKA gotoblas_ARMV8
+#endif
 
 #else //not a user-specified dynamic_list
 
@@ -198,17 +203,20 @@ extern gotoblas_t  gotoblas_NEOVERSEV1;
 extern gotoblas_t  gotoblas_NEOVERSEN2;
 extern gotoblas_t  gotoblas_ARMV8SVE;
 extern gotoblas_t  gotoblas_A64FX;
+extern gotoblas_t  gotoblas_FUJITSU_MONAKA;
 #else
-#define gotoblas_NEOVERSEV1 gotoblas_ARMV8
-#define gotoblas_NEOVERSEN2 gotoblas_ARMV8
-#define gotoblas_ARMV8SVE   gotoblas_ARMV8
-#define gotoblas_A64FX      gotoblas_ARMV8
+#define gotoblas_NEOVERSEV1     gotoblas_ARMV8
+#define gotoblas_NEOVERSEN2     gotoblas_ARMV8
+#define gotoblas_ARMV8SVE       gotoblas_ARMV8
+#define gotoblas_A64FX          gotoblas_ARMV8
+#define gotoblas_FUJITSU_MONAKA gotoblas_ARMV8
 #endif
 #else
-#define gotoblas_NEOVERSEV1 gotoblas_ARMV8
-#define gotoblas_NEOVERSEN2 gotoblas_ARMV8
-#define gotoblas_ARMV8SVE   gotoblas_ARMV8
-#define gotoblas_A64FX      gotoblas_ARMV8
+#define gotoblas_NEOVERSEV1     gotoblas_ARMV8
+#define gotoblas_NEOVERSEN2     gotoblas_ARMV8
+#define gotoblas_ARMV8SVE       gotoblas_ARMV8
+#define gotoblas_A64FX          gotoblas_ARMV8
+#define gotoblas_FUJITSU_MONAKA gotoblas_ARMV8
 #endif
 #ifndef NO_SME
 extern gotoblas_t  gotoblas_ARMV9SME;
@@ -233,7 +241,7 @@ extern void openblas_warning(int verbose, const char * msg);
 #define FALLBACK_VERBOSE 1
 #define NEOVERSEN1_FALLBACK "OpenBLAS : Your OS does not support SVE instructions. OpenBLAS is using Neoverse N1 kernels as a fallback, which may give poorer performance.\n"
 #define VECLEN_FALLBACK "OpenBLAS : None of the supported targets matches the SVE vector length of your system. Falling back to plain ARMV8 which may give poorer performance.\n" 
-#define NUM_CORETYPES   21
+#define NUM_CORETYPES   22
 
 /*
  * In case asm/hwcap.h is outdated on the build system, make sure
@@ -275,6 +283,7 @@ static char *corename[] = {
   "armv9sme",
   "vortex",
   "vortexm4",
+  "fujitsu-monaka",
   "unknown"
 };
 
@@ -300,6 +309,7 @@ char *gotoblas_corename(void) {
   if (gotoblas == &gotoblas_ARMV9SME)     return corename[18];
   if (gotoblas == &gotoblas_VORTEX)     return corename[19];
   if (gotoblas == &gotoblas_VORTEXM4)     return corename[20];
+  if (gotoblas == &gotoblas_FUJITSU_MONAKA) return corename[21];
   return corename[NUM_CORETYPES];
 }
 
@@ -340,6 +350,7 @@ static gotoblas_t *force_coretype(char *coretype) {
     case 18: return (&gotoblas_ARMV9SME);
     case 19: return (&gotoblas_VORTEX);
     case 20: return (&gotoblas_VORTEXM4);
+    case 21: return (&gotoblas_FUJITSU_MONAKA);
   }
   snprintf(message, 128, "Core not found: %s\n", coretype);
   openblas_warning(1, message);
@@ -499,6 +510,8 @@ static gotoblas_t *get_coretype(void) {
 #ifndef NO_SVE
         case 0x001: // A64FX
           return &gotoblas_A64FX;
+        case 0x003: // FUJITSU-MONAKA
+          return &gotoblas_FUJITSU_MONAKA;
 #endif
       }
       break;
