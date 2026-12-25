@@ -335,6 +335,7 @@
      $                   NOUNIT, A, LDA, D1, D2, D3, WA1, WA2, WA3, U,
      $                   LDU, V, TAU, Z, WORK, LWORK, RWORK, LRWORK,
      $                   IWORK, LIWORK, RESULT, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK test routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -382,6 +383,7 @@
      $                   VL, VU
 *     ..
 *     .. Local Arrays ..
+      INTEGER            LWTEST
       INTEGER            IDUMMA( 1 ), IOLDSD( 4 ), ISEED2( 4 ),
      $                   ISEED3( 4 ), KMAGN( MAXTYP ), KMODE( MAXTYP ),
      $                   KTYPE( MAXTYP )
@@ -396,7 +398,7 @@
      $                   ZHET22, ZHPEV, ZHPEVD, ZHPEVX, ZLACPY, ZLASET,
      $                   ZHEEVD_2STAGE, ZHEEVR_2STAGE, ZHEEVX_2STAGE,
      $                   ZHEEV_2STAGE, ZHBEV_2STAGE, ZHBEVD_2STAGE,
-     $                   ZHBEVX_2STAGE, ZHETRD_2STAGE, ZLATMR, ZLATMS
+     $                   ZHBEVX_2STAGE, ZLATMR, ZLATMS
 *     ..
 *     .. Intrinsic Functions ..
       INTRINSIC          ABS, DBLE, INT, LOG, MAX, MIN, SQRT
@@ -631,8 +633,8 @@
                IL = 1
                IU = N
             ELSE
-               IL = 1 + INT( ( N-1 )*DLARND( 1, ISEED2 ) )
-               IU = 1 + INT( ( N-1 )*DLARND( 1, ISEED2 ) )
+               IL = 1 + INT( N*DLARND( 1, ISEED2 ) )
+               IU = 1 + INT( N*DLARND( 1, ISEED2 ) )
                IF( IL.GT.IU ) THEN
                   ITEMP = IL
                   IL = IU
@@ -1683,8 +1685,24 @@
                CALL ZLACPY( ' ', N, N, V, LDU, A, LDA )
 *
                NTEST = NTEST + 2
+               LWTEST = LWORK
+               IF( N.LE.1 ) THEN
+*
+*                 N <= 1 needs LWORK = 1 only, and the workspace
+*                 query must return 1.
+*
+                  LWTEST = 1
+                  WORK( 1 ) = ZERO
+                  CALL ZHEEV_2STAGE( 'N', UPLO, N, A, LDU, D3, WORK,
+     $                               -1, RWORK, IINFO )
+                  IF( IINFO.NE.0 .OR.
+     $                .NOT.( DBLE( WORK( 1 ) ).EQ.ONE ) ) THEN
+                     RESULT( NTEST ) = ULPINV
+                     GO TO 950
+                  END IF
+               END IF
                CALL ZHEEV_2STAGE( 'N', UPLO, N, A, LDU, D3,
-     $                            WORK, LWORK, RWORK, IINFO )
+     $                            WORK, LWTEST, RWORK, IINFO )
                IF( IINFO.NE.0 ) THEN
                   WRITE( NOUNIT, FMT = 9999 )
      $               'ZHEEV_2STAGE(N,' // UPLO // ')',
@@ -1693,6 +1711,12 @@
                   IF( IINFO.LT.0 ) THEN
                      RETURN
                   ELSE
+                     RESULT( NTEST ) = ULPINV
+                     GO TO 950
+                  END IF
+               END IF
+               IF( N.LE.1 ) THEN
+                  IF( .NOT.( DBLE( WORK( 1 ) ).EQ.ONE ) ) THEN
                      RESULT( NTEST ) = ULPINV
                      GO TO 950
                   END IF
