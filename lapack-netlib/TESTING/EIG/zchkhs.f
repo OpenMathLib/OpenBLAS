@@ -464,8 +464,11 @@
      $                   CONE = ( 1.0D+0, 0.0D+0 ) )
       INTEGER            MAXTYP
       PARAMETER          ( MAXTYP = 21 )
+      DOUBLE PRECISION   GUARD
+      PARAMETER          ( GUARD = -1.0D+37 )
 *     ..
 *     .. Local Scalars ..
+      INTEGER            IQ
       LOGICAL            BADNN, MATCH
       INTEGER            I, IHI, IINFO, ILO, IMODE, IN, ITYPE, J, JCOL,
      $                   JJ, JSIZE, JTYPE, K, MTYPES, N, N1, NERRS,
@@ -745,19 +748,42 @@
 *
   100       CONTINUE
 *
+            NTEST = 1
+            RESULT( 1 ) = ULPINV
+*
+*           With ILO = IHI, ZGEHRD must return N both in the query
+*           and on exit for N >= 2.  Give it exactly N entries and
+*           check the two entries immediately following them.
+*
+            IF( N.GE.2 ) THEN
+               IQ = ( N+1 ) / 2
+               CALL ZLACPY( ' ', N, N, A, LDA, T1, LDA )
+               WORK( N+1 ) = GUARD
+               CALL ZGEHRD( N, IQ, IQ, T1, LDA, WORK, WORK( N+1 ), -1,
+     $                      IINFO )
+               IF( IINFO.NE.0 ) GO TO 105
+               IF( WORK( N+1 ).NE.DBLE( N ) ) GO TO 240
+               WORK( 2*N+1 ) = GUARD
+               WORK( 2*N+2 ) = GUARD
+               WORK( N+1 ) = GUARD
+               CALL ZGEHRD( N, IQ, IQ, T1, LDA, WORK, WORK( N+1 ), N,
+     $                      IINFO )
+               IF( IINFO.NE.0 ) GO TO 105
+               IF( WORK( N+1 ).NE.DBLE( N ) .OR.
+     $             WORK( 2*N+1 ).NE.GUARD .OR.
+     $             WORK( 2*N+2 ).NE.GUARD ) GO TO 240
+            END IF
+*
 *           Call ZGEHRD to compute H and U, do tests.
 *
             CALL ZLACPY( ' ', N, N, A, LDA, H, LDA )
-            NTEST = 1
-*
             ILO = 1
             IHI = N
 *
             CALL ZGEHRD( N, ILO, IHI, H, LDA, WORK, WORK( N+1 ),
      $                   NWORK-N, IINFO )
 *
-            IF( IINFO.NE.0 ) THEN
-               RESULT( 1 ) = ULPINV
+  105       IF( IINFO.NE.0 ) THEN
                WRITE( NOUNIT, FMT = 9999 )'ZGEHRD', IINFO, N, JTYPE,
      $            IOLDSD
                INFO = ABS( IINFO )
