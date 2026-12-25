@@ -90,26 +90,28 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #endif
 
 
+#include "index_first_rvv.h"
+
 BLASLONG CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
 {
         BLASLONG i=0, j=0;
         unsigned int max_index = 0;
         if (n <= 0 || inc_x <= 0) return(max_index);
-        FLOAT maxf=-FLT_MAX;
+        FLOAT maxf=-INFINITY;
 
         FLOAT_V_T vx, v_max;
         UINT_V_T v_max_index;
         MASK_T mask;
         unsigned int gvl = 0;
         FLOAT_V_T_M1 v_res;
-        v_res = VFMVVF_FLOAT_M1(-FLT_MAX, 1);
+        v_res = VFMVVF_FLOAT_M1(-INFINITY, 1);
 
         gvl = VSETVL(n);
         UINT_V_T vid = VIDV_UINT(gvl);
 
         if(inc_x == 1){
                 v_max_index = VMVVX_UINT(0, gvl);
-                v_max = VFMVVF_FLOAT(-FLT_MAX, gvl);
+                v_max = VFMVVF_FLOAT(-INFINITY, gvl);
                 for(i=0,j=0; i < n/gvl; i++){
                         vx = VLEV_FLOAT(&x[j], gvl);
                         vx = VFABS_FLOAT(vx, gvl);
@@ -125,9 +127,7 @@ BLASLONG CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
                 v_res = VFREDMAXVS_FLOAT(v_max, v_res, gvl);
                 maxf = EXTRACT_FLOAT(v_res);
                 mask = VMFGEVF_FLOAT(v_max, maxf, gvl);
-                UINT_V_T compressed;
-                compressed = VCOMPRESS(v_max_index, mask, gvl);
-                max_index = VMV_X(compressed);
+                max_index = first_extreme_index(v_max_index, mask, gvl, j);
 
                 if(j < n){
                         gvl = VSETVL(n-j);
@@ -148,10 +148,10 @@ BLASLONG CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
                 }
         }else{
                 gvl = VSETVL(n);
-                unsigned int stride_x = inc_x * sizeof(FLOAT);
-                unsigned int idx = 0, inc_v = gvl * inc_x;
+                BLASLONG stride_x = inc_x * sizeof(FLOAT);
+                BLASLONG idx = 0, inc_v = gvl * inc_x;
 
-                v_max = VFMVVF_FLOAT(-FLT_MAX, gvl);
+                v_max = VFMVVF_FLOAT(-INFINITY, gvl);
                 v_max_index = VMVVX_UINT(0, gvl);
                 for(i=0,j=0; i < n/gvl; i++){
                         vx = VLSEV_FLOAT(&x[idx], stride_x, gvl);
@@ -170,9 +170,7 @@ BLASLONG CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
                 v_res = VFREDMAXVS_FLOAT(v_max, v_res, gvl);
                 maxf = EXTRACT_FLOAT(v_res);
                 mask = VMFGEVF_FLOAT(v_max, maxf, gvl);
-                UINT_V_T compressed;
-                compressed = VCOMPRESS(v_max_index, mask, gvl);
-                max_index = VMV_X(compressed);
+                max_index = first_extreme_index(v_max_index, mask, gvl, j);
 
                 if(j < n){
                         gvl = VSETVL(n-j);

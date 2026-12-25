@@ -1,5 +1,9 @@
 #include "openblas_utest.h"
 #include <cblas.h>
+#ifdef __linux__
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
 
 #ifndef NO_CBLAS
 
@@ -161,6 +165,48 @@ CTEST(matrix_packing, dtrsm_right)
 CTEST(matrix_packing, strsm_right)
 {
     TRSM_RIGHT_PACKING(cblas_strsm, float, 1e-4);
+}
+#endif
+
+#if defined(BUILD_SINGLE) && defined(__linux__)
+/* A ends at an inaccessible page, so a read past its last element faults. */
+CTEST(matrix_packing, sgemm_reads_stay_in_bounds)
+{
+    const int m = 65, n = 64, k = 64;
+    const size_t page = (size_t)sysconf(_SC_PAGESIZE);
+    const size_t bytes = sizeof(float) * m * k;
+    const size_t body = (bytes + page - 1) / page * page;
+    char *map = (char *)mmap(NULL, body + page, PROT_READ | PROT_WRITE,
+                             MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    float *a, *b, *c;
+    int i, j, q, bad = 0;
+    ASSERT_TRUE(map != (char *)MAP_FAILED);
+    ASSERT_EQUAL(0, mprotect(map + body, page, PROT_NONE));
+    a = (float *)(map + body - bytes);
+    b = (float *)malloc(sizeof(float) * n * k);
+    c = (float *)malloc(sizeof(float) * m * n);
+    ASSERT_TRUE(b != NULL && c != NULL);
+    for (i = 0; i < m * k; ++i) {
+        a[i] = i % 7 - 3;
+    }
+    for (i = 0; i < n * k; ++i) {
+        b[i] = i % 5 - 2;
+    }
+    cblas_sgemm(CblasRowMajor, CblasTrans, CblasTrans, m, n, k,
+                1, a, m, b, k, 0, c, n);
+    for (i = 0; i < m; ++i) {
+        for (j = 0; j < n; ++j) {
+            float expected = 0;
+            for (q = 0; q < k; ++q) {
+                expected += a[q * m + i] * b[j * k + q];
+            }
+            bad += c[i * n + j] != expected;
+        }
+    }
+    munmap(map, body + page);
+    free(b);
+    free(c);
+    ASSERT_EQUAL(0, bad);
 }
 #endif
 
