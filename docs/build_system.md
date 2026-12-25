@@ -119,6 +119,14 @@ functions are not.
 - `USE_OPENMP`: Use OpenMP as multithreading backend
 - `NUM_THREADS`: define this to the maximum number of parallel threads you
   expect to need (defaults to the number of cores in the build CPU).
+- `THREAD_TIMEOUT`: the exponent controlling how long idle pthread workers
+  spin before sleeping (default: `22`). Use a value from `4` to `30`; the
+  timeout is `2**THREAD_TIMEOUT` counter ticks, whose duration depends on the
+  architecture. For example, `make THREAD_TIMEOUT=20` selects a shorter wait.
+  CMake builds accept `-DTHREAD_TIMEOUT=20`. The runtime environment variable
+  [`OPENBLAS_THREAD_TIMEOUT`](runtime_variables.md) overrides this compiled
+  default. This option does not apply to OpenMP or the native Windows
+  threading backend.
 - `NUM_PARALLEL`: define this to the number of OpenMP instances that your code
   may use for parallel calls into OpenBLAS (the default is `1`, see below).
 

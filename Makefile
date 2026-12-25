@@ -241,6 +241,9 @@ endif
 ifeq ($(USE_OPENMP),1)
 	@echo USE_OPENMP=1 >>  Makefile.conf_last
 endif
+ifdef THREAD_TIMEOUT
+	@echo THREAD_TIMEOUT=$(THREAD_TIMEOUT) >>  Makefile.conf_last
+endif
 ifeq ($(INTERFACE64),1)
 	@echo INTERFACE64=1 >>  Makefile.conf_last
 endif
