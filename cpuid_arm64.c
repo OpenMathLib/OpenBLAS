@@ -34,9 +34,13 @@ size_t length=sizeof(value);
 int64_t value64;
 size_t length64=sizeof(value64);
 #endif
-#if (defined OS_LINUX || defined OS_ANDROID)
+/* getarch is not built with OS_LINUX defined */
+#if (defined OS_LINUX || defined OS_ANDROID || defined __linux__)
 #include <asm/hwcap.h>
 #include <sys/auxv.h>
+#ifndef HWCAP2_SME
+#define HWCAP2_SME (1UL << 23)
+#endif
 #ifndef HWCAP_CPUID
 #define HWCAP_CPUID (1 << 11)
 #endif
@@ -359,7 +363,7 @@ int detect(void)
                         return CPU_A64FX;
     // Apple
     else if (strstr(cpu_implementer, "0x61") /* && strstr(cpu_part, "0x022")*/)
-	    		return CPU_VORTEX;
+	    		return support_sme1() ? CPU_VORTEXM4 : CPU_VORTEX; /* M4 and later have SME, as in dynamic_arm64.c */
    // Phytium
    else if (strstr(cpu_implementer, "0x70") && (strstr(cpu_part, "0x660") || strstr(cpu_part, "0x661") 
    			|| strstr(cpu_part, "0x662") || strstr(cpu_part, "0x663")))
@@ -786,7 +790,7 @@ void get_cpuconfig(void)
 		break;
 	    case CPU_VORTEXM4:
 		printf("#define VORTEXM4		      \n");
-#ifdef __clang__
+#if defined(__clang__) || (defined(__GNUC__) && __GNUC__ >= 16 && !defined(__APPLE__)) /* as in param.h */
 		printf("#define HAVE_SME 1		      \n");
 #endif
 #ifdef __APPLE__
@@ -876,7 +880,7 @@ void get_features(void)
 int support_sme1(void) {
         int ret = 0;
 
-#if (defined OS_LINUX || defined OS_ANDROID)
+#if (defined OS_LINUX || defined OS_ANDROID || defined __linux__)
         ret = getauxval(AT_HWCAP2) & HWCAP2_SME;
         if(getauxval(AT_HWCAP2) & HWCAP2_SME){
                 ret = 1;
