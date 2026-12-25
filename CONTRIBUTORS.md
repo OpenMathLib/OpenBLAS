@@ -318,6 +318,9 @@ hheei <hheei@users.noreply.github.com>
 * Rohan Arun <https://github.com/rohanarun>, TempleAGI <https://github.com/jrobert1430-cyber>, Cinna Davis <https://github.com/1337isnot1337>, James Guillochon <https://github.com/guillochon>, Jerry Jiaheng Chen <https://github.com/CubeJerry>, Ricardo Pinho <https://github.com/rpinho>, ZianYan <https://github.com/ZianYan>
   * [2026-12-08] Add AVX2+FMA small-matrix NN SGEMM kernel for AMD Zen (KERNEL.ZEN)
 
+* Mark Colley <https://github.com/M-Colley>
+  * [2026-12-13] Fix Clang debug builds of the Skylake-X SGEMM kernel.
+
 * Devanshi Jain <https://github.com/devanshi-code18>
   * [2026-12-14] Add AVX2+FMA small-matrix NT/TN/TT SGEMM kernels for AMD Zen (KERNEL.ZEN), extending the NN kernel from #6330
 
