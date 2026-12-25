@@ -26,6 +26,13 @@
 #include <arm_sme.h>
 #endif
 
+/* GCC 14 and later: loop unswitching reads a loop bound that depends on the streaming vector length as an
+   integer constant (GCC PR129572), an internal compiler error with checking enabled and a meaningless range
+   otherwise. */
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize("no-unswitch-loops")
+#endif
+
 /* Function prototypes */
 extern void SGEMM_PREPROCESS(uint64_t nbr, uint64_t nbc,\
                                   const float * restrict a, float *  a_mod) ;
