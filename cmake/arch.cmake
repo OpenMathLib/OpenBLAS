@@ -41,8 +41,8 @@ if (DYNAMIC_ARCH)
       if (${CMAKE_C_COMPILER_VERSION} VERSION_GREATER_EQUAL 14) # SME ACLE supported in GCC >= 14
         set(DYNAMIC_CORE ${DYNAMIC_CORE} ARMV9SME)
       endif()
-	  if (${CMAKE_C_COMPILER_ID} MATCHES "Clang" AND ${CMAKE_SYSTEM_NAME} STREQUAL "Darwin")
-	    set(DYNAMIC_CORE ${DYNAMIC_CORE} VORTEXM4)
+      if (${CMAKE_C_COMPILER_VERSION} VERSION_GREATER_EQUAL 16 AND NOT ${CMAKE_SYSTEM_NAME} STREQUAL "Windows") # SME w/out SVE supported in GCC >= 16
+        set(DYNAMIC_CORE ${DYNAMIC_CORE} VORTEXM4)
       endif()
     elseif (${CMAKE_C_COMPILER_ID} MATCHES "Clang")
       if (${CMAKE_C_COMPILER_VERSION} VERSION_GREATER_EQUAL 11) # SVE ACLE supported in LLVM >= 11
@@ -71,6 +71,9 @@ if (DYNAMIC_ARCH)
     
     if (DYNAMIC_LIST)
 	  set(DYNAMIC_CORE ARMV8 ${DYNAMIC_LIST})
+    elseif ("VORTEXM4" IN_LIST DYNAMIC_CORE)
+      # tells driver/others/dynamic_arm64.c that the VORTEXM4 kernels are built
+      set(CCOMMON_OPT "${CCOMMON_OPT} -DDYN_VORTEXM4")
     endif ()
   endif ()
   

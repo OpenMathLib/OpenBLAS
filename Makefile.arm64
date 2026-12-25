@@ -309,7 +309,7 @@ endif
 endif
 
 ifeq ($(CORE), VORTEXM4)
-ifneq ($(C_COMPILER), GCC)
+ifeq ($(VORTEXM4_SME), 1)
 CCOMMON_OPT += -march=armv8.4-a+sme+sme-f64f64
 #ifneq ($(APPLECLANG),1)
 #override LDFLAGS += -lclang_rt_builtins-aarch64

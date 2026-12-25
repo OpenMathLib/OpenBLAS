@@ -59,7 +59,7 @@ ifeq ($(CORE), ARMV9SME)
 USE_SME = 1
 endif
 ifeq ($(CORE), VORTEXM4)
-ifneq ($(C_COMPILER), GCC)
+ifeq ($(VORTEXM4_SME), 1)
 USE_SME = 1
 endif
 endif
