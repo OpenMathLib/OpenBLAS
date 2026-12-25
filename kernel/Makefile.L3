@@ -531,7 +531,6 @@ CBLASOBJS += \
 	ctrmm_iutucopy$(TSUFFIX).$(SUFFIX) ctrmm_iutncopy$(TSUFFIX).$(SUFFIX) \
 	ctrmm_iltucopy$(TSUFFIX).$(SUFFIX) ctrmm_iltncopy$(TSUFFIX).$(SUFFIX) \
 	csymm_incopy$(TSUFFIX).$(SUFFIX)   csymm_itcopy$(TSUFFIX).$(SUFFIX)   \
-	ctrmm_incopy$(TSUFFIX).$(SUFFIX)   ctrmm_itcopy$(TSUFFIX).$(SUFFIX)   \
 	ctrmm_ounucopy$(TSUFFIX).$(SUFFIX) ctrmm_ounncopy$(TSUFFIX).$(SUFFIX) \
 	ctrmm_olnucopy$(TSUFFIX).$(SUFFIX) ctrmm_olnncopy$(TSUFFIX).$(SUFFIX) \
 	ctrmm_outucopy$(TSUFFIX).$(SUFFIX) ctrmm_outncopy$(TSUFFIX).$(SUFFIX) \
@@ -543,6 +542,7 @@ CBLASOBJS += \
 endif
 ifneq "$(or $(BUILD_COMPLEX),$(BUILD_COMPLEX16))" ""
 CBLASOBJS += \
+	ctrmm_incopy$(TSUFFIX).$(SUFFIX)   ctrmm_itcopy$(TSUFFIX).$(SUFFIX)   \
 	ctrsm_iunucopy$(TSUFFIX).$(SUFFIX) ctrsm_iunncopy$(TSUFFIX).$(SUFFIX) \
 	ctrsm_ilnucopy$(TSUFFIX).$(SUFFIX) ctrsm_ilnncopy$(TSUFFIX).$(SUFFIX) \
 	ctrsm_iutucopy$(TSUFFIX).$(SUFFIX) ctrsm_iutncopy$(TSUFFIX).$(SUFFIX) \
