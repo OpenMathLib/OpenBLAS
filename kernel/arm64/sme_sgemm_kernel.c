@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include "common.h"
 #include "sme_gemm_buffer.h"
+#include "sme_fpsr.h"
 #include "sme2_gemm_detect.h"
 #ifdef HAVE_SME2_GEMM
 #include "sme2_gemm_impl.h"
@@ -637,6 +638,7 @@ void CNAME(char *transa,  char *transb, BLASLONG m,  BLASLONG n,  BLASLONG k,  f
         return;
     }
 #endif
+    SME_KEEP_FPSR;
     if (!trans_a && !trans_b) {
         sgemm_sme_NN(m, n, k, *alpha, a, lda, b, ldb, *beta, c, ldc);
     }

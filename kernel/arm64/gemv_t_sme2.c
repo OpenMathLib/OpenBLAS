@@ -189,6 +189,7 @@ int CNAME(BLASLONG m, BLASLONG n, BLASLONG dummy1, FLOAT alpha, FLOAT *a, BLASLO
       yy = buffer;
       gv_gather(n16, y, inc_y, yy);
     }
+    SME_KEEP_FPSR;
     gvt_sme2(m, n16, alpha, a, lda, xx, yy);
     if (inc_y != 1) gv_scatter(n16, yy, y, inc_y);
     a += n16 * lda;
