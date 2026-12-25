@@ -32,7 +32,7 @@
 
 #include "lapacke_utils.h"
 
-lapack_int LAPACKE_zgesvdq( int matrix_layout, char joba, char jobp,
+lapack_int API_SUFFIX(LAPACKE_zgesvdq)( int matrix_layout, char joba, char jobp,
                            char jobr, char jobu, char jobv,
                            lapack_int m, lapack_int n, lapack_complex_double* a,
                            lapack_int lda, double* s, lapack_complex_double* u, lapack_int ldu,
@@ -44,32 +44,32 @@ lapack_int LAPACKE_zgesvdq( int matrix_layout, char joba, char jobp,
     lapack_int iwork_query;
     lapack_int lcwork = -1;
     lapack_complex_double* cwork = NULL;
-    lapack_complex_double cwork_query;
+    lapack_complex_double cwork_query[2];
     lapack_int lrwork = -1;
     double* rwork = NULL;
     double rwork_query;
     if( matrix_layout != LAPACK_COL_MAJOR && matrix_layout != LAPACK_ROW_MAJOR ) {
-        LAPACKE_xerbla( "LAPACKE_zgesvdq", -1 );
+        API_SUFFIX(LAPACKE_xerbla)( "LAPACKE_zgesvdq", -1 );
         return -1;
     }
 #ifndef LAPACK_DISABLE_NAN_CHECK
     if( LAPACKE_get_nancheck() ) {
         /* Optionally check input matrices for NaNs */
-        if( LAPACKE_zge_nancheck( matrix_layout, m, n, a, lda ) ) {
+        if( API_SUFFIX(LAPACKE_zge_nancheck)( matrix_layout, m, n, a, lda ) ) {
             return -6;
         }
     }
 #endif
-    /* Query optimal working array(s) size */
-    info = LAPACKE_zgesvdq_work( matrix_layout, joba, jobp, jobr, jobu, jobv,
+    /* The query returns both optimal and minimal workspace sizes. */
+    info = API_SUFFIX(LAPACKE_zgesvdq_work)( matrix_layout, joba, jobp, jobr, jobu, jobv,
                                  m, n, a, lda, s, u, ldu, v, ldv, numrank,
-                                 &iwork_query, liwork, &cwork_query, lcwork,
+                                 &iwork_query, liwork, cwork_query, lcwork,
                                  &rwork_query, lrwork );
     if( info != 0 ) {
         goto exit_level_0;
     }
     liwork = iwork_query;
-    lcwork = LAPACK_Z2INT(cwork_query);
+    lcwork = LAPACK_Z2INT(cwork_query[0]);
     lrwork = (lapack_int)rwork_query;
     /* Allocate memory for work arrays */
     iwork = (lapack_int*)LAPACKE_malloc( sizeof(lapack_int) * liwork );
@@ -80,25 +80,27 @@ lapack_int LAPACKE_zgesvdq( int matrix_layout, char joba, char jobp,
     cwork = (lapack_complex_double*)LAPACKE_malloc( sizeof(lapack_complex_double) * lcwork );
     if( cwork == NULL ) {
         info = LAPACK_WORK_MEMORY_ERROR;
-        goto exit_level_0;
+        goto exit_level_1;
     }
     rwork = (double*)LAPACKE_malloc( sizeof(double) * lrwork );
     if( rwork == NULL ) {
         info = LAPACK_WORK_MEMORY_ERROR;
-        goto exit_level_0;
+        goto exit_level_2;
     }
     /* Call middle-level interface */
-    info = LAPACKE_zgesvdq_work( matrix_layout, joba, jobp, jobr, jobu, jobv,
+    info = API_SUFFIX(LAPACKE_zgesvdq_work)( matrix_layout, joba, jobp, jobr, jobu, jobv,
                                  m, n, a, lda, s, u, ldu, v, ldv, numrank,
                                  iwork, liwork, cwork, lcwork, rwork, lrwork );
 
     /* Release memory and exit */
-    LAPACKE_free( iwork );
-    LAPACKE_free( cwork );
     LAPACKE_free( rwork );
+exit_level_2:
+    LAPACKE_free( cwork );
+exit_level_1:
+    LAPACKE_free( iwork );
 exit_level_0:
     if( info == LAPACK_WORK_MEMORY_ERROR ) {
-        LAPACKE_xerbla( "LAPACKE_zgesvdq", info );
+        API_SUFFIX(LAPACKE_xerbla)( "LAPACKE_zgesvdq", info );
     }
     return info;
 }
