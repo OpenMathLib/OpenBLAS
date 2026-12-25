@@ -411,6 +411,13 @@ blas_queue_t *tscq;
   unsigned long start, stop;
 #endif
 
+  /* Best-effort for diagnostics only; no portable pthreads function for this. */
+#if defined(OS_LINUX)
+  (void)pthread_setname_np(pthread_self(), "openblas");
+#elif defined(OS_DARWIN)
+  (void)pthread_setname_np("openblas");
+#endif
+
   /* this thread only ever runs jobs of the pool */
   blas_set_in_job(1);
 
