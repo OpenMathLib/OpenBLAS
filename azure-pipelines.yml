@@ -180,6 +180,15 @@ jobs:
       cmake --build . --config Release
       ctest --no-tests=error --output-on-failure
 
+- job: OSX_AppleClang_CMake
+  pool:
+     vmImage: 'macOS-15'
+  steps:
+  - script: |
+      mkdir build && cd build
+      cmake -DCMAKE_C_COMPILER=clang -DBUILD_WITHOUT_LAPACK=ON -DCMAKE_BUILD_TYPE=Debug ..
+      cmake --build .
+      ctest
 
 - job: OSX_OpenMP
   pool:
