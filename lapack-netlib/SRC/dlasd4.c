@@ -226,8 +226,6 @@ typedef struct Namelist Namelist;
 */
 
 
-
-
 /* > \brief \b DLASD4 computes the square root of the i-th updated eigenvalue of a positive symmetric rank-one
  modification to a positive diagonal matrix. Used by dbdsdc. */
 
@@ -236,7 +234,6 @@ typedef struct Namelist Namelist;
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download DLASD4 + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/dlasd4.
 f"> */
@@ -247,7 +244,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/dlasd4.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -370,9 +366,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date December 2016 */
-
-/* > \ingroup OTHERauxiliary */
+/* > \ingroup lasd4 */
 
 /* > \par Contributors: */
 /*  ================== */
@@ -390,11 +384,17 @@ f"> */
     doublereal d__1;
 
     /* Local variables */
-    doublereal dphi, sglb, dpsi, sgub;
-    integer iter;
-    doublereal temp, prew, temp1, temp2, a, b, c__;
+    doublereal a, b, c__;
     integer j;
-    doublereal w, dtiim, delsq, dtiip;
+    doublereal w, dd[3];
+    integer ii;
+    doublereal dw, zz[3];
+    integer ip1;
+    doublereal sq2, eta, phi, eps, tau, psi;
+    integer iim1, iip1;
+    doublereal tau2, dphi, sglb, dpsi, sgub;
+    integer iter;
+    doublereal temp, prew, temp1, temp2, dtiim, delsq, dtiip;
     integer niter;
     doublereal dtisq;
     logical swtch;
@@ -403,24 +403,17 @@ f"> */
 	    doublereal *, doublereal *, doublereal *, doublereal *, integer *)
 	    , dlasd5_(integer *, doublereal *, doublereal *, doublereal *, 
 	    doublereal *, doublereal *, doublereal *);
-    doublereal delsq2, dd[3], dtnsq1;
+    doublereal delsq2, dtnsq1;
     logical swtch3;
-    integer ii;
     extern doublereal dlamch_(char *);
-    doublereal dw, zz[3];
     logical orgati;
     doublereal erretm, dtipsq, rhoinv;
-    integer ip1;
-    doublereal sq2, eta, phi, eps, tau, psi;
     logical geomavg;
-    integer iim1, iip1;
-    doublereal tau2;
 
 
-/*  -- LAPACK auxiliary routine (version 3.7.0) -- */
+/*  -- LAPACK auxiliary routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -623,9 +616,11 @@ f"> */
 	tau += eta;
 	*sigma += eta;
 
+/*        Form all pole distances from the same shift. Updating them */
+/*        independently by ETA can retain roundoff from an earlier step. */
 	i__1 = *n;
 	for (j = 1; j <= i__1; ++j) {
-	    delta[j] -= eta;
+	    delta[j] = d__[j] - d__[*n] - tau;
 	    work[j] += eta;
 /* L50: */
 	}
@@ -703,7 +698,7 @@ f"> */
 
 	    i__1 = *n;
 	    for (j = 1; j <= i__1; ++j) {
-		delta[j] -= eta;
+		delta[j] = d__[j] - d__[*n] - tau;
 		work[j] += eta;
 /* L70: */
 	    }
@@ -1069,7 +1064,7 @@ f"> */
 	i__1 = *n;
 	for (j = 1; j <= i__1; ++j) {
 	    work[j] += eta;
-	    delta[j] -= eta;
+	    delta[j] = d__[j] - d__[ii] - tau;
 /* L170: */
 	}
 
@@ -1325,7 +1320,7 @@ f"> */
 	    i__1 = *n;
 	    for (j = 1; j <= i__1; ++j) {
 		work[j] += eta;
-		delta[j] -= eta;
+		delta[j] = d__[j] - d__[ii] - tau;
 /* L200: */
 	    }
 

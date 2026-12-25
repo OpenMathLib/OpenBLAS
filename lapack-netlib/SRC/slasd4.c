@@ -220,21 +220,6 @@ typedef struct Namelist Namelist;
 //#define mymaxloc_(w,s,e,n) {if (sizeof(*(w)) == sizeof(double)) dmaxloc_((w),*(s),*(e),n); else dmaxloc_((w),*(s),*(e),n);}
 #define mymaxloc(w,s,e,n) {dmaxloc_(w,*(s),*(e),n)}
 
-/* procedure parameter types for -A and -C++ */
-
-
-#ifdef __cplusplus
-typedef logical (*L_fp)(...);
-#else
-typedef logical (*L_fp)();
-#endif
-/*  -- translated by f2c (version 20000121).
-   You must link the resulting object file with the libraries:
-	-lf2c -lm   (in that order)
-*/
-
-
-
 
 /* > \brief \b SLASD4 computes the square root of the i-th updated eigenvalue of a positive symmetric rank-one
  modification to a positive diagonal matrix. Used by sbdsdc. */
@@ -244,7 +229,6 @@ typedef logical (*L_fp)();
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download SLASD4 + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/slasd4.
 f"> */
@@ -255,7 +239,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/slasd4.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -378,9 +361,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date December 2016 */
-
-/* > \ingroup OTHERauxiliary */
+/* > \ingroup lasd4 */
 
 /* > \par Contributors: */
 /*  ================== */
@@ -397,11 +378,17 @@ f"> */
     real r__1;
 
     /* Local variables */
-    real dphi, sglb, dpsi, sgub;
-    integer iter;
-    real temp, prew, temp1, temp2, a, b, c__;
+    real a, b, c__;
     integer j;
-    real w, dtiim, delsq, dtiip;
+    real w, dd[3];
+    integer ii;
+    real dw, zz[3];
+    integer ip1;
+    real sq2, eta, phi, eps, tau, psi;
+    integer iim1, iip1;
+    real tau2, dphi, sglb, dpsi, sgub;
+    integer iter;
+    real temp, prew, temp1, temp2, dtiim, delsq, dtiip;
     integer niter;
     real dtisq;
     logical swtch;
@@ -411,25 +398,17 @@ f"> */
     real delsq2;
     extern /* Subroutine */ void slasd5_(integer *, real *, real *, real *, 
 	    real *, real *, real *);
-    real dd[3], dtnsq1;
+    real dtnsq1;
     logical swtch3;
-    integer ii;
-    real dw;
     extern real slamch_(char *);
-    real zz[3];
     logical orgati;
     real erretm, dtipsq, rhoinv;
-    integer ip1;
-    real sq2, eta, phi, eps, tau, psi;
     logical geomavg;
-    integer iim1, iip1;
-    real tau2;
 
 
-/*  -- LAPACK auxiliary routine (version 3.7.0) -- */
+/*  -- LAPACK auxiliary routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -632,9 +611,11 @@ f"> */
 	tau += eta;
 	*sigma += eta;
 
+/*        Form all pole distances from the same shift. Updating them */
+/*        independently by ETA can retain roundoff from an earlier step. */
 	i__1 = *n;
 	for (j = 1; j <= i__1; ++j) {
-	    delta[j] -= eta;
+	    delta[j] = d__[j] - d__[*n] - tau;
 	    work[j] += eta;
 /* L50: */
 	}
@@ -712,7 +693,7 @@ f"> */
 
 	    i__1 = *n;
 	    for (j = 1; j <= i__1; ++j) {
-		delta[j] -= eta;
+		delta[j] = d__[j] - d__[*n] - tau;
 		work[j] += eta;
 /* L70: */
 	    }
@@ -1078,7 +1059,7 @@ f"> */
 	i__1 = *n;
 	for (j = 1; j <= i__1; ++j) {
 	    work[j] += eta;
-	    delta[j] -= eta;
+	    delta[j] = d__[j] - d__[ii] - tau;
 /* L170: */
 	}
 
@@ -1334,7 +1315,7 @@ f"> */
 	    i__1 = *n;
 	    for (j = 1; j <= i__1; ++j) {
 		work[j] += eta;
-		delta[j] -= eta;
+		delta[j] = d__[j] - d__[ii] - tau;
 /* L200: */
 	    }
 
