@@ -98,6 +98,8 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
 
 	if (n <= 0 || inc_x == 0) return(0.0);
 
+        const BLASLONG count = n;
+
         FLOAT_V_T v_ssq, v_scale, v0, v1, v_zero;
         unsigned int gvl = 0;
         FLOAT_V_T_M1 v_res, v_z0;
@@ -179,5 +181,13 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
                 }while(abs(i)<abs(n));
         }
 
-        return(scale * sqrt(ssq));
+        FLOAT norm = scale * sqrt(ssq);
+        if (isnan(norm)) {
+                // An infinite element makes the scaled update compute inf/inf = NaN. The norm is +Inf
+                // then, unless the input itself contains a NaN.
+                for (i = 0; i < count; i++)
+                        if (isnan(x[i * inc_x * 2]) || isnan(x[i * inc_x * 2 + 1])) return norm;
+                return INFINITY;
+        }
+        return norm;
 }
