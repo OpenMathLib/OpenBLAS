@@ -9,6 +9,13 @@
 #endif
 
 typedef double _Complex zdouble;
+/* "zdouble z = {r, i}" is a clang extension (GCC takes r only), and CMPLX needs C11 and a C library that defines it for the compiler */
+static inline zdouble zdouble_make(double r, double i) {
+zdouble z;
+__real__ z = r;
+__imag__ z = i;
+return z;
+}
 
 static zdouble CDMUL(zdouble a, zdouble b,bool conja, bool conjb) {
 double ra=creal(a);
@@ -19,13 +26,13 @@ double r1=ra*rb;
 double r2=ia*ib;
 double r=r1-r2;
 double i=(ra+ia)*(rb+ib)-r1-r2;
-zdouble res={r,i};
+zdouble res=zdouble_make(r,i);
 return res;
 }
 
 
-static zdouble cdzero={0.,0.};
-static zdouble cdone={1.,0.};
+static zdouble cdzero=0.;
+static zdouble cdone=1.;
 
 
 #define MC 128
@@ -524,8 +531,8 @@ static void zgemm_sme_TT(int M, int N, int K, const zdouble alpha, const zdouble
 
 void CNAME(const char *transa, const char *transb, const BLASLONG m, const BLASLONG n, const BLASLONG k, const double alpha_r, const double alpha_i, const double *a, const BLASLONG lda, const double *b, const BLASLONG ldb, const double beta_r, const double beta_i, double *c, const BLASLONG ldc)
 {
-zdouble alpha={alpha_r,alpha_i};
-zdouble beta={beta_r,beta_i};
+zdouble alpha=zdouble_make(alpha_r,alpha_i);
+zdouble beta=zdouble_make(beta_r,beta_i);
 
     bool trans_a = (*transa == 'T' || *transa == 't' || *transa == 'C' || *transa == 'c');
     bool trans_b = (*transb == 'T' || *transb == 't' || *transb == 'C' || *transb == 'c');
