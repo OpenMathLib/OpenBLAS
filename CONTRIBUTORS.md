@@ -326,5 +326,8 @@ hheei <hheei@users.noreply.github.com>
   * [2026-08-13] Make the AVX-512 asum/sum kernels independent of buffer alignment
   * [2026-12-03] Fix core name reported for Prescott with DYNAMIC_LIST
 
+* Kevin Ushey <https://github.com/kevinushey>
+  * [2026-12-18] On Windows, allocate the OpenMP thread server's work buffers on first use instead of at startup
+
 * Jeongkyu Shin <https://github.com/inureyes>
   * [2026-12-24] Fix an out-of-bounds read in the ARM64 8-column SGEMM transpose copy kernel

@@ -2900,7 +2900,9 @@ void *blas_memory_alloc(int procpos){
   void *(**func)(void *address);
 
   if (!memory_initialized) {
-#if defined(SMP) && !defined(USE_OPENMP)
+    /* OpenMP builds lock this too: on Windows the OpenMP server allocates nothing at
+       startup, so several of its workers can make the first allocation at once */
+#ifdef SMP
     LOCK_COMMAND(&alloc_lock);
     if (!memory_initialized) {
 #endif
@@ -2934,7 +2936,7 @@ void *blas_memory_alloc(int procpos){
 
     memory_initialized = 1;
     WMB;
-#if defined(SMP) && !defined(USE_OPENMP)
+#ifdef SMP
   }
   UNLOCK_COMMAND(&alloc_lock);
 #endif

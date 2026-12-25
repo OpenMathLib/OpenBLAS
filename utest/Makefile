@@ -7,9 +7,10 @@ override TARGET_MACH=
 
 UTESTBIN=openblas_utest$(EXE)
 UTESTEXTBIN=openblas_utest_ext$(EXE)
+UTESTSTARTUPBIN=openblas_utest_startup$(EXE)
 
 .PHONY : all
-.NOTPARALLEL : all run_test $(UTESTBIN) $(UTESTEXTBIN)
+.NOTPARALLEL : all run_test $(UTESTBIN) $(UTESTEXTBIN) $(UTESTSTARTUPBIN)
 
 include $(TOPDIR)/Makefile.system
 
@@ -55,6 +56,11 @@ OBJS += test_post_fork.o
 OBJS += test_coretype.o
 endif
 
+#a binary of its own, so that it runs before anything else has called BLAS
+ifeq ($(OSNAME), WINNT)
+UTESTSTARTUP=$(UTESTSTARTUPBIN)
+endif
+
 ifeq ($(C_COMPILER), PGI)
 OBJS = utest_main2.o
 endif
@@ -84,19 +90,25 @@ $(UTESTBIN): $(OBJS)
 
 $(UTESTEXTBIN): $(OBJS_EXT)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ ../$(LIBNAME) $(EXTRALIB) $(FEXTRALIB)
+
+$(UTESTSTARTUPBIN): utest_main.o test_startup_buffers.o
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ ../$(LIBNAME) $(EXTRALIB) $(FEXTRALIB)
 endif
 
-run_test: $(UTESTBIN) $(UTESTEXTBIN)
+run_test: $(UTESTBIN) $(UTESTEXTBIN) $(UTESTSTARTUP)
 ifneq ($(CROSS), 1)
 	./$(UTESTBIN)
 	./$(UTESTEXTBIN)
+ifneq ($(UTESTSTARTUP),)
+	./$(UTESTSTARTUPBIN)
+endif
 ifeq ($(USE_OPENMP), 1)
 	OMP_THREAD_LIMIT=2 ./$(UTESTBIN) omp_thread_limit
 endif
 endif
 
 clean:
-	-rm -f *.o $(UTESTBIN) $(UTESTEXTBIN)
+	-rm -f *.o $(UTESTBIN) $(UTESTEXTBIN) $(UTESTSTARTUPBIN)
 	-rm -f $(DIR_EXT)/*.o
 
 libs:
