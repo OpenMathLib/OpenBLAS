@@ -77,6 +77,14 @@ void blas_level3_thread_leave(void)
   omp_unset_lock(&critical_section_lock);
 }
 
+/* The locks may be held by threads that don't exist in the child */
+void blas_level3_thread_fork_child(void)
+{
+  init_lock = 0;
+  omp_lock_initialized = 0;
+  parallel_section_left = MAX_PARALLEL_NUMBER;
+}
+
 #elif defined(OS_WINDOWS)
 
 static CRITICAL_SECTION level3_lock;
@@ -119,6 +127,12 @@ void blas_level3_thread_enter(void)
 void blas_level3_thread_leave(void)
 {
   pthread_mutex_unlock(&level3_lock);
+}
+
+/* The lock may be held by a thread that doesn't exist in the child */
+void blas_level3_thread_fork_child(void)
+{
+  pthread_mutex_init(&level3_lock, NULL);
 }
 
 #endif

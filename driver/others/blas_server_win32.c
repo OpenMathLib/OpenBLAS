@@ -578,6 +578,19 @@ int BLASFUNC(blas_thread_shutdown)(void){
   return 0;
 }
 
+#ifdef OS_CYGWIN_NT
+/* Handlers for pthread_atfork */
+void blas_thread_fork_prepare(void){
+  BLASFUNC(blas_thread_shutdown)();
+}
+
+void blas_thread_fork_parent(void){
+}
+
+void blas_thread_fork_child(void){
+}
+#endif
+
 OPENBLAS_EXPORT
 void goto_set_num_threads(int num_threads)
 {

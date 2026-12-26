@@ -34,6 +34,9 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <errno.h>
+#include <pthread.h>
+#include <signal.h>
+#include <unistd.h>
 #include <cblas.h>
 #include "openblas_utest.h"
 
@@ -142,5 +145,120 @@ exit(0);
         ASSERT_EQUAL(wait_pid, fork_pid);
         ASSERT_EQUAL(0, WEXITSTATUS (child_status));
     }
+#endif
+}
+
+#ifdef BUILD_DOUBLE
+static volatile int stop_calls;
+
+static void *call_dgemm(void *arg)
+{
+    double **m = arg;
+    char trans1 = 'T';
+    char trans2 = 'N';
+    double zerod = 0, oned = 1;
+    blasint n = 200;
+
+    while (!stop_calls)
+        BLASFUNC(dgemm)(&trans1, &trans2, &n, &n, &n, &oned, m[0], &n, m[1], &n, &zerod, m[2], &n);
+    return NULL;
+}
+
+static void *sleep_thread(void *arg)
+{
+    sleep(60);
+    return arg;
+}
+
+static void *empty_thread(void *arg)
+{
+    return arg;
+}
+
+// Some versions of QEMU's user mode abort when a process with several threads
+// forks and the child starts a thread. Try that without any BLAS call, in a
+// child of its own so that nothing is left behind here.
+static int can_start_thread_after_fork(void)
+{
+    int status = 1;
+    pthread_t thread;
+    pid_t pid = fork();
+
+    if (pid == 0) {
+        if (pthread_create(&thread, NULL, sleep_thread, NULL)) _exit(1);
+        pid = fork();
+        if (pid == 0)
+            _exit(pthread_create(&thread, NULL, empty_thread, NULL) || pthread_join(thread, NULL));
+        if (pid < 0 || waitpid(pid, &status, 0) != pid) _exit(1);
+        _exit(status != 0);
+    }
+    return pid > 0 && waitpid(pid, &status, 0) == pid && status == 0;
+}
+#endif
+
+// Fork while another thread is inside a threaded call. The parent used to hang
+// in fork() and the child in its first call.
+CTEST(fork, safety_while_another_thread_is_busy)
+{
+#ifdef __UCLIBC__
+#if !defined __UCLIBC_HAS_STUBS__ && !defined __ARCH_USE_MMU__
+exit(0);
+#endif
+#endif
+#ifndef BUILD_DOUBLE
+exit(0);
+#else
+    blasint n = 200;
+    int i, child_status = 0;
+
+    double *m[3], *d, *expected;
+    size_t n_bytes = sizeof(double) * n * n;
+
+    pthread_t thread;
+    pid_t fork_pid, waited_pid;
+
+    if (!can_start_thread_after_fork()) {
+        CTEST_LOG("skipped, threads don't work after fork() here");
+        return;
+    }
+
+    for(i = 0; i < 3; ++i) m[i] = xmalloc(n_bytes);
+    d = xmalloc(n_bytes);
+    expected = xmalloc(n_bytes);
+    for(i = 0; i < n * n; ++i) {
+        m[0][i] = 1;
+        m[1][i] = 1;
+        expected[i] = n;
+    }
+
+    stop_calls = 0;
+    ASSERT_EQUAL(0, pthread_create(&thread, NULL, call_dgemm, m));
+
+    for(i = 0; i < 10; ++i) {
+        usleep(1000);
+        alarm(60); // don't hang if this fails
+        fork_pid = fork();
+        if (fork_pid == 0) {
+            alarm(30);
+            check_dgemm(m[0], m[1], d, expected, n);
+            exit(0);
+        }
+        waited_pid = waitpid(fork_pid, &child_status, 0);
+        if (fork_pid < 0 || waited_pid != fork_pid || child_status != 0) break;
+    }
+
+    // A failed check leaves this function, so stop the other thread first
+    stop_calls = 1;
+    pthread_join(thread, NULL);
+    ASSERT_TRUE(fork_pid > 0);
+    ASSERT_EQUAL(fork_pid, waited_pid);
+    ASSERT_TRUE(WIFEXITED(child_status));
+    ASSERT_EQUAL(0, WEXITSTATUS(child_status));
+    check_dgemm(m[0], m[1], d, expected, n);
+    alarm(0);
+
+    for(i = 0; i < 3; ++i) free(m[i]);
+    free(d);
+    free(expected);
 #endif
 }
