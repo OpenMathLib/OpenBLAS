@@ -9,8 +9,13 @@ OpenBLAS checks the following environment variables on startup:
 
 * `OPENBLAS_MAIN_FREE=1`: this can be used to disable automatic assignment of
   cpu affinity in OpenBLAS builds that have it enabled by default
-* `OPENBLAS_THREAD_TIMEOUT`: this can be used to define the length of time
-  that idle threads should wait before exiting
+* `OPENBLAS_THREAD_TIMEOUT`: overrides the compiled `THREAD_TIMEOUT` default
+  (normally `22`) for how long idle pthread workers spin before sleeping.
+  Set it to an exponent from `4` to `30`; the timeout is `2**n` counter ticks,
+  whose duration depends on the architecture. Lower values can reduce
+  contention between independent thread pools, while higher values can avoid
+  sleep/wakeup overhead between closely spaced calls. This does not terminate
+  worker threads and does not apply to OpenMP or the native Windows backend.
 * `OMP_ADAPTIVE=1`: this can be used in OpenMP builds to actually remove any
   surplus threads when the number of threads is decreased
 
