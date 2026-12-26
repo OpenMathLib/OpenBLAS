@@ -328,3 +328,6 @@ hheei <hheei@users.noreply.github.com>
 
 * Jeongkyu Shin <https://github.com/inureyes>
   * [2026-12-24] Fix an out-of-bounds read in the ARM64 8-column SGEMM transpose copy kernel
+
+* Abdallah Afifi <https://github.com/Abdallah-Afifi>
+  * [2026-12-25] Fix NaN and Inf in the complex RVV NRM2 kernels
