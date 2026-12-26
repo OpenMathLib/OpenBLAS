@@ -538,13 +538,16 @@
      $                   KMAGN( MAXTYP ), KMODE( MAXTYP ),
      $                   KTYPE( MAXTYP )
       REAL               DUM( 1 ), DUMMA( 1 ), RESULT( 55 )
+      INTEGER            IWC( 40 )
+      REAL               DC( 5 ), EC( 4 ), UC( 5, 5 ), VTC( 5, 5 ),
+     $                   WC( 85 )
 *     ..
 *     .. External Functions ..
       REAL               SLAMCH, SLARND
       EXTERNAL           SLAMCH, SLARND
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           SBDSVDMR3
+      EXTERNAL           SBDSVDMR3, SLASD0
       EXTERNAL           ALASUM, SBDSDC, SBDSQR, SBDSVDX, SBDT01,
      $                   SBDT02, SBDT03, SBDT04, SCOPY, SGEBRD,
      $                   SGEMM, SLACPY, SLAHD2, SLASET, SLATMR,
@@ -1893,6 +1896,30 @@
 *
   290    CONTINUE
   300 CONTINUE
+*
+*     Force one divide-and-conquer merge with clustered poles.
+*     Loss of relative accuracy in SLASD4 can spoil orthogonality
+*     even when the singular triplets have small residuals.
+      DC = (/ HALF, 0.99993896484375E0, ONE, 0.99999988079071045E0,
+     $        0.99996960163116455E0 /)
+      EC = (/ ZERO, 1.2206286191940308E-4, 1.2230849824845791E-4,
+     $        3.7997965591785032E-6 /)
+      CALL SLASET( 'Full', 5, 5, ZERO, ONE, UC, 5 )
+      CALL SLASET( 'Full', 5, 5, ZERO, ONE, VTC, 5 )
+      CALL SLASD0( 5, 0, DC, EC, UC, 5, VTC, 5, 3, IWC, WC, IINFO )
+      IF( IINFO.NE.0 ) THEN
+         WRITE( NOUT, '(A,I6)' ) ' SLASD0: INFO=', IINFO
+         NFAIL = NFAIL + 1
+      ELSE
+         CALL SORT01( 'Columns', 5, 5, UC, 5, WC, 85, TEMP1 )
+         CALL SORT01( 'Rows', 5, 5, VTC, 5, WC, 85, TEMP2 )
+         IF( .NOT.( TEMP1.LT.THRESH .AND. TEMP2.LT.THRESH ) ) THEN
+            WRITE( NOUT, '(A,2G12.4)' )
+     $         ' SLASD0: orthogonality ratios for U, V =', TEMP1, TEMP2
+            NFAIL = NFAIL + 1
+         END IF
+      END IF
+      NTEST = NTEST + 1
 *
 *     Summary
 *
