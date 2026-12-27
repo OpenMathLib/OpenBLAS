@@ -332,6 +332,9 @@ hheei <hheei@users.noreply.github.com>
 * Abdallah Afifi <https://github.com/Abdallah-Afifi>
   * [2026-12-25] Fix NaN and Inf in the complex RVV NRM2 kernels
 
+* offlineartisan <https://github.com/offlineartisan>
+  * [2026-12-27] Simplify BF16 conversion to float and double
+
 * Ayush Raj Singh Parihar <https://github.com/AyushRajSinghParihar>
   * [2026-12-28] Fix CGEQP3RK and ZGEQP3RK using an unset column norm in the C LAPACK sources
 

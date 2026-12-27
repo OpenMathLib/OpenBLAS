@@ -103,6 +103,7 @@ ${DIR_EXT}/test_ctrsv.c
 ${DIR_EXT}/test_zgemm.c
 ${DIR_EXT}/test_cgemm.c
 ${DIR_EXT}/test_bgemm.c
+${DIR_EXT}/test_bf16to.c
 )
 
 # crashing on travis cl with an error code suggesting resource not found
