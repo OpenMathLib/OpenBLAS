@@ -122,6 +122,51 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #warning BUFFER_SIZE is too small for P, Q, and R of ZGEMM - large calculations may crash !
 #endif
 
+#if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
+/* At process exit any cleanup here can only deadlock or crash, and the OS
+   reclaims the threads and the memory anyway. There are two cases:
+
+   In a DLL, Windows has already killed every other thread, possibly while one
+   held alloc_lock or a blas server lock. Nothing in the SDK reports this from a
+   destructor. DllMain's lpReserved distinguishes it from FreeLibrary, but
+   outside MSVC gotoblas_quit runs from the CRT's fini array via
+   __attribute__((destructor)) and never sees it. RtlDllShutdownInProgress is
+   documented under Win32 Dev Notes but deliberately absent from the SDK
+   headers, so callers declare it themselves. If it cannot be resolved we fall
+   back to the previous behaviour.
+
+   In a program that OpenBLAS is linked into statically, exit() runs
+   gotoblas_quit before ExitProcess, so the other threads are still running and
+   RtlDllShutdownInProgress is still false. blas_thread_shutdown would then
+   TerminateThread a busy pool thread, and if that thread owns the heap or
+   loader lock, exit() never returns. The program itself is never unloaded, so
+   there gotoblas_quit always means process exit. */
+typedef BOOLEAN (WINAPI *rtl_dll_shutdown_in_progress_t)(VOID);
+static rtl_dll_shutdown_in_progress_t rtl_dll_shutdown_in_progress = NULL;
+static int linked_into_program = 0;
+
+/* Resolved at init, not on the way out: GetModuleHandle takes LdrpSnapsLock,
+   which ExitProcess does not release before it kills the other threads. */
+static void blas_shutdown_check_init(void) {
+  HMODULE ntdll, self;
+
+  if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                         GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                         (LPCSTR)&linked_into_program, &self))
+    linked_into_program = (self == GetModuleHandleA(NULL));
+
+  ntdll = GetModuleHandleA("ntdll.dll");
+  if (!ntdll) return;
+  rtl_dll_shutdown_in_progress = (rtl_dll_shutdown_in_progress_t)(void *)
+      GetProcAddress(ntdll, "RtlDllShutdownInProgress");
+}
+
+static int blas_process_is_terminating(void) {
+  return linked_into_program ||
+      (rtl_dll_shutdown_in_progress && rtl_dll_shutdown_in_progress());
+}
+#endif
+
 #if defined(COMPILE_TLS)
 
 #include <errno.h>
@@ -1560,6 +1605,10 @@ void CONSTRUCTOR gotoblas_init(void) {
 
   if (gotoblas_initialized) return;
 
+#if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
+  blas_shutdown_check_init();
+#endif
+
 #ifdef SMP
   openblas_fork_handler();
 #endif
@@ -1617,6 +1666,16 @@ void CONSTRUCTOR gotoblas_init(void) {
 void DESTRUCTOR gotoblas_quit(void) {
 
   if (gotoblas_initialized == 0) return;
+
+#if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
+  if (blas_process_is_terminating()) {
+#ifdef FUNCTION_PROFILE
+    gotoblas_profile_quit();
+#endif
+    gotoblas_initialized = 0;
+    return;
+  }
+#endif
 
   blas_shutdown();
 
@@ -3326,41 +3385,9 @@ void blas_memory_free_nolock(void * map_address) {
   free(map_address);
 }
 
-#if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
-/* During process termination Windows has already killed every other thread,
-   possibly while one held alloc_lock or a blas server lock, so any cleanup
-   here can only deadlock or crash; the OS reclaims the memory anyway.
-
-   Nothing in the SDK reports this from a destructor. DllMain's lpReserved
-   distinguishes the two cases, but outside MSVC gotoblas_quit runs from the
-   CRT's fini array via __attribute__((destructor)) and never sees
-   it. RtlDllShutdownInProgress is documented under Win32 Dev Notes but
-   deliberately absent from the SDK headers, so callers declare it themselves
-   If it cannot be resolved we fall back to the previous behaviour. */
-typedef BOOLEAN (WINAPI *rtl_dll_shutdown_in_progress_t)(VOID);
-static rtl_dll_shutdown_in_progress_t rtl_dll_shutdown_in_progress = NULL;
-
-/* Resolved at init, not on the way out: GetModuleHandle takes LdrpSnapsLock,
-   which ExitProcess does not release before it kills the other threads. */
-static void blas_shutdown_check_init(void) {
-  HMODULE ntdll = GetModuleHandleA("ntdll.dll");
-  if (!ntdll) return;
-  rtl_dll_shutdown_in_progress = (rtl_dll_shutdown_in_progress_t)(void *)
-      GetProcAddress(ntdll, "RtlDllShutdownInProgress");
-}
-
-static int blas_process_is_terminating(void) {
-  return rtl_dll_shutdown_in_progress && rtl_dll_shutdown_in_progress();
-}
-#endif
-
 void blas_shutdown(void){
 
   int pos, release_count;
-
-#if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
-  if (blas_process_is_terminating()) return;
-#endif
 
 #ifdef SMP
   BLASFUNC(blas_thread_shutdown)();
@@ -3593,6 +3620,16 @@ void CONSTRUCTOR gotoblas_init(void) {
 void DESTRUCTOR gotoblas_quit(void) {
 
   if (gotoblas_initialized == 0) return;
+
+#if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
+  if (blas_process_is_terminating()) {
+#ifdef FUNCTION_PROFILE
+    gotoblas_profile_quit();
+#endif
+    gotoblas_initialized = 0;
+    return;
+  }
+#endif
 
   blas_shutdown();
 
