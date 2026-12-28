@@ -1,6 +1,6 @@
-
+include (${PROJECT_SOURCE_DIR}/cmake/gensymbol.cmake)
 #Only generate .def for dll on MSVC
-if(MSVC)
+if(MSVC OR MINGW)
 
 set_source_files_properties(${OpenBLAS_DEF_FILE} PROPERTIES GENERATED 1)
 
@@ -27,44 +27,119 @@ else()
 endif()
 
 if (NOT DEFINED NO_LAPACK)
-  set(NO_LAPACK_IN 0)
+	set(NO_LAPACK_IN 0)
 else()
-  set(NO_LAPACK_IN ${NO_LAPACK})
+	set(NO_LAPACK_IN ${NO_LAPACK})
 endif()
 
 if (NOT DEFINED NO_LAPACKE)
-  set(NO_LAPACKE_IN 0)
+	set(NO_LAPACKE_IN 0)
 else()
-  set(NO_LAPACKE_IN ${NO_LAPACKE})
+	set(NO_LAPACKE_IN ${NO_LAPACKE})
 endif()
 
 if (NOT DEFINED NEED2UNDERSCORES)
   set(NEED2UNDERSCORES_IN 0)
 else()
-  set(NEED2UNDERSCORES_IN ${NEED2UNDERSCORES})
+	if (${NEED2UNDERSCORES})
+		set(NEED2UNDERSCORES_IN 1)
+	else()
+		set(NEED2UNDERSCORES_IN 0)
+	endif()
 endif()
 
 if (NOT DEFINED ONLY_CBLAS)
   set(ONLY_CBLAS_IN 0)
 else()
-  set(ONLY_CBLAS_IN ${ONLY_CBLAS})
+	if (${ONLY_CBLAS})	
+  		set(ONLY_CBLAS_IN 1)
+	else()
+		set(ONLY_CBLAS_IN 0)
+	endif()
 endif()
 
-if (NOT DEFINED USE_PERL)
-add_custom_command(
-  OUTPUT ${PROJECT_BINARY_DIR}/openblas.def
-  #TARGET ${OpenBLAS_LIBNAME} PRE_LINK
-  COMMAND "${PROJECT_SOURCE_DIR}/exports/gensymbol"
-  ARGS "win2k" "${ARCH_IN}" "dummy" "${EXPRECISION_IN}" "${NO_CBLAS_IN}" "${NO_LAPACK_IN}" "${NO_LAPACKE_IN}" "${NEED2UNDERSCORES_IN}" "${ONLY_CBLAS_IN}" "${SYMBOLPREFIX}" "${SYMBOLSUFFIX}" > "${PROJECT_BINARY_DIR}/openblas.def"
-  COMMENT "Create openblas.def file"
-  VERBATIM)
-else
-add_custom_command(
-  OUTPUT ${PROJECT_BINARY_DIR}/openblas.def
-  #TARGET ${OpenBLAS_LIBNAME} PRE_LINK
-  COMMAND perl 
-  ARGS "${PROJECT_SOURCE_DIR}/exports/gensymbol" "win2k" "${ARCH_IN}" "dummy" "${EXPRECISION_IN}" "${NO_CBLAS_IN}" "${NO_LAPACK_IN}" "${NO_LAPACKE_IN}" "${NEED2UNDERSCORES_IN}" "${ONLY_CBLAS_IN}" "${SYMBOLPREFIX}" "${SYMBOLSUFFIX}" > "${PROJECT_BINARY_DIR}/openblas.def"
-  COMMENT "Create openblas.def file"
-  VERBATIM)
+if (NOT DEFINED BUILD_LAPACK_DEPRECATED)
+	set(BUILD_LAPACK_DEPRECATED_IN 0)
+else()
+	if (${BUILD_LAPACK_DEPRECATED})
+		set(BUILD_LAPACK_DEPRECATED_IN 1)
+	else()
+		set(BUILD_LAPACK_DEPRECATED_IN 0)
+	endif()
 endif()
+
+if (NOT DEFINED BUILD_BFLOAT16)
+	set(BUILD_BFLOAT16_IN 0)
+else()
+	if (${BUILD_BFLOAT16})	
+		set(BUILD_BFLOAT16_IN 1)
+	else()
+		set(BUILD_BFLOAT16_IN 0)
+	endif()
+endif()
+if (NOT DEFINED BUILD_HFLOAT16)
+	set(BUILD_HFLOAT16_IN 0)
+else()
+	if (${BUILD_HFLOAT16})	
+		set(BUILD_HFLOAT16_IN 1)
+	else()
+		set(BUILD_HFLOAT16_IN 0)
+	endif()
+endif()
+if (NOT DEFINED BUILD_SINGLE)
+	set(BUILD_SINGLE_IN 0)
+else()
+	if (${BUILD_SINGLE})	
+		set(BUILD_SINGLE_IN 1)
+	else()
+		set(BUILD_SINGLE_IN 0)
+	endif()
+endif()
+if (NOT DEFINED BUILD_DOUBLE)
+	set(BUILD_DOUBLE_IN 0)
+else()
+	if (${BUILD_DOUBLE})	
+		set(BUILD_DOUBLE_IN 1)
+	else()
+		set(BUILD_DOUBLE_IN 0)
+	endif()
+endif()
+if (NOT DEFINED BUILD_COMPLEX)
+	set(BUILD_COMPLEX_IN 0)
+else()
+	if (${BUILD_COMPLEX})	
+		set(BUILD_COMPLEX_IN 1)
+	else()
+		set(BUILD_COMPLEX_IN 0)
+	endif()
+endif()
+if (NOT DEFINED BUILD_COMPLEX16)
+	set(BUILD_COMPLEX16_IN 0)
+else()
+	if (${BUILD_COMPLEX16})	
+		set(BUILD_COMPLEX16_IN 1)
+	else()
+		set(BUILD_COMPLEX16_IN 0)
+	endif()
+endif()
+
+#if (NOT DEFINED USE_PERL)
+#add_custom_command(
+#  OUTPUT ${PROJECT_BINARY_DIR}/openblas.def
+  #TARGET ${OpenBLAS_LIBNAME} PRE_LINK
+  #  COMMAND "${PROJECT_SOURCE_DIR}/exports/gensymbol"
+  #  ARGS "win2k" "${ARCH_IN}" "dummy" "${EXPRECISION_IN}" "${NO_CBLAS_IN}" "${NO_LAPACK_IN}" "${NO_LAPACKE_IN}" "${NEED2UNDERSCORES_IN}" "${ONLY_CBLAS_IN}" "${SYMBOLPREFIX}" "${SYMBOLSUFFIX}" > "${PROJECT_BINARY_DIR}/openblas.def"
+#  COMMENT "Create openblas.def file"
+#  VERBATIM)
+message(STATUS GenSymbol ("win2k" "${ARCH_IN}" "dummy" "${EXPRECISION_IN}" "${NO_CBLAS_IN}" "${LAPACK_IN}" "${LAPACKE_IN}" "${NEED2UNDERSCORES_IN}" "${ONLY_CBLAS_IN}" "${SYMBOLPREFIX}" "${SYMBOLSUFFIX}" "${BUILD_LAPACK_DEPRECATED_IN}" "${BUILD_BFLOAT16_IN}" "${BUILD_HFLOAT16_IN}" "${BUILD_SINGLE_IN}" "${BUILD_DOUBLE_IN}" "${BUILD_COMPLEX_IN}" "${BUILD_COMPLEX16_IN}") )
+GenSymbol ("win2k" "${ARCH_IN}" "dummy" "${EXPRECISION_IN}" "${NO_CBLAS_IN}" "${NO_LAPACK_IN}" "${NO_LAPACKE_IN}" "${NEED2UNDERSCORES_IN}" "${ONLY_CBLAS_IN}" "${SYMBOLPREFIX}" "${SYMBOLSUFFIX}" "${BUILD_LAPACK_DEPRECATED_IN}" "${BUILD_BFLOAT16_IN}" "${BUILD_HFLOAT16_IN}" "${BUILD_SINGLE_IN}" "${BUILD_DOUBLE_IN}" "${BUILD_COMPLEX_IN}" "${BUILD_COMPLEX16_IN}") 
+#else()
+#add_custom_command(
+#  OUTPUT ${PROJECT_BINARY_DIR}/openblas.def
+#  #TARGET ${OpenBLAS_LIBNAME} PRE_LINK
+#  COMMAND perl 
+#  ARGS "${PROJECT_SOURCE_DIR}/exports/gensymbol" "win2k" "${ARCH_IN}" "dummy" "${EXPRECISION_IN}" "${NO_CBLAS_IN}" "${NO_LAPACK_IN}" "${NO_LAPACKE_IN}" "${NEED2UNDERSCORES_IN}" "${ONLY_CBLAS_IN}" "${SYMBOLPREFIX}" "${SYMBOLSUFFIX}" > "${PROJECT_BINARY_DIR}/openblas.def"
+#  COMMENT "Create openblas.def file"
+#  VERBATIM)
+#endif()
 endif()

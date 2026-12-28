@@ -999,6 +999,9 @@ static void init_parameter(void) {
   TABLE_NAME.sbgemm_p = SBGEMM_DEFAULT_P;
   TABLE_NAME.bgemm_p = BGEMM_DEFAULT_P;
 #endif
+#if BUILD_HFLOAT16 == 1
+  TABLE_NAME.shgemm_p = SHGEMM_DEFAULT_P;
+#endif
 #if (BUILD_SINGLE==1) || (BUILD_COMPLEX==1)
   TABLE_NAME.sgemm_p = SGEMM_DEFAULT_P;
 #endif
@@ -1016,6 +1019,9 @@ static void init_parameter(void) {
   TABLE_NAME.sbgemm_q = SBGEMM_DEFAULT_Q;
   TABLE_NAME.bgemm_q = BGEMM_DEFAULT_Q;
 #endif
+#if BUILD_HFLOAT16 == 1
+  TABLE_NAME.shgemm_q = SHGEMM_DEFAULT_Q;
+#endif
 #if BUILD_SINGLE == 1 || (BUILD_COMPLEX==1)
   TABLE_NAME.sgemm_q = SGEMM_DEFAULT_Q;
 #endif
@@ -1032,6 +1038,9 @@ static void init_parameter(void) {
 #if (BUILD_BFLOAT16)
   TABLE_NAME.sbgemm_r = SBGEMM_DEFAULT_R;
   TABLE_NAME.bgemm_r = BGEMM_DEFAULT_R;
+#endif
+#if BUILD_HFLOAT16 == 1
+  TABLE_NAME.shgemm_r = SHGEMM_DEFAULT_R;
 #endif
 #if BUILD_SINGLE == 1 || (BUILD_COMPLEX==1)
   TABLE_NAME.sgemm_r = SGEMM_DEFAULT_R;

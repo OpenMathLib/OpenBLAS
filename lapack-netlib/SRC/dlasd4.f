@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download DLASD4 + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/dlasd4.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/dlasd4.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -140,7 +138,7 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup OTHERauxiliary
+*> \ingroup lasd4
 *
 *> \par Contributors:
 *  ==================
@@ -150,6 +148,7 @@
 *>
 *  =====================================================================
       SUBROUTINE DLASD4( N, I, D, Z, DELTA, RHO, SIGMA, WORK, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK auxiliary routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -373,8 +372,10 @@
          TAU = TAU + ETA
          SIGMA = SIGMA + ETA
 *
+*        Form all pole distances from the same shift. Updating them
+*        independently by ETA can retain roundoff from an earlier step.
          DO 50 J = 1, N
-            DELTA( J ) = DELTA( J ) - ETA
+            DELTA( J ) = ( D( J )-D( N ) ) - TAU
             WORK( J ) = WORK( J ) + ETA
    50    CONTINUE
 *
@@ -444,7 +445,7 @@
             SIGMA = SIGMA + ETA
 *
             DO 70 J = 1, N
-               DELTA( J ) = DELTA( J ) - ETA
+               DELTA( J ) = ( D( J )-D( N ) ) - TAU
                WORK( J ) = WORK( J ) + ETA
    70       CONTINUE
 *
@@ -768,7 +769,7 @@
 *
          DO 170 J = 1, N
             WORK( J ) = WORK( J ) + ETA
-            DELTA( J ) = DELTA( J ) - ETA
+            DELTA( J ) = ( D( J )-D( II ) ) - TAU
   170    CONTINUE
 *
 *        Evaluate PSI and the derivative DPSI
@@ -1003,7 +1004,7 @@
 *
             DO 200 J = 1, N
                WORK( J ) = WORK( J ) + ETA
-               DELTA( J ) = DELTA( J ) - ETA
+               DELTA( J ) = ( D( J )-D( II ) ) - TAU
   200       CONTINUE
 *
 *           Evaluate PSI and the derivative DPSI

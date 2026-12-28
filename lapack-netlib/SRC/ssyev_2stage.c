@@ -509,6 +509,10 @@ SY matrices</b> */
     }
 
     if (*info == 0) {
+      if (*n <= 1) {
+        lwmin = 1;
+        work[1] = (real) lwmin;
+      } else {
 	kd = ilaenv2stage_(&c__1, "SSYTRD_2STAGE", jobz, n, &c_n1, &c_n1, &
 		c_n1);
 	ib = ilaenv2stage_(&c__2, "SSYTRD_2STAGE", jobz, n, &kd, &c_n1, &c_n1);
@@ -518,7 +522,7 @@ SY matrices</b> */
 		c_n1);
 	lwmin = (*n << 1) + lhtrd + lwtrd;
 	work[1] = (real) lwmin;
-
+      }
 	if (*lwork < lwmin && ! lquery) {
 	    *info = -8;
 	}

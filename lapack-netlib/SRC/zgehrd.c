@@ -250,8 +250,6 @@ typedef struct Namelist Namelist;
 */
 
 
-
-
 /* Table of constant values */
 
 static doublecomplex c_b2 = {1.,0.};
@@ -268,7 +266,6 @@ static integer c__65 = 65;
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download ZGEHRD + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/zgehrd.
 f"> */
@@ -279,7 +276,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/zgehrd.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -351,7 +347,7 @@ f"> */
 /* > */
 /* > \param[out] WORK */
 /* > \verbatim */
-/* >          WORK is COMPLEX*16 array, dimension (LWORK) */
+/* >          WORK is COMPLEX*16 array, dimension (MAX(1,LWORK)) */
 /* >          On exit, if INFO = 0, WORK(1) returns the optimal LWORK. */
 /* > \endverbatim */
 /* > */
@@ -382,9 +378,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date December 2016 */
-
-/* > \ingroup complex16GEcomputational */
+/* > \ingroup gehrd */
 
 /* > \par Further Details: */
 /*  ===================== */
@@ -421,9 +415,9 @@ f"> */
 /* >  modified element of the upper Hessenberg matrix H, and vi denotes an */
 /* >  element of the vector defining H(i). */
 /* > */
-/* >  This file is a slight modification of LAPACK-3.0's DGEHRD */
+/* >  This file is a slight modification of LAPACK-3.0's ZGEHRD */
 /* >  subroutine incorporating improvements proposed by Quintana-Orti and */
-/* >  Van de Geijn (2006). (See DLAHR2.) */
+/* >  Van de Geijn (2006). (See ZLAHR2.) */
 /* > \endverbatim */
 /* > */
 /*  ===================================================================== */
@@ -436,7 +430,9 @@ f"> */
     doublecomplex z__1;
 
     /* Local variables */
-    integer i__, j, nbmin, iinfo;
+    integer i__, j, ib;
+    doublecomplex ei;
+    integer nb, nh, nx, iwt, nbmin, iinfo;
     extern /* Subroutine */ void zgemm_(char *, char *, integer *, integer *, 
 	    integer *, doublecomplex *, doublecomplex *, integer *, 
 	    doublecomplex *, integer *, doublecomplex *, doublecomplex *, 
@@ -448,11 +444,8 @@ f"> */
 	    integer *, doublecomplex *, integer *, doublecomplex *, 
 	    doublecomplex *, integer *), zlahr2_(integer *, integer *, 
 	    integer *, doublecomplex *, integer *, doublecomplex *, 
-	    doublecomplex *, integer *, doublecomplex *, integer *);
-    integer ib;
-    doublecomplex ei;
-    integer nb, nh, nx;
-    extern /* Subroutine */ void xerbla_(char *, integer *, ftnlen);
+	    doublecomplex *, integer *, doublecomplex *, integer *), xerbla_(
+	    char *, integer *, ftnlen);
     extern integer ilaenv_(integer *, char *, char *, integer *, integer *, 
 	    integer *, integer *, ftnlen, ftnlen);
     extern /* Subroutine */ void zlarfb_(char *, char *, char *, char *, 
@@ -461,13 +454,11 @@ f"> */
 	    doublecomplex *, integer *);
     integer ldwork, lwkopt;
     logical lquery;
-    integer iwt;
 
 
-/*  -- LAPACK computational routine (version 3.7.0) -- */
+/*  -- LAPACK computational routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -477,7 +468,7 @@ f"> */
 
     /* Parameter adjustments */
     a_dim1 = *lda;
-    a_offset = 1 + a_dim1 * 1;
+    a_offset = 1 + a_dim1;
     a -= a_offset;
     --tau;
     --work;
@@ -497,15 +488,20 @@ f"> */
 	*info = -8;
     }
 
+    nh = *ihi - *ilo + 1;
     if (*info == 0) {
 
 /*        Compute the workspace requirements */
 
+	if (nh <= 1) {
+	    lwkopt = f2cmax(1,*n);
+	} else {
 /* Computing MIN */
-	i__1 = 64, i__2 = ilaenv_(&c__1, "ZGEHRD", " ", n, ilo, ihi, &c_n1, (
-		ftnlen)6, (ftnlen)1);
-	nb = f2cmin(i__1,i__2);
-	lwkopt = *n * nb + 4160;
+	    i__1 = 64, i__2 = ilaenv_(&c__1, "ZGEHRD", " ", n, ilo, ihi, &
+		    c_n1, (ftnlen)6, (ftnlen)1);
+	    nb = f2cmin(i__1,i__2);
+	    lwkopt = *n * nb + 4160;
+	}
 	work[1].r = (doublereal) lwkopt, work[1].i = 0.;
     }
 
@@ -534,9 +530,8 @@ f"> */
 
 /*     Quick return if possible */
 
-    nh = *ihi - *ilo + 1;
     if (nh <= 1) {
-	work[1].r = 1., work[1].i = 0.;
+	work[1].r = (doublereal) lwkopt, work[1].i = 0.;
 	return;
     }
 
@@ -560,7 +555,7 @@ f"> */
 
 /*           Determine if workspace is large enough for blocked code */
 
-	    if (*lwork < *n * nb + 4160) {
+	    if (*lwork < lwkopt) {
 
 /*              Not enough workspace to use optimal NB:  determine the */
 /*              minimum value of NB, and reduce NB or force use of */
@@ -614,7 +609,7 @@ f"> */
 	    i__3 = i__ + ib + (i__ + ib - 1) * a_dim1;
 	    a[i__3].r = 1., a[i__3].i = 0.;
 	    i__3 = *ihi - i__ - ib + 1;
-	    z__1.r = -1., z__1.i = 0.;
+	    z__1.r = -1., z__1.i = -0.;
 	    zgemm_("No transpose", "Conjugate transpose", ihi, &i__3, &ib, &
 		    z__1, &work[1], &ldwork, &a[i__ + ib + i__ * a_dim1], lda,
 		     &c_b2, &a[(i__ + ib) * a_dim1 + 1], lda);
@@ -630,7 +625,7 @@ f"> */
 		    ldwork);
 	    i__3 = ib - 2;
 	    for (j = 0; j <= i__3; ++j) {
-		z__1.r = -1., z__1.i = 0.;
+		z__1.r = -1., z__1.i = -0.;
 		zaxpy_(&i__, &z__1, &work[ldwork * j + 1], &c__1, &a[(i__ + j 
 			+ 1) * a_dim1 + 1], &c__1);
 /* L30: */

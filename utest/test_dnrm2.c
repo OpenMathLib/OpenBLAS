@@ -69,6 +69,42 @@ CTEST(snrm2, nan_at_zero_scale)
 	ASSERT_TRUE(isnan(BLASFUNC(snrm2)(&n, x, &inc)));
 }
 #endif
+
+/* The complex kernels: a NaN must not get lost at zero scale, and an
+ * infinite element gives +Inf unless there is a NaN as well. */
+#define COMPLEX_NRM2_NAN_INF(NRM2, TYPE)                                      \
+	do {                                                                  \
+		blasint n, inc, i;                                            \
+		TYPE x[4 * 70];                                               \
+		for (inc = 1; inc <= 2; inc++) {                              \
+			for (n = 1; n <= 70; n++) {                           \
+				const blasint last = 2 * inc * (n - 1);       \
+				for (i = 0; i < 4 * 70; i++) x[i] = NAN;      \
+				ASSERT_TRUE(isnan(NRM2(&n, x, &inc)));        \
+				for (i = 0; i < 4 * 70; i++) x[i] = 0;        \
+				x[0] = NAN;                                   \
+				ASSERT_TRUE(isnan(NRM2(&n, x, &inc)));        \
+				for (i = 0; i < 4 * 70; i++) x[i] = 1;        \
+				x[last + 1] = -INFINITY;                      \
+				ASSERT_TRUE(NRM2(&n, x, &inc) == INFINITY);   \
+				x[0] = NAN;                                   \
+				ASSERT_TRUE(isnan(NRM2(&n, x, &inc)));        \
+			}                                                     \
+		}                                                             \
+	} while (0)
+
+#ifdef BUILD_COMPLEX16
+CTEST(dznrm2, nan_and_inf)
+{
+	COMPLEX_NRM2_NAN_INF(BLASFUNC(dznrm2), double);
+}
+#endif
+#ifdef BUILD_COMPLEX
+CTEST(scnrm2, nan_and_inf)
+{
+	COMPLEX_NRM2_NAN_INF(BLASFUNC(scnrm2), float);
+}
+#endif
 #endif
 
 /* #6094. These targets use the shared arm64 assembly kernels. The exact

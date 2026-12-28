@@ -331,3 +331,6 @@ hheei <hheei@users.noreply.github.com>
 
 * BL3IP <https://github.com/BL3IP>
   * [2026-12-24] Keep the floating-point exception flags of the caller in the arm64 SME kernels
+
+* Abdallah Afifi <https://github.com/Abdallah-Afifi>
+  * [2026-12-25] Fix NaN and Inf in the complex RVV NRM2 kernels
