@@ -139,7 +139,7 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
    gotoblas_quit before ExitProcess, so the other threads are still running and
    RtlDllShutdownInProgress is still false. blas_thread_shutdown would then
    TerminateThread a busy pool thread, and if that thread owns the heap or
-   loader lock, exit() never returns. The program itself is never unloaded, so
+   loader lock, exit() hangs or crashes. The program itself is never unloaded, so
    there gotoblas_quit always means process exit. */
 typedef BOOLEAN (WINAPI *rtl_dll_shutdown_in_progress_t)(VOID);
 static rtl_dll_shutdown_in_progress_t rtl_dll_shutdown_in_progress = NULL;

@@ -33,7 +33,8 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 /* Issue #6262: in a Windows program with OpenBLAS linked in statically, exit()
  * runs the library's destructor while the pool threads are still alive. It used
  * to call TerminateThread on a pool thread that was still busy after 50 ms, and
- * if that thread owned the heap lock, exit() waited for the lock forever.
+ * if that thread owned the heap lock, exit() hung on it (with 2 threads) or
+ * crashed (with 4).
  *
  * The test starts itself again as a child, whose pool thread holds the heap
  * lock while the main thread calls exit(), and checks that the child ends.
