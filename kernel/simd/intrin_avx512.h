@@ -26,7 +26,7 @@ BLAS_FINLINE float v_sum_f32(v_f32 a)
 {
     __m512 h64 = _mm512_shuffle_f32x4(a, a, _MM_SHUFFLE(3, 2, 3, 2));
     __m512 sum32 = _mm512_add_ps(a, h64);
-    __m512 h32 = _mm512_shuffle_f32x4(sum32, sum32, _MM_SHUFFLE(1, 0, 3, 2));
+    __m512 h32 = _mm512_shuffle_f32x4(sum32, sum32, _MM_SHUFFLE(2, 3, 0, 1));
     __m512 sum16 = _mm512_add_ps(sum32, h32);
     __m512 h16 = _mm512_permute_ps(sum16, _MM_SHUFFLE(1, 0, 3, 2));
     __m512 sum8 = _mm512_add_ps(sum16, h16);
