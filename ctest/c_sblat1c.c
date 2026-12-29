@@ -877,11 +877,11 @@ L40:
 
     return 0;
 } /* stest1_ */
-
+#pragma GCC optimize("O1")
 doublereal sdiff_(real* sa, real* sb)
 {
     /* System generated locals */
-    real ret_val;
+    doublereal ret_val;
 
 /*     ********************************* SDIFF ************************** */
 /*     COMPUTES DIFFERENCE OF TWO NUMBERS.  C. L. LAWSON, JPL 1974 FEB 15 */
@@ -891,7 +891,7 @@ doublereal sdiff_(real* sa, real* sb)
     ret_val = *sa - *sb;
     return ret_val;
 } /* sdiff_ */
-
+#pragma GCC reset_options
 /* Subroutine */ int itest1_(integer* icomp, integer* itrue)
 {
     /* Local variables */

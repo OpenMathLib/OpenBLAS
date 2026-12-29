@@ -3905,6 +3905,7 @@ L10:
 
 } /* zbeg_ */
 
+#pragma GCC optimize("O1")
 doublereal ddiff_(doublereal* x, doublereal* y)
 {
     /* System generated locals */

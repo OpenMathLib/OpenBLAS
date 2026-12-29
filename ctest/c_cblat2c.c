@@ -3763,7 +3763,7 @@ L10:
 /*     End of CBEG. */
 
 } /* cbeg_ */
-
+#pragma GCC optimize("O1")
 doublereal sdiff_(real* x, real* y)
 {
     /* System generated locals */
@@ -3783,7 +3783,7 @@ doublereal sdiff_(real* x, real* y)
 /*     End of SDIFF. */
 
 } /* sdiff_ */
-
+#pragma GCC reset_options
 /* Subroutine */ int cmake_(char* type__, char* uplo, char* diag, integer* m, integer* n, complex* a, integer* nmax, complex* aa, integer* lda, integer* kl, integer* ku, logical* reset, complex* transl, ftnlen type_len, ftnlen uplo_len, ftnlen diag_len)
 {
     /* System generated locals */

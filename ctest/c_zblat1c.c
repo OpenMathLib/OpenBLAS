@@ -766,7 +766,7 @@ L40:
 
     return 0;
 } /* stest1_ */
-
+#pragma GCC optimize("O1")
 doublereal sdiff_(doublereal* sa, doublereal* sb)
 {
     /* System generated locals */
@@ -780,7 +780,7 @@ doublereal sdiff_(doublereal* sa, doublereal* sb)
     ret_val = *sa - *sb;
     return ret_val;
 } /* sdiff_ */
-
+#pragma GCC reset_options
 /* Subroutine */ int ctest_(integer* len, doublecomplex* ccomp, doublecomplex* ctrue, doublecomplex* csize, doublereal* sfac)
 {
     /* System generated locals */
