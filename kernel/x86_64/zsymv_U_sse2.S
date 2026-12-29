@@ -759,8 +759,6 @@
 
 	movsd	 0 * SIZE(NEW_Y), yy1
 	movhpd	 1 * SIZE(NEW_Y), yy1
-	movsd	 2 * SIZE(NEW_Y), yy2
-	movhpd	 3 * SIZE(NEW_Y), yy2
 
 	movq		NEW_X, XX
 	movq		NEW_Y, YY
@@ -771,6 +769,9 @@
 	ALIGN_3
 
 .L22:
+	movsd	 2 * SIZE(YY), yy2
+	movhpd	 3 * SIZE(YY), yy2
+
 	movapd	  xtemp1, xt1
 	movapd	 8 * SIZE(XX), xtemp1
 	mulpd	  a1,     xt1
@@ -810,8 +811,6 @@
 
 	movlpd	 yy2, 2 * SIZE(YY)
 	movhpd	 yy2, 3 * SIZE(YY)
-	movsd	 6 * SIZE(YY), yy2
-	movhpd	 7 * SIZE(YY), yy2
 
 	addq	 $8 * SIZE, XX
 	addq	 $4 * SIZE, YY
