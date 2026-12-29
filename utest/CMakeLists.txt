@@ -24,6 +24,13 @@ else ()
     test_matrix_packing.c
     test_nested_thread.c
     test_syrk_thread.c
+  )
+  # Register before test_omp_thread_limit.c, which calls openblas_set_num_threads()
+  if (USE_GEMM3M AND NOT NO_CBLAS)
+    set(OpenBLAS_utest_src ${OpenBLAS_utest_src} test_gemm3m_thread.c)
+  endif ()
+  set(OpenBLAS_utest_src
+    ${OpenBLAS_utest_src}
     test_omp_dynamic.c
     test_omp_thread_limit.c
   )
