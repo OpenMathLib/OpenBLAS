@@ -38,6 +38,12 @@ THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #pragma GCC optimize "O3"
 #endif
 
+/* GCC before version 4.9 declares the FMA intrinsics only when the whole file is
+ * compiled for FMA, but the makefile passes just -mavx2 in DYNAMIC_ARCH builds */
+#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ < 5 && !defined(__FMA__)
+#pragma GCC target ("avx2,fma")
+#endif
+
 #include "common.h"
 #include <immintrin.h>
 
