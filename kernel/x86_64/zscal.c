@@ -418,12 +418,13 @@ int CNAME(BLASLONG n, BLASLONG dummy0, BLASLONG dummy1, FLOAT da_r, FLOAT da_i, 
 		{
 			FLOAT res=0.0;
 			if (isnan(da_r)) res= da_r;
-			if (dummy2)
-				if (isnan(x[i])||isnan(x[i+1])) res= NAN;
 			while(j < n)
 			{
-					x[i]=res;
-					x[i+1]=res;
+					FLOAT r=res;
+					if (dummy2)
+						if (isnan(x[i])||isnan(x[i+1])) r= NAN;
+					x[i]=r;
+					x[i+1]=r;
 					i += 2 ;
 					j++;
 
