@@ -89,7 +89,7 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
   bfloat16x4_t x_vecx4;
 
   float32x4_t y1_vec, y2_vec;
-  float32x4_t fp32_low, fp32_high;
+  float32x4_t fp32_low;
 
   float x0, x1, x2, x3, x4, x5, x6, x7;
   bfloat16_t *a_ptr0, *a_ptr1, *a_ptr2, *a_ptr3, *a_ptr4, *a_ptr5, *a_ptr6,
@@ -101,7 +101,6 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
   BLASLONG rest_m = m & 3;
 
   bfloat16x4_t bf16_zero = vreinterpret_bf16_u16(vdup_n_u16(0)); 
-  bfloat16x8_t bf16_zero_q = vreinterpretq_bf16_u16(vdupq_n_u16(0));
 
   if (incx == 1 && incy == 1) {
     if (beta != 1) {
@@ -124,21 +123,6 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
 
       x_vec = vld1q_bf16(x_ptr);
 
-      if (alpha != 1) {
-        fp32_low = vreinterpretq_f32_u16(
-            vzip1q_u16(vreinterpretq_u16_bf16(bf16_zero_q),
-                       vreinterpretq_u16_bf16(x_vec)));
-        fp32_high = vreinterpretq_f32_u16(
-            vzip2q_u16(vreinterpretq_u16_bf16(bf16_zero_q),
-                       vreinterpretq_u16_bf16(x_vec)));
-
-        fp32_low = vmulq_n_f32(fp32_low, alpha);
-        fp32_high = vmulq_n_f32(fp32_high, alpha);
-
-        x_vec =
-            vcombine_bf16(vcvt_bf16_f32(fp32_low), vcvt_bf16_f32(fp32_high));
-      }
-
       for (j = 0; j < m / 8; j++) {
         a0 = vld1q_bf16(a_ptr0);
         a1 = vld1q_bf16(a_ptr1);
@@ -149,8 +133,8 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
         a6 = vld1q_bf16(a_ptr6);
         a7 = vld1q_bf16(a_ptr7);
 
-        y1_vec = vld1q_f32(y_ptr);
-        y2_vec = vld1q_f32(y_ptr + 4);
+        y1_vec = vdupq_n_f32(0);
+        y2_vec = vdupq_n_f32(0);
 
         t0 = vreinterpretq_bf16_u16(
             vzip1q_u16(vreinterpretq_u16_bf16(a0), vreinterpretq_u16_bf16(a1)));
@@ -188,8 +172,8 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
         y2_vec = vbfmlalbq_laneq_f32(y2_vec, t7, x_vec, 6);
         y2_vec = vbfmlaltq_laneq_f32(y2_vec, t7, x_vec, 7);
 
-        vst1q_f32(y_ptr, y1_vec);
-        vst1q_f32(y_ptr + 4, y2_vec);
+        vst1q_f32(y_ptr, vfmaq_n_f32(vld1q_f32(y_ptr), y1_vec, alpha));
+        vst1q_f32(y_ptr + 4, vfmaq_n_f32(vld1q_f32(y_ptr + 4), y2_vec, alpha));
 
         a_ptr0 += 8;
         a_ptr1 += 8;
@@ -213,7 +197,7 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
         bfloat16x4_t a6x4 = vld1_bf16(a_ptr6);
         bfloat16x4_t a7x4 = vld1_bf16(a_ptr7);
 
-        y1_vec = vld1q_f32(y_ptr);
+        y1_vec = vdupq_n_f32(0);
 
         a0 = vcombine_bf16(a0x4, bf16_zero);
         a1 = vcombine_bf16(a1x4, bf16_zero);
@@ -242,7 +226,7 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
         y1_vec = vbfmlalbq_laneq_f32(y1_vec, t3, x_vec, 6);
         y1_vec = vbfmlaltq_laneq_f32(y1_vec, t3, x_vec, 7);
 
-        vst1q_f32(y_ptr, y1_vec);
+        vst1q_f32(y_ptr, vfmaq_n_f32(vld1q_f32(y_ptr), y1_vec, alpha));
 
         a_ptr0 += 4;
         a_ptr1 += 4;
@@ -290,11 +274,6 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
       a_ptr += 4 * lda;
 
       x_vecx4 = vld1_bf16(x_ptr);
-      if (alpha != 1) {
-        fp32_low = vcvt_f32_bf16(x_vecx4);
-        fp32_low = vmulq_n_f32(fp32_low, alpha);
-        x_vecx4 = vcvt_bf16_f32(fp32_low);
-      }
 
       y_ptr = y;
       for (j = 0; j < m / 8; j++) {
@@ -303,8 +282,8 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
         a2 = vld1q_bf16(a_ptr2);
         a3 = vld1q_bf16(a_ptr3);
 
-        y1_vec = vld1q_f32(y_ptr);
-        y2_vec = vld1q_f32(y_ptr + 4);
+        y1_vec = vdupq_n_f32(0);
+        y2_vec = vdupq_n_f32(0);
 
         t0 = vreinterpretq_bf16_u16(
             vzip1q_u16(vreinterpretq_u16_bf16(a0), vreinterpretq_u16_bf16(a1)));
@@ -325,8 +304,8 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
         y2_vec = vbfmlalbq_lane_f32(y2_vec, t5, x_vecx4, 2);
         y2_vec = vbfmlaltq_lane_f32(y2_vec, t5, x_vecx4, 3);
 
-        vst1q_f32(y_ptr, y1_vec);
-        vst1q_f32(y_ptr + 4, y2_vec);
+        vst1q_f32(y_ptr, vfmaq_n_f32(vld1q_f32(y_ptr), y1_vec, alpha));
+        vst1q_f32(y_ptr + 4, vfmaq_n_f32(vld1q_f32(y_ptr + 4), y2_vec, alpha));
 
         a_ptr0 += 8;
         a_ptr1 += 8;
@@ -342,7 +321,7 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
         bfloat16x4_t a2x4 = vld1_bf16(a_ptr2);
         bfloat16x4_t a3x4 = vld1_bf16(a_ptr3);
 
-        y1_vec = vld1q_f32(y_ptr);
+        y1_vec = vdupq_n_f32(0);
 
         a0 = vcombine_bf16(a0x4, a2x4);
         a1 = vcombine_bf16(a1x4, a3x4);
@@ -355,7 +334,7 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
         y1_vec = vbfmlalbq_lane_f32(y1_vec, t1, x_vecx4, 2);
         y1_vec = vbfmlaltq_lane_f32(y1_vec, t1, x_vecx4, 3);
 
-        vst1q_f32(y_ptr, y1_vec);
+        vst1q_f32(y_ptr, vfmaq_n_f32(vld1q_f32(y_ptr), y1_vec, alpha));
 
         a_ptr0 += 4;
         a_ptr1 += 4;
@@ -366,7 +345,7 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
       }
 
       if (rest_m) {
-        fp32_low = vcvt_f32_bf16(x_vecx4);
+        fp32_low = vmulq_n_f32(vcvt_f32_bf16(x_vecx4), alpha);
 
         x0 = vgetq_lane_f32(fp32_low, 0);
         x1 = vgetq_lane_f32(fp32_low, 1);
@@ -395,19 +374,13 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
         vreinterpret_u16_bf16(vdup_n_bf16(x_ptr[1]))
       ));
 
-      if (alpha != 1) {
-        fp32_low = vcvt_f32_bf16(x_vecx4);
-        fp32_low = vmulq_n_f32(fp32_low, alpha);
-        x_vecx4 = vcvt_bf16_f32(fp32_low);
-      }
-
       y_ptr = y;
       for (j = 0; j < m / 8; j++) {
         a0 = vld1q_bf16(a_ptr0);
         a1 = vld1q_bf16(a_ptr1);
 
-        y1_vec = vld1q_f32(y_ptr);
-        y2_vec = vld1q_f32(y_ptr + 4);
+        y1_vec = vdupq_n_f32(0);
+        y2_vec = vdupq_n_f32(0);
 
         t0 = vreinterpretq_bf16_u16(
             vzip1q_u16(vreinterpretq_u16_bf16(a0), vreinterpretq_u16_bf16(a1)));
@@ -420,8 +393,8 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
         y2_vec = vbfmlalbq_lane_f32(y2_vec, t1, x_vecx4, 0);
         y2_vec = vbfmlaltq_lane_f32(y2_vec, t1, x_vecx4, 1);
 
-        vst1q_f32(y_ptr, y1_vec);
-        vst1q_f32(y_ptr + 4, y2_vec);
+        vst1q_f32(y_ptr, vfmaq_n_f32(vld1q_f32(y_ptr), y1_vec, alpha));
+        vst1q_f32(y_ptr + 4, vfmaq_n_f32(vld1q_f32(y_ptr + 4), y2_vec, alpha));
 
         a_ptr0 += 8;
         a_ptr1 += 8;
@@ -433,7 +406,7 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
         bfloat16x4_t a0x4 = vld1_bf16(a_ptr0);
         bfloat16x4_t a1x4 = vld1_bf16(a_ptr1);
 
-        y1_vec = vld1q_f32(y_ptr);
+        y1_vec = vdupq_n_f32(0);
 
         a0 = vcombine_bf16(a0x4, bf16_zero);
         a1 = vcombine_bf16(a1x4, bf16_zero);
@@ -443,7 +416,7 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
         y1_vec = vbfmlalbq_lane_f32(y1_vec, t0, x_vecx4, 0);
         y1_vec = vbfmlaltq_lane_f32(y1_vec, t0, x_vecx4, 1);
 
-        vst1q_f32(y_ptr, y1_vec);
+        vst1q_f32(y_ptr, vfmaq_n_f32(vld1q_f32(y_ptr), y1_vec, alpha));
 
         a_ptr0 += 4;
         a_ptr1 += 4;
@@ -452,7 +425,7 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
       }
 
       if (m & 2) {
-        fp32_low = vcvt_f32_bf16(x_vecx4);
+        fp32_low = vmulq_n_f32(vcvt_f32_bf16(x_vecx4), alpha);
         x0 = vgetq_lane_f32(fp32_low, 0);
         x1 = vgetq_lane_f32(fp32_low, 1);
 
@@ -469,7 +442,7 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, bfloat16 *a, BLASLONG lda,
       }
 
       if (m & 1) {
-        fp32_low = vcvt_f32_bf16(x_vecx4);
+        fp32_low = vmulq_n_f32(vcvt_f32_bf16(x_vecx4), alpha);
         x0 = vgetq_lane_f32(fp32_low, 0);
         x1 = vgetq_lane_f32(fp32_low, 1);
 
