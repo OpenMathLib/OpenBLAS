@@ -790,6 +790,7 @@ L40:
     return 0;
 } /* stest1_ */
 
+#pragma GCC optimize ("O1")
 doublereal sdiff_(doublereal* sa, doublereal* sb)
 {
     /* System generated locals */
