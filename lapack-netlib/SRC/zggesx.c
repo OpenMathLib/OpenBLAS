@@ -250,8 +250,6 @@ typedef struct Namelist Namelist;
 */
 
 
-
-
 /* Table of constant values */
 
 static doublecomplex c_b1 = {0.,0.};
@@ -268,7 +266,6 @@ for GE matrices</b> */
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download ZGGESX + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/zggesx.
 f"> */
@@ -279,7 +276,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/zggesx.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -580,14 +576,11 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date June 2017 */
-
-/* > \ingroup complex16GEeigen */
+/* > \ingroup ggesx */
 
 /*  ===================================================================== */
-/* Subroutine */ void zggesx_(char *jobvsl, char *jobvsr, char *sort, logical 
-	(*selctg)(doublecomplex*,doublecomplex*), char *sense, integer *n,
-       	doublecomplex *a, integer *lda, 
+/* Subroutine */ void zggesx_(char *jobvsl, char *jobvsr, char *sort, logical  
+	(*selctg)(doublecomplex*, doublecomplex*), char *sense, integer *n, doublecomplex *a, integer *lda, 
 	doublecomplex *b, integer *ldb, integer *sdim, doublecomplex *alpha, 
 	doublecomplex *beta, doublecomplex *vsl, integer *ldvsl, 
 	doublecomplex *vsr, integer *ldvsr, doublereal *rconde, doublereal *
@@ -599,16 +592,18 @@ f"> */
 	    vsr_dim1, vsr_offset, i__1, i__2;
 
     /* Local variables */
+    integer i__;
+    doublereal pl, pr, dif[2];
+    integer ihi, ilo;
+    doublereal eps;
     integer ijob;
     doublereal anrm, bnrm;
-    integer ierr, itau, iwrk, lwrk, i__;
+    integer ierr, itau, iwrk, lwrk;
     extern logical lsame_(char *, char *);
     integer ileft, icols;
     logical cursl, ilvsl, ilvsr;
     integer irwrk, irows;
-    extern /* Subroutine */ void dlabad_(doublereal *, doublereal *);
     extern doublereal dlamch_(char *);
-    doublereal pl, pr;
     extern /* Subroutine */ void zggbak_(char *, char *, integer *, integer *, 
 	    integer *, doublereal *, doublereal *, integer *, doublecomplex *,
 	     integer *, integer *), zggbal_(char *, integer *,
@@ -629,45 +624,40 @@ f"> */
 	    doublereal *, doublereal *, integer *, integer *, doublecomplex *,
 	     integer *, integer *);
     integer ijobvr;
-    logical wantsb;
-    integer liwmin;
-    logical wantse, lastsl;
-    doublereal anrmto, bnrmto;
-    extern /* Subroutine */ void zgeqrf_(integer *, integer *, doublecomplex *,
-	     integer *, doublecomplex *, doublecomplex *, integer *, integer *
-	    );
+    logical wantsb, wantse, lastsl;
+    integer liwmin, ifirst;
+    doublereal anrmto;
     integer maxwrk;
     logical wantsn;
     integer minwrk;
-    doublereal smlnum;
-    extern /* Subroutine */ void zhgeqz_(char *, char *, char *, integer *, 
-	    integer *, integer *, doublecomplex *, integer *, doublecomplex *,
-	     integer *, doublecomplex *, doublecomplex *, doublecomplex *, 
-	    integer *, doublecomplex *, integer *, doublecomplex *, integer *,
-	     doublereal *, integer *), zlacpy_(char *,
-	     integer *, integer *, doublecomplex *, integer *, doublecomplex *
-	    , integer *), zlaset_(char *, integer *, integer *, 
-	    doublecomplex *, doublecomplex *, doublecomplex *, integer *);
+    doublereal bnrmto, smlnum;
+    extern /* Subroutine */ void zgeqrf_(integer *, integer *, doublecomplex *,
+	     integer *, doublecomplex *, doublecomplex *, integer *, integer *
+	    ), zhgeqz_(char *, char *, char *, integer *, integer *, integer *
+	    , doublecomplex *, integer *, doublecomplex *, integer *, 
+	    doublecomplex *, doublecomplex *, doublecomplex *, integer *, 
+	    doublecomplex *, integer *, doublecomplex *, integer *, 
+	    doublereal *, integer *);
     logical wantst, lquery, wantsv;
-    extern /* Subroutine */ void ztgsen_(integer *, logical *, logical *, 
-	    logical *, integer *, doublecomplex *, integer *, doublecomplex *,
-	     integer *, doublecomplex *, doublecomplex *, doublecomplex *, 
-	    integer *, doublecomplex *, integer *, integer *, doublereal *, 
-	    doublereal *, doublereal *, doublecomplex *, integer *, integer *,
-	     integer *, integer *), zungqr_(integer *, integer *, integer *, 
+    extern /* Subroutine */ void zlacpy_(char *, integer *, integer *, 
+	    doublecomplex *, integer *, doublecomplex *, integer *), 
+	    zlaset_(char *, integer *, integer *, doublecomplex *, 
+	    doublecomplex *, doublecomplex *, integer *), ztgsen_(
+	    integer *, logical *, logical *, logical *, integer *, 
+	    doublecomplex *, integer *, doublecomplex *, integer *, 
+	    doublecomplex *, doublecomplex *, doublecomplex *, integer *, 
+	    doublecomplex *, integer *, integer *, doublereal *, doublereal *,
+	     doublereal *, doublecomplex *, integer *, integer *, integer *, 
+	    integer *), zungqr_(integer *, integer *, integer *, 
 	    doublecomplex *, integer *, doublecomplex *, doublecomplex *, 
 	    integer *, integer *), zunmqr_(char *, char *, integer *, integer 
 	    *, integer *, doublecomplex *, integer *, doublecomplex *, 
 	    doublecomplex *, integer *, doublecomplex *, integer *, integer *);
-    doublereal dif[2];
-    integer ihi, ilo;
-    doublereal eps;
 
 
-/*  -- LAPACK driver routine (version 3.7.1) -- */
+/*  -- LAPACK driver routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     June 2017 */
 
 
 /*  ===================================================================== */
@@ -677,18 +667,18 @@ f"> */
 
     /* Parameter adjustments */
     a_dim1 = *lda;
-    a_offset = 1 + a_dim1 * 1;
+    a_offset = 1 + a_dim1;
     a -= a_offset;
     b_dim1 = *ldb;
-    b_offset = 1 + b_dim1 * 1;
+    b_offset = 1 + b_dim1;
     b -= b_offset;
     --alpha;
     --beta;
     vsl_dim1 = *ldvsl;
-    vsl_offset = 1 + vsl_dim1 * 1;
+    vsl_offset = 1 + vsl_dim1;
     vsl -= vsl_offset;
     vsr_dim1 = *ldvsr;
-    vsr_offset = 1 + vsr_dim1 * 1;
+    vsr_offset = 1 + vsr_dim1;
     vsr -= vsr_offset;
     --rconde;
     --rcondv;
@@ -745,8 +735,8 @@ f"> */
 	*info = -2;
     } else if (! wantst && ! lsame_(sort, "N")) {
 	*info = -3;
-    } else if (! (wantsn || wantse || wantsv || wantsb) || (! wantst && ! 
-	    wantsn)) {
+    } else if (! (wantsn || wantse || wantsv || wantsb) || ! wantst && ! 
+	    wantsn) {
 	*info = -5;
     } else if (*n < 0) {
 	*info = -6;
@@ -754,9 +744,9 @@ f"> */
 	*info = -8;
     } else if (*ldb < f2cmax(1,*n)) {
 	*info = -10;
-    } else if (*ldvsl < 1 || (ilvsl && *ldvsl < *n)) {
+    } else if (*ldvsl < 1 || ilvsl && *ldvsl < *n) {
 	*info = -15;
-    } else if (*ldvsr < 1 || (ilvsr && *ldvsr < *n)) {
+    } else if (*ldvsr < 1 || ilvsr && *ldvsr < *n) {
 	*info = -17;
     }
 
@@ -821,12 +811,12 @@ f"> */
     if (*n == 0) {
 	*sdim = 0;
 	if (wantse || wantsb) {
-		rconde[1] = 1.;
-		rconde[2] = 1.;
+	    rconde[1] = 1.;
+	    rconde[2] = 1.;
 	}
 	if (wantsv || wantsb) {
-		rcondv[1] = 0.;
-		rcondv[2] = 0.;
+	    rcondv[1] = 0.;
+	    rcondv[2] = 0.;
 	}
 	return;
     }
@@ -836,7 +826,6 @@ f"> */
     eps = dlamch_("P");
     smlnum = dlamch_("S");
     bignum = 1. / smlnum;
-    dlabad_(&smlnum, &bignum);
     smlnum = sqrt(smlnum) / eps;
     bignum = 1. / smlnum;
 
@@ -934,6 +923,7 @@ f"> */
 /*     (Complex Workspace: need N) */
 /*     (Real Workspace:    need N) */
 
+    ifirst = 1;
     iwrk = itau;
     i__1 = *lwork + 1 - iwrk;
     zhgeqz_("S", jobvsl, jobvsr, n, &ilo, &ihi, &a[a_offset], lda, &b[
@@ -947,7 +937,11 @@ f"> */
 	} else {
 	    *info = *n + 1;
 	}
-	goto L40;
+	if (*info >= *n) {
+	    goto L40;
+	}
+	ifirst = *info + 1;
+	goto L15;
     }
 
 /*     Sort eigenvalues ALPHA/BETA and compute the reciprocal of */
@@ -1024,20 +1018,34 @@ f"> */
 		vsr[vsr_offset], ldvsr, &ierr);
     }
 
+L15:
+
 /*     Undo scaling */
 
     if (ilascl) {
-	zlascl_("U", &c__0, &c__0, &anrmto, &anrm, n, n, &a[a_offset], lda, &
-		ierr);
-	zlascl_("G", &c__0, &c__0, &anrmto, &anrm, n, &c__1, &alpha[1], n, &
-		ierr);
+	if (ifirst == 1) {
+	    zlascl_("U", &c__0, &c__0, &anrmto, &anrm, n, n, &a[a_offset], 
+		    lda, &ierr);
+	}
+	i__1 = *n - ifirst + 1;
+	zlascl_("G", &c__0, &c__0, &anrmto, &anrm, &i__1, &c__1, &alpha[
+		ifirst], n, &ierr);
     }
 
     if (ilbscl) {
-	zlascl_("U", &c__0, &c__0, &bnrmto, &bnrm, n, n, &b[b_offset], ldb, &
-		ierr);
-	zlascl_("G", &c__0, &c__0, &bnrmto, &bnrm, n, &c__1, &beta[1], n, &
-		ierr);
+	if (ifirst == 1) {
+	    zlascl_("U", &c__0, &c__0, &bnrmto, &bnrm, n, n, &b[b_offset], 
+		    ldb, &ierr);
+	}
+	i__1 = *n - ifirst + 1;
+	zlascl_("G", &c__0, &c__0, &bnrmto, &bnrm, &i__1, &c__1, &beta[ifirst]
+		, n, &ierr);
+    }
+
+/*     If the QZ iteration failed, nothing was reordered or selected. */
+
+    if (*info >= 1 && *info <= *n + 1) {
+	goto L40;
     }
 
     if (wantst) {
