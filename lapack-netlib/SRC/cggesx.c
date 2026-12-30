@@ -226,8 +226,6 @@ typedef struct Namelist Namelist;
 */
 
 
-
-
 /* Table of constant values */
 
 static complex c_b1 = {0.f,0.f};
@@ -244,7 +242,6 @@ for GE matrices</b> */
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download CGGESX + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/cggesx.
 f"> */
@@ -255,7 +252,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/cggesx.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -556,13 +552,11 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date June 2017 */
-
-/* > \ingroup complexGEeigen */
+/* > \ingroup ggesx */
 
 /*  ===================================================================== */
 /* Subroutine */ void cggesx_(char *jobvsl, char *jobvsr, char *sort, logical 
-	(*selctg)(complex*,complex*), char *sense, integer *n, complex *a, integer *lda, complex *b,
+	(*selctg)(complex *, complex*), char *sense, integer *n, complex *a, integer *lda, complex *b,
 	 integer *ldb, integer *sdim, complex *alpha, complex *beta, complex *
 	vsl, integer *ldvsl, complex *vsr, integer *ldvsr, real *rconde, real 
 	*rcondv, complex *work, integer *lwork, real *rwork, integer *iwork, 
@@ -571,11 +565,16 @@ f"> */
     /* System generated locals */
     integer a_dim1, a_offset, b_dim1, b_offset, vsl_dim1, vsl_offset, 
 	    vsr_dim1, vsr_offset, i__1, i__2;
+    real r__1;
 
     /* Local variables */
+    integer i__;
+    real pl, pr, dif[2];
+    integer ihi, ilo;
+    real eps;
     integer ijob;
     real anrm, bnrm;
-    integer ierr, itau, iwrk, lwrk, i__;
+    integer ierr, itau, iwrk, lwrk;
     extern logical lsame_(char *, char *);
     integer ileft, icols;
     logical cursl, ilvsl, ilvsr;
@@ -584,23 +583,21 @@ f"> */
 	    integer *, real *, real *, integer *, complex *, integer *, 
 	    integer *), cggbal_(char *, integer *, complex *, 
 	    integer *, complex *, integer *, integer *, integer *, real *, 
-	    real *, real *, integer *), slabad_(real *, real *);
+	    real *, real *, integer *);
     extern real clange_(char *, integer *, integer *, complex *, integer *, 
 	    real *);
-    real pl;
     extern /* Subroutine */ void cgghrd_(char *, char *, integer *, integer *, 
 	    integer *, complex *, integer *, complex *, integer *, complex *, 
 	    integer *, complex *, integer *, integer *), 
 	    clascl_(char *, integer *, integer *, real *, real *, integer *, 
 	    integer *, complex *, integer *, integer *);
-    real pr;
     logical ilascl, ilbscl;
     extern /* Subroutine */ void cgeqrf_(integer *, integer *, complex *, 
 	    integer *, complex *, complex *, integer *, integer *), clacpy_(
 	    char *, integer *, integer *, complex *, integer *, complex *, 
 	    integer *), claset_(char *, integer *, integer *, complex 
-	    *, complex *, complex *, integer *);
-    extern void xerbla_(char *, integer *, ftnlen);
+	    *, complex *, complex *, integer *), xerbla_(char *, 
+	    integer *, ftnlen);
     extern integer ilaenv_(integer *, char *, char *, integer *, integer *, 
 	    integer *, integer *, ftnlen, ftnlen);
     extern real slamch_(char *);
@@ -615,28 +612,24 @@ f"> */
 	    real *, real *, complex *, integer *, integer *, integer *, 
 	    integer *);
     integer ijobvl, iright, ijobvr;
-    logical wantsb;
-    integer liwmin;
-    logical wantse, lastsl;
-    real anrmto, bnrmto;
-    extern /* Subroutine */ void cungqr_(integer *, integer *, integer *, 
-	    complex *, integer *, complex *, complex *, integer *, integer *);
+    logical wantsb, wantse, lastsl;
+    integer liwmin, ifirst;
+    real anrmto;
     integer minwrk, maxwrk;
     logical wantsn;
-    real smlnum;
-    extern /* Subroutine */ void cunmqr_(char *, char *, integer *, integer *, 
-	    integer *, complex *, integer *, complex *, complex *, integer *, 
-	    complex *, integer *, integer *);
+    real bnrmto, smlnum;
+    extern /* Subroutine */ void cungqr_(integer *, integer *, integer *, 
+	    complex *, integer *, complex *, complex *, integer *, integer *),
+	     cunmqr_(char *, char *, integer *, integer *, integer *, complex 
+	    *, integer *, complex *, complex *, integer *, complex *, integer 
+	    *, integer *);
     logical wantst, lquery, wantsv;
-    real dif[2];
-    integer ihi, ilo;
-    real eps;
+    extern real sroundup_lwork__(integer *);
 
 
-/*  -- LAPACK driver routine (version 3.7.1) -- */
+/*  -- LAPACK driver routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     June 2017 */
 
 
 /*  ===================================================================== */
@@ -646,18 +639,18 @@ f"> */
 
     /* Parameter adjustments */
     a_dim1 = *lda;
-    a_offset = 1 + a_dim1 * 1;
+    a_offset = 1 + a_dim1;
     a -= a_offset;
     b_dim1 = *ldb;
-    b_offset = 1 + b_dim1 * 1;
+    b_offset = 1 + b_dim1;
     b -= b_offset;
     --alpha;
     --beta;
     vsl_dim1 = *ldvsl;
-    vsl_offset = 1 + vsl_dim1 * 1;
+    vsl_offset = 1 + vsl_dim1;
     vsl -= vsl_offset;
     vsr_dim1 = *ldvsr;
-    vsr_offset = 1 + vsr_dim1 * 1;
+    vsr_offset = 1 + vsr_dim1;
     vsr -= vsr_offset;
     --rconde;
     --rcondv;
@@ -714,8 +707,8 @@ f"> */
 	*info = -2;
     } else if (! wantst && ! lsame_(sort, "N")) {
 	*info = -3;
-    } else if (! (wantsn || wantse || wantsv || wantsb) || (! wantst && ! 
-	    wantsn)) {
+    } else if (! (wantsn || wantse || wantsv || wantsb) || ! wantst && ! 
+	    wantsn) {
 	*info = -5;
     } else if (*n < 0) {
 	*info = -6;
@@ -723,9 +716,9 @@ f"> */
 	*info = -8;
     } else if (*ldb < f2cmax(1,*n)) {
 	*info = -10;
-    } else if (*ldvsl < 1 || (ilvsl && *ldvsl < *n)) {
+    } else if (*ldvsl < 1 || ilvsl && *ldvsl < *n) {
 	*info = -15;
-    } else if (*ldvsr < 1 || (ilvsr && *ldvsr < *n)) {
+    } else if (*ldvsr < 1 || ilvsr && *ldvsr < *n) {
 	*info = -17;
     }
 
@@ -762,7 +755,8 @@ f"> */
 	    maxwrk = 1;
 	    lwrk = 1;
 	}
-	work[1].r = (real) lwrk, work[1].i = 0.f;
+	r__1 = sroundup_lwork__(&lwrk);
+	work[1].r = r__1, work[1].i = 0.f;
 	if (wantsn || *n == 0) {
 	    liwmin = 1;
 	} else {
@@ -790,12 +784,12 @@ f"> */
     if (*n == 0) {
 	*sdim = 0;
 	if (wantse || wantsb) {
-	       	rconde[1] = 1.;
-	       	rconde[2] = 1.;
+	    rconde[1] = 1.f;
+	    rconde[2] = 1.f;
 	}
 	if (wantsv || wantsb) {
-	       	rcondv[1] = 0.;
-	       	rcondv[2] = 0.;
+	    rcondv[1] = 0.f;
+	    rcondv[2] = 0.f;
 	}
 	return;
     }
@@ -805,7 +799,6 @@ f"> */
     eps = slamch_("P");
     smlnum = slamch_("S");
     bignum = 1.f / smlnum;
-    slabad_(&smlnum, &bignum);
     smlnum = sqrt(smlnum) / eps;
     bignum = 1.f / smlnum;
 
@@ -903,6 +896,7 @@ f"> */
 /*     (Complex Workspace: need N) */
 /*     (Real Workspace:    need N) */
 
+    ifirst = 1;
     iwrk = itau;
     i__1 = *lwork + 1 - iwrk;
     chgeqz_("S", jobvsl, jobvsr, n, &ilo, &ihi, &a[a_offset], lda, &b[
@@ -916,7 +910,11 @@ f"> */
 	} else {
 	    *info = *n + 1;
 	}
-	goto L40;
+	if (*info >= *n) {
+	    goto L40;
+	}
+	ifirst = *info + 1;
+	goto L15;
     }
 
 /*     Sort eigenvalues ALPHA/BETA and compute the reciprocal of */
@@ -993,20 +991,34 @@ f"> */
 		vsr[vsr_offset], ldvsr, &ierr);
     }
 
+L15:
+
 /*     Undo scaling */
 
     if (ilascl) {
-	clascl_("U", &c__0, &c__0, &anrmto, &anrm, n, n, &a[a_offset], lda, &
-		ierr);
-	clascl_("G", &c__0, &c__0, &anrmto, &anrm, n, &c__1, &alpha[1], n, &
-		ierr);
+	if (ifirst == 1) {
+	    clascl_("U", &c__0, &c__0, &anrmto, &anrm, n, n, &a[a_offset], 
+		    lda, &ierr);
+	}
+	i__1 = *n - ifirst + 1;
+	clascl_("G", &c__0, &c__0, &anrmto, &anrm, &i__1, &c__1, &alpha[
+		ifirst], n, &ierr);
     }
 
     if (ilbscl) {
-	clascl_("U", &c__0, &c__0, &bnrmto, &bnrm, n, n, &b[b_offset], ldb, &
-		ierr);
-	clascl_("G", &c__0, &c__0, &bnrmto, &bnrm, n, &c__1, &beta[1], n, &
-		ierr);
+	if (ifirst == 1) {
+	    clascl_("U", &c__0, &c__0, &bnrmto, &bnrm, n, n, &b[b_offset], 
+		    ldb, &ierr);
+	}
+	i__1 = *n - ifirst + 1;
+	clascl_("G", &c__0, &c__0, &bnrmto, &bnrm, &i__1, &c__1, &beta[ifirst]
+		, n, &ierr);
+    }
+
+/*     If the QZ iteration failed, nothing was reordered or selected. */
+
+    if (*info >= 1 && *info <= *n + 1) {
+	goto L40;
     }
 
     if (wantst) {
@@ -1032,7 +1044,8 @@ f"> */
 
 L40:
 
-    work[1].r = (real) maxwrk, work[1].i = 0.f;
+    r__1 = sroundup_lwork__(&maxwrk);
+    work[1].r = r__1, work[1].i = 0.f;
     iwork[1] = liwmin;
 
     return;

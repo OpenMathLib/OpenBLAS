@@ -294,6 +294,8 @@ static real c_b34 = (float)1.;
 /*        -- Print */
 	if (combla_1.pass) {
 	    printf("                                    ----- PASS -----\n");
+	} else {
+	    exit(1);
 	}
 /* L20: */
     }
@@ -380,7 +382,7 @@ static real c_b34 = (float)1.;
 	    stest1_(&ss, &ds1[k - 1], &ds1[k - 1], sfac);
 	} else {
 	    fprintf (stderr,"Shouldn't be here in CHECK0\n");
-	    exit(0);
+	    exit(1);
 	}
 /* L20: */
     }
@@ -495,7 +497,7 @@ L40:
 		itest1_(&i__1, &itrue2[np1 - 1]);
 	    } else {
 		fprintf(stderr, " Shouldn't be here in CHECK1\n");
-		exit(0);
+		exit(1);
 	    }
 /* L60: */
 	}
@@ -670,7 +672,7 @@ L40:
 		stest_(&leny, sy, sty, ssize2, &c_b34);
 	    } else {
 		fprintf(stderr,"Shouldn't be here in CHECK2\n");
-		exit(0);
+		exit(1);
 	    }
 /* L100: */
 	}
@@ -776,7 +778,7 @@ L40:
 		}
 	    } else {
 		fprintf(stderr,"Shouldn't be here in CHECK3\n");
-		exit(0);
+		exit(1);
 	    }
 /* L40: */
 	}
@@ -877,11 +879,11 @@ L40:
 
     return 0;
 } /* stest1_ */
-
+#pragma GCC optimize("O1")
 doublereal sdiff_(real* sa, real* sb)
 {
     /* System generated locals */
-    real ret_val;
+    doublereal ret_val;
 
 /*     ********************************* SDIFF ************************** */
 /*     COMPUTES DIFFERENCE OF TWO NUMBERS.  C. L. LAWSON, JPL 1974 FEB 15 */
@@ -891,7 +893,7 @@ doublereal sdiff_(real* sa, real* sb)
     ret_val = *sa - *sb;
     return ret_val;
 } /* sdiff_ */
-
+#pragma GCC reset_options
 /* Subroutine */ int itest1_(integer* icomp, integer* itrue)
 {
     /* Local variables */

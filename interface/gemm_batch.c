@@ -34,6 +34,7 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <stdio.h>
 #include <stdlib.h>
 #include "common.h"
+#include "common_amx.h"
 
 void openblas_warning(int verbose, const char * msg);
 
@@ -202,6 +203,8 @@ void CNAME(enum CBLAS_ORDER order, enum CBLAS_TRANSPOSE *  transa_array, enum CB
   if (group_count == 0) {
     return;
   }
+
+  if (init_amxtile_permission() == -1) return;
 
   args_array=(blas_arg_t *)malloc((total_num > 0 ? (size_t)total_num : 1) * sizeof(blas_arg_t));
   

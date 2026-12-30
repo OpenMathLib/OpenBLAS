@@ -57,7 +57,7 @@ exit(0);
 #endif
 #endif
 #ifndef BUILD_DOUBLE
-exit(0);
+return;
 #else
     blasint n = 200;
     blasint info;

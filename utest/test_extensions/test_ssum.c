@@ -208,6 +208,22 @@ CTEST(ssum, step_1_N_50){
 
 /**
  * Fortran API specific test
+ * Test ssum with a sum that depends on every element, and that is exact
+ * in single precision
+ */
+CTEST(ssum, step_1_N_50_squares){
+   blasint i;
+   blasint N = ELEMENTS, inc = 1;
+   float x[ELEMENTS];
+   for (i = 0; i < N * inc; i ++) {
+      x[i] = (float)(i * i);
+   }
+   float sum = BLASFUNC(ssum)(&N, x, &inc);
+   ASSERT_DBL_NEAR_TOL(40425.0f, sum, SINGLE_EPS);
+}
+
+/**
+ * Fortran API specific test
  * Test ssum by comparing it against pre-calculated values
  */
 CTEST(ssum, step_2_N_50){
@@ -387,6 +403,22 @@ CTEST(ssum, c_api_step_1_N_50){
    }
    float sum = cblas_ssum(N, x, inc);
    ASSERT_DBL_NEAR_TOL(0.0f, sum, SINGLE_EPS);
+}
+
+/**
+ * C API specific test
+ * Test ssum with a sum that depends on every element, and that is exact
+ * in single precision
+ */
+CTEST(ssum, c_api_step_1_N_50_squares){
+   blasint i;
+   blasint N = ELEMENTS, inc = 1;
+   float x[ELEMENTS];
+   for (i = 0; i < N * inc; i ++) {
+      x[i] = (float)(i * i);
+   }
+   float sum = cblas_ssum(N, x, inc);
+   ASSERT_DBL_NEAR_TOL(40425.0f, sum, SINGLE_EPS);
 }
 
 /**

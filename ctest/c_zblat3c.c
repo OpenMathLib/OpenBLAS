@@ -769,11 +769,13 @@ L190:
 
 L210:
     printf("\n****** FATAL ERROR - TESTS ABANDONED ******\n");
+    fatal = TRUE_;
     goto L230;
 
 L220:
     printf("AMEND DATA FILE OR INCREASE ARRAY SIZES IN PROGRAM\n");
     printf("****** TESTS ABANDONED ******\n");
+    fatal = TRUE_;
 
 L230:
     if (trace) {
@@ -786,7 +788,7 @@ L230:
     cl__1.cunit = 6;
     cl__1.csta = 0;
     f_clos(&cl__1);*/
-    exit(0);
+    exit(fatal ? 1 : 0);
 
 /*     End of ZBLAT3. */
 
@@ -3905,6 +3907,7 @@ L10:
 
 } /* zbeg_ */
 
+#pragma GCC optimize("O1")
 doublereal ddiff_(doublereal* x, doublereal* y)
 {
     /* System generated locals */
