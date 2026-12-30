@@ -404,7 +404,11 @@ f"> */
 /* > \param[out] INFO */
 /* > \verbatim */
 /* >          INFO is INTEGER */
-/* >          Error flag. */
+/* >          = 0:  successful exit */
+/* >          = 1:  the interval around one of the eigenvalues could not */
+/* >                be widened to contain it: the Sturm counts of the */
+/* >                representation are inconsistent, as they are when it */
+/* >                contains a NaN or an Inf. */
 /* > \endverbatim */
 
 /*  Authors: */
@@ -515,10 +519,14 @@ f"> */
 
 /*        Do while( NEGCNT(LEFT).GT.I-1 ) */
 
-	back = werr[ii];
+	back = f2cmax(werr[ii],mnwdth);
 L20:
 	negcnt = slaneg_(n, &d__[1], &lld[1], &left, pivmin, &r__);
 	if (negcnt > i__ - 1) {
+	    if (! (back < back * 2.f)) {
+		*info = 1;
+		return;
+	    }
 	    left -= back;
 	    back *= 2.f;
 	    goto L20;
@@ -527,10 +535,14 @@ L20:
 /*        Do while( NEGCNT(RIGHT).LT.I ) */
 /*        Compute negcount from dstqds facto L+D+L+^T = L D L^T - RIGHT */
 
-	back = werr[ii];
+	back = f2cmax(werr[ii],mnwdth);
 L50:
 	negcnt = slaneg_(n, &d__[1], &lld[1], &right, pivmin, &r__);
 	if (negcnt < i__) {
+	    if (! (back < back * 2.f)) {
+		*info = 1;
+		return;
+	    }
 	    right += back;
 	    back *= 2.f;
 	    goto L50;

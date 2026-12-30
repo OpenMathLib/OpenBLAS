@@ -572,10 +572,11 @@ f"> */
 /* >          = 0:  successful exit */
 /* >          < 0:  if INFO = -i, the i-th argument had an illegal value */
 /* >          > 0:  if INFO = 1X, internal error in DLARRE, */
-/* >                if INFO = 2X, internal error in ZLARRV. */
+/* >                if INFO = 2X, internal error in ZLARRV, */
+/* >                if INFO = 3X, internal error in DLARRJ. */
 /* >                Here, the digit X = ABS( IINFO ) < 10, where IINFO is */
-/* >                the nonzero error code returned by DLARRE or */
-/* >                ZLARRV, respectively. */
+/* >                the nonzero error code returned by DLARRE, ZLARRV */
+/* >                or DLARRJ, respectively. */
 /* > \endverbatim */
 
 /*  Authors: */
@@ -1041,6 +1042,10 @@ L36:
 			1], &ifirst, &ilast, &rtol2, &offset, &w[wbegin], &
 			work[inderr + wbegin - 1], &work[indwrk], &iwork[
 			iindwk], &pivmin, &tnrm, &iinfo);
+		if (iinfo != 0) {
+		    *info = abs(iinfo) + 30;
+		    return;
+		}
 		ibegin = iend + 1;
 		wbegin = wend + 1;
 L39:
