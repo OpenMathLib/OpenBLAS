@@ -659,7 +659,7 @@ f"> */
     extern /* Subroutine */ void slarrr_(integer *, real *, real *, integer *);
     real smlnum;
     extern /* Subroutine */ void slasrt_(char *, integer *, real *, integer *);
-    logical lquery, zquery;
+    logical lquery, zquery, laeswap;
     integer iil, iiu;
     real eps, tmp;
 
@@ -694,6 +694,7 @@ f"> */
 
     lquery = *lwork == -1 || *liwork == -1;
     zquery = *nzc == -1;
+    laeswap = FALSE_;
 /*     SSTEMR needs WORK of size 6*N, IWORK of size 3*N. */
 /*     In addition, SLARRE needs WORK of size 6*N, IWORK of size 5*N. */
 /*     Furthermore, CLARRV needs WORK of size 12*N, IWORK of size 7*N. */
@@ -818,15 +819,31 @@ f"> */
 	} else if (wantz && ! zquery) {
 	    slaev2_(&d__[1], &e[1], &d__[2], &r1, &r2, &cs, &sn);
 	}
+/*        D/S/LAE2 and D/S/LAEV2 outputs satisfy |R1| >= |R2|. However, */
+/*        the following code requires R1 >= R2. Hence, we correct */
+/*        the order of R1, R2, CS, SN if R1 < R2 before further processing. */
+	if (r1 < r2) {
+	    e[2] = r1;
+	    r1 = r2;
+	    r2 = e[2];
+	    laeswap = TRUE_;
+	}
 	if (alleig || (valeig && r2 > wl && r2 <= wu) || (indeig && iil == 1)) {
 	    ++(*m);
 	    w[*m] = r2;
 	    if (wantz && ! zquery) {
-		i__1 = *m * z_dim1 + 1;
-		r__1 = -sn;
-		z__[i__1].r = r__1, z__[i__1].i = 0.f;
-		i__1 = *m * z_dim1 + 2;
-		z__[i__1].r = cs, z__[i__1].i = 0.f;
+		if (laeswap) {
+		    i__1 = *m * z_dim1 + 1;
+		    z__[i__1].r = cs, z__[i__1].i = 0.f;
+		    i__1 = *m * z_dim1 + 2;
+		    z__[i__1].r = sn, z__[i__1].i = 0.f;
+		} else {
+		    i__1 = *m * z_dim1 + 1;
+		    r__1 = -sn;
+		    z__[i__1].r = r__1, z__[i__1].i = 0.f;
+		    i__1 = *m * z_dim1 + 2;
+		    z__[i__1].r = cs, z__[i__1].i = 0.f;
+		}
 /*              Note: At most one of SN and CS can be zero. */
 		if (sn != 0.f) {
 		    if (cs != 0.f) {
@@ -846,10 +863,18 @@ f"> */
 	    ++(*m);
 	    w[*m] = r1;
 	    if (wantz && ! zquery) {
-		i__1 = *m * z_dim1 + 1;
-		z__[i__1].r = cs, z__[i__1].i = 0.f;
-		i__1 = *m * z_dim1 + 2;
-		z__[i__1].r = sn, z__[i__1].i = 0.f;
+		if (laeswap) {
+		    i__1 = *m * z_dim1 + 1;
+		    r__1 = -sn;
+		    z__[i__1].r = r__1, z__[i__1].i = 0.f;
+		    i__1 = *m * z_dim1 + 2;
+		    z__[i__1].r = cs, z__[i__1].i = 0.f;
+		} else {
+		    i__1 = *m * z_dim1 + 1;
+		    z__[i__1].r = cs, z__[i__1].i = 0.f;
+		    i__1 = *m * z_dim1 + 2;
+		    z__[i__1].r = sn, z__[i__1].i = 0.f;
+		}
 /*              Note: At most one of SN and CS can be zero. */
 		if (sn != 0.f) {
 		    if (cs != 0.f) {
