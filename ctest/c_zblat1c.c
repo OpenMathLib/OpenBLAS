@@ -293,6 +293,8 @@ static doublereal c_b43 = 1.;
 /*        -- Print */
 	if (combla_1.pass) {
 	printf("                                    ----- PASS -----\n");
+	} else {
+	    exit(1);
 	}
 /* L20: */
     }
@@ -429,7 +431,7 @@ static doublereal c_b43 = 1.;
 		itest1_(&i__1, &itrue3[np1 - 1]);
 	    } else {
 		fprintf(stderr,"Shouldn't be here in CHECK1\n");
-		exit(0);
+		exit(1);
 	    }
 
 /* L40: */
@@ -660,7 +662,7 @@ static doublereal c_b43 = 1.;
 			c_b43);
 	    } else {
 		fprintf(stderr,"Shouldn't be here in CHECK2\n");
-		exit(0);
+		exit(1);
 	    }
 
 /* L40: */
