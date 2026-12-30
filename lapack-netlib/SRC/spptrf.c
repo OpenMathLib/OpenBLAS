@@ -371,6 +371,7 @@ f"> */
 	    integer *, real *);
     integer j;
     extern logical lsame_(char *, char *);
+    extern logical sisnan_(real *);
     extern /* Subroutine */ void sscal_(integer *, real *, real *, integer *);
     logical upper;
     extern /* Subroutine */ void stpsv_(char *, char *, char *, integer *, 
@@ -436,7 +437,7 @@ f"> */
 
 	    i__2 = j - 1;
 	    ajj = ap[jj] - sdot_(&i__2, &ap[jc], &c__1, &ap[jc], &c__1);
-	    if (ajj <= 0.f) {
+	    if (ajj <= 0.f || sisnan_(&ajj)) {
 		ap[jj] = ajj;
 		goto L30;
 	    }
@@ -454,7 +455,7 @@ f"> */
 /*           Compute L(J,J) and test for non-positive-definiteness. */
 
 	    ajj = ap[jj];
-	    if (ajj <= 0.f) {
+	    if (ajj <= 0.f || sisnan_(&ajj)) {
 		ap[jj] = ajj;
 		goto L30;
 	    }

@@ -395,6 +395,7 @@ f"> */
 	    integer *, real *, integer *);
     integer j;
     extern logical lsame_(char *, char *);
+    extern logical sisnan_(real *);
     extern /* Subroutine */ void sscal_(integer *, real *, real *, integer *);
     logical upper;
     integer kn;
@@ -457,7 +458,7 @@ f"> */
 /*           Compute U(J,J) and test for non-positive-definiteness. */
 
 	    ajj = ab[*kd + 1 + j * ab_dim1];
-	    if (ajj <= 0.f) {
+	    if (ajj <= 0.f || sisnan_(&ajj)) {
 		goto L30;
 	    }
 	    ajj = sqrt(ajj);
@@ -487,7 +488,7 @@ f"> */
 /*           Compute L(J,J) and test for non-positive-definiteness. */
 
 	    ajj = ab[j * ab_dim1 + 1];
-	    if (ajj <= 0.f) {
+	    if (ajj <= 0.f || sisnan_(&ajj)) {
 		goto L30;
 	    }
 	    ajj = sqrt(ajj);

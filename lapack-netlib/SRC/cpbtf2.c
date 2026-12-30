@@ -408,6 +408,7 @@ f"> */
 	    integer *, complex *, integer *);
     integer j;
     extern logical lsame_(char *, char *);
+    extern logical sisnan_(real *);
     logical upper;
     integer kn;
     extern /* Subroutine */ void clacgv_(integer *, complex *, integer *), 
@@ -472,7 +473,7 @@ f"> */
 
 	    i__2 = *kd + 1 + j * ab_dim1;
 	    ajj = ab[i__2].r;
-	    if (ajj <= 0.f) {
+	    if (ajj <= 0.f || sisnan_(&ajj)) {
 		i__2 = *kd + 1 + j * ab_dim1;
 		ab[i__2].r = ajj, ab[i__2].i = 0.f;
 		goto L30;
@@ -508,7 +509,7 @@ f"> */
 
 	    i__2 = j * ab_dim1 + 1;
 	    ajj = ab[i__2].r;
-	    if (ajj <= 0.f) {
+	    if (ajj <= 0.f || sisnan_(&ajj)) {
 		i__2 = j * ab_dim1 + 1;
 		ab[i__2].r = ajj, ab[i__2].i = 0.f;
 		goto L30;

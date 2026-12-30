@@ -354,6 +354,7 @@ f"> */
     /* Local variables */
     real f, g;
     integer i__, i4;
+    extern logical sisnan_(real *);
     extern /* Subroutine */ void xerbla_(char *, integer *, ftnlen);
     real eii, eir;
 
@@ -393,7 +394,7 @@ f"> */
     i4 = (*n - 1) % 4;
     i__1 = i4;
     for (i__ = 1; i__ <= i__1; ++i__) {
-	if (d__[i__] <= 0.f) {
+	if (d__[i__] <= 0.f || sisnan_(&d__[i__])) {
 	    *info = i__;
 	    goto L20;
 	}
@@ -415,7 +416,7 @@ f"> */
 /*        Drop out of the loop if d(i) <= 0: the matrix is not positive */
 /*        definite. */
 
-	if (d__[i__] <= 0.f) {
+	if (d__[i__] <= 0.f || sisnan_(&d__[i__])) {
 	    *info = i__;
 	    goto L20;
 	}
@@ -432,7 +433,7 @@ f"> */
 	e[i__2].r = q__1.r, e[i__2].i = q__1.i;
 	d__[i__ + 1] = d__[i__ + 1] - f * eir - g * eii;
 
-	if (d__[i__ + 1] <= 0.f) {
+	if (d__[i__ + 1] <= 0.f || sisnan_(&d__[i__ + 1])) {
 	    *info = i__ + 1;
 	    goto L20;
 	}
@@ -449,7 +450,7 @@ f"> */
 	e[i__2].r = q__1.r, e[i__2].i = q__1.i;
 	d__[i__ + 2] = d__[i__ + 2] - f * eir - g * eii;
 
-	if (d__[i__ + 2] <= 0.f) {
+	if (d__[i__ + 2] <= 0.f || sisnan_(&d__[i__ + 2])) {
 	    *info = i__ + 2;
 	    goto L20;
 	}
@@ -466,7 +467,7 @@ f"> */
 	e[i__2].r = q__1.r, e[i__2].i = q__1.i;
 	d__[i__ + 3] = d__[i__ + 3] - f * eir - g * eii;
 
-	if (d__[i__ + 3] <= 0.f) {
+	if (d__[i__ + 3] <= 0.f || sisnan_(&d__[i__ + 3])) {
 	    *info = i__ + 3;
 	    goto L20;
 	}
@@ -487,7 +488,7 @@ f"> */
 
 /*     Check d(n) for positive definiteness. */
 
-    if (d__[*n] <= 0.f) {
+    if (d__[*n] <= 0.f || sisnan_(&d__[*n])) {
 	*info = *n;
     }
 

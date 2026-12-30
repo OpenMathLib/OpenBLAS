@@ -389,6 +389,7 @@ f"> */
     extern /* Subroutine */ void dscal_(integer *, doublereal *, doublereal *, 
 	    integer *);
     extern logical lsame_(char *, char *);
+    extern logical disnan_(doublereal *);
     logical upper;
     integer kn;
     extern /* Subroutine */ void xerbla_(char *, integer *, ftnlen);
@@ -450,7 +451,7 @@ f"> */
 /*           Compute U(J,J) and test for non-positive-definiteness. */
 
 	    ajj = ab[*kd + 1 + j * ab_dim1];
-	    if (ajj <= 0.) {
+	    if (ajj <= 0. || disnan_(&ajj)) {
 		goto L30;
 	    }
 	    ajj = sqrt(ajj);
@@ -480,7 +481,7 @@ f"> */
 /*           Compute L(J,J) and test for non-positive-definiteness. */
 
 	    ajj = ab[j * ab_dim1 + 1];
-	    if (ajj <= 0.) {
+	    if (ajj <= 0. || disnan_(&ajj)) {
 		goto L30;
 	    }
 	    ajj = sqrt(ajj);

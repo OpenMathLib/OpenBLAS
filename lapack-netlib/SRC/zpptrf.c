@@ -430,6 +430,7 @@ f"> */
 	    doublecomplex *, integer *, doublecomplex *);
     integer j;
     extern logical lsame_(char *, char *);
+    extern logical disnan_(doublereal *);
     extern /* Double Complex */ VOID zdotc_(doublecomplex *, integer *, 
 	    doublecomplex *, integer *, doublecomplex *, integer *);
     logical upper;
@@ -502,7 +503,7 @@ f"> */
 	    zdotc_(&z__2, &i__3, &ap[jc], &c__1, &ap[jc], &c__1);
 	    z__1.r = d__1 - z__2.r, z__1.i = -z__2.i;
 	    ajj = z__1.r;
-	    if (ajj <= 0.) {
+	    if (ajj <= 0. || disnan_(&ajj)) {
 		i__2 = jj;
 		ap[i__2].r = ajj, ap[i__2].i = 0.;
 		goto L30;
@@ -524,7 +525,7 @@ f"> */
 
 	    i__2 = jj;
 	    ajj = ap[i__2].r;
-	    if (ajj <= 0.) {
+	    if (ajj <= 0. || disnan_(&ajj)) {
 		i__2 = jj;
 		ap[i__2].r = ajj, ap[i__2].i = 0.;
 		goto L30;
