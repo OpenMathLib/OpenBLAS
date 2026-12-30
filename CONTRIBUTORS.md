@@ -328,6 +328,7 @@ hheei <hheei@users.noreply.github.com>
 
 * Kevin Ushey <https://github.com/kevinushey>
   * [2026-12-18] On Windows, allocate the OpenMP thread server's work buffers on first use instead of at startup
+  * [2026-12-18] Fix wrong results and hangs when threads call an OpenMP build at the same time with different OpenMP thread counts
 
 * Jeongkyu Shin <https://github.com/inureyes>
   * [2026-12-24] Fix an out-of-bounds read in the ARM64 8-column SGEMM transpose copy kernel
