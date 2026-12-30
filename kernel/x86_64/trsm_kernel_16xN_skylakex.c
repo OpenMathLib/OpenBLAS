@@ -35,6 +35,11 @@ THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
  * One source for all four kernels: the makefile defines LN, LT, RN or RT. */
 
+/* GCC before version 8 has no pragma to unroll a loop, see UNROLL below */
+#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ < 8
+#pragma GCC optimize "O3"
+#endif
+
 #include "common.h"
 #include <immintrin.h>
 
