@@ -247,7 +247,7 @@ endif()
 
 if (NOT NO_LAPACK)
   set(LAPACK_SOURCES
-    lapack/gesv.c
+    lapack/gesv.c lapack/geqrf.c
   )
 
   # prepend z for complex versions
