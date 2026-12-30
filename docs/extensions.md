@@ -49,7 +49,10 @@ BLAS-like and conversion functions for `hfloat16` (available when OpenBLAS was c
 ## Utility functions
 
 * `openblas_get_num_threads`
-* `openblas_set_num_threads`
+* `openblas_set_num_threads(int num_threads)` sets the number of threads that later calls use. In an OpenMP build a call
+  uses at most the OpenMP thread count of the thread that makes it (`omp_get_max_threads()`), so this function can lower
+  the count below that but not raise it above. The count is not limited this way when `OMP_ADAPTIVE=1` is set or a
+  threading callback is installed.
 * `int openblas_get_num_procs(void)` returns the number of processors available on the system (may include "hyperthreading cores")
 * `int openblas_get_parallel(void)` returns 0 for sequential use, 1 for platform-based threading and 2 for OpenMP-based threading
 * `char * openblas_get_config()` returns the options OpenBLAS was built with, something like `NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Haswell`

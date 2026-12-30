@@ -158,7 +158,7 @@
 *
 *     .. Parameters ..
       INTEGER            MAXIT
-      PARAMETER          ( MAXIT = 30 )
+      PARAMETER          ( MAXIT = 400 )
       REAL               ZERO, ONE, TWO, THREE, FOUR, EIGHT, TEN
       PARAMETER          ( ZERO = 0.0E0, ONE = 1.0E0, TWO = 2.0E0,
      $                   THREE = 3.0E0, FOUR = 4.0E0, EIGHT = 8.0E0,
