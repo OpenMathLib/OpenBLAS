@@ -210,6 +210,28 @@ int BLASFUNC(blas_thread_shutdown)(void){
   return 0;
 }
 
+/* Handlers for pthread_atfork.  The threads belong to the OpenMP runtime and  */
+/* other threads may be using the buffers, so the parent is left alone.        */
+
+void blas_thread_fork_prepare(void){
+}
+
+void blas_thread_fork_parent(void){
+}
+
+void blas_thread_fork_child(void){
+
+  int i;
+
+  // Only the thread that called fork() exists here, so the calls that
+  // were running in other threads will never release their buffers.
+  for(i=0; i<MAX_PARALLEL_NUMBER; i++) blas_buffer_inuse[i] = 0;
+
+  blas_server_avail = 0;
+
+  blas_level3_thread_fork_child();
+}
+
 static void legacy_exec(void *func, int mode, blas_arg_t *args, void *sb){
 
       if (!(mode & BLAS_COMPLEX)){

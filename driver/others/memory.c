@@ -485,7 +485,8 @@ void openblas_fork_handler(void)
   // implementation of OpenMP.
 #if !((defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)) || defined(OS_ANDROID)) && defined(SMP_SERVER)
   int err;
-  err = pthread_atfork ((void (*)(void)) BLASFUNC(blas_thread_shutdown), NULL, blas_memory_init);
+  err = pthread_atfork (blas_thread_fork_prepare, blas_thread_fork_parent, blas_thread_fork_child);
+  if(err == 0) err = pthread_atfork (NULL, NULL, blas_memory_init);
   if(err != 0)
     openblas_warning(0, "OpenBLAS Warning ... cannot install fork handler. You may meet hang after fork.\n");
 #endif
@@ -1424,9 +1425,10 @@ void blas_thread_memory_cleanup(void) {
 #endif
 
 
-void blas_shutdown(void){
+/* Returns 1 and releases nothing if other threads are still using the library */
+int blas_shutdown(void){
 #ifdef SMP
-  BLASFUNC(blas_thread_shutdown)();
+  if (BLASFUNC(blas_thread_shutdown)()) return 1;
 #endif
 
 #ifdef SMP
@@ -1441,7 +1443,7 @@ void blas_shutdown(void){
   base_address      = BASE_ADDRESS;
 #endif
 
-  return;
+  return 0;
 }
 
 #if defined(OS_LINUX) && !defined(NO_WARMUP)
@@ -1618,7 +1620,7 @@ void DESTRUCTOR gotoblas_quit(void) {
 
   if (gotoblas_initialized == 0) return;
 
-  blas_shutdown();
+  if (blas_shutdown()) return;
 
 #if defined(SMP)
 #if defined(OS_WINDOWS)
@@ -2107,7 +2109,7 @@ void openblas_fork_handler(void)
   // implementation of OpenMP.
 #if !((defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)) || defined(OS_ANDROID)) && defined(SMP_SERVER)
   int err;
-  err = pthread_atfork ((void (*)(void)) BLASFUNC(blas_thread_shutdown), NULL, NULL);
+  err = pthread_atfork (blas_thread_fork_prepare, blas_thread_fork_parent, blas_thread_fork_child);
   if(err != 0)
     openblas_warning(0, "OpenBLAS Warning ... cannot install fork handler. You may meet hang after fork.\n");
 #endif
@@ -3354,16 +3356,17 @@ static int blas_process_is_terminating(void) {
 }
 #endif
 
-void blas_shutdown(void){
+/* Returns 1 and releases nothing if other threads are still using the library */
+int blas_shutdown(void){
 
   int pos, release_count;
 
 #if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
-  if (blas_process_is_terminating()) return;
+  if (blas_process_is_terminating()) return 0;
 #endif
 
 #ifdef SMP
-  BLASFUNC(blas_thread_shutdown)();
+  if (BLASFUNC(blas_thread_shutdown)()) return 1;
 #endif
 
   LOCK_COMMAND(&alloc_lock);
@@ -3413,7 +3416,7 @@ void blas_shutdown(void){
 
   UNLOCK_COMMAND(&alloc_lock);
 
-  return;
+  return 0;
 }
 
 #if defined(OS_LINUX) && !defined(NO_WARMUP)
@@ -3594,7 +3597,7 @@ void DESTRUCTOR gotoblas_quit(void) {
 
   if (gotoblas_initialized == 0) return;
 
-  blas_shutdown();
+  if (blas_shutdown()) return;
 
 #ifdef PROFILE
    moncontrol (0);

@@ -258,6 +258,9 @@ static __inline void blas_queue_init(blas_queue_t *queue){
 
 int blas_thread_init(void);
 int BLASFUNC(blas_thread_shutdown)(void);
+void blas_thread_fork_prepare(void);
+void blas_thread_fork_parent(void);
+void blas_thread_fork_child(void);
 int exec_blas(BLASLONG, blas_queue_t *);
 int exec_blas_async(BLASLONG, blas_queue_t *);
 int exec_blas_async_wait(BLASLONG, blas_queue_t *);
@@ -272,6 +275,7 @@ int exec_blas(BLASLONG num_cpu, blas_param_t *param, void *buffer);
 
 void blas_level3_thread_enter(void);
 void blas_level3_thread_leave(void);
+void blas_level3_thread_fork_child(void);
 
 int blas_level1_thread(int mode, BLASLONG m, BLASLONG n, BLASLONG k, void *alpha,
 		       void *a, BLASLONG lda,
