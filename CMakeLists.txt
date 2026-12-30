@@ -326,6 +326,12 @@ if(BUILD_SHARED_LIBS)
 endif()
 if(BUILD_STATIC_LIBS)
   add_library(${OpenBLAS_LIBNAME} ALIAS ${OpenBLAS_LIBNAME}_static)
+elseif (NOT "${SYMBOLPREFIX}${SYMBOLSUFFIX}" STREQUAL "" AND CMAKE_SYSTEM_NAME MATCHES "Linux|Android|FreeBSD|OpenBSD|NetBSD|DragonFly")
+  # The shared library only exports the renamed symbols, while the tests
+  # call the plain names: give them an uninstalled static library instead.
+  add_library(${OpenBLAS_LIBNAME}_tests STATIC EXCLUDE_FROM_ALL ${TARGET_OBJS})
+  target_link_libraries(${OpenBLAS_LIBNAME}_tests $<TARGET_PROPERTY:${OpenBLAS_LIBNAME}_shared,LINK_LIBRARIES>)
+  add_library(${OpenBLAS_LIBNAME} ALIAS ${OpenBLAS_LIBNAME}_tests)
 else()
   add_library(${OpenBLAS_LIBNAME} ALIAS ${OpenBLAS_LIBNAME}_shared)
 endif()
@@ -526,41 +532,19 @@ if (BUILD_SHARED_LIBS OR DELETE_STATIC_LIBS AND NOT ${SYMBOLPREFIX}${SYMBOLSUFFI
     set(ARCH_IN "GENERIC")
   endif ()
 
-  if (NOT DEFINED EXPRECISION)
-    set(EXPRECISION_IN 0)
-  else()
-    set(EXPRECISION_IN ${EXPRECISION})
-  endif()
+  # gensymbol compares these with -eq, so pass 0 or 1, never ON/OFF.
+  foreach (GENSYM_FLAG EXPRECISION NO_CBLAS NO_LAPACK NO_LAPACKE NEED2UNDERSCORES ONLY_CBLAS)
+    if (${GENSYM_FLAG})
+      set(${GENSYM_FLAG}_IN 1)
+    else()
+      set(${GENSYM_FLAG}_IN 0)
+    endif()
+  endforeach()
 
-  if (NOT DEFINED NO_CBLAS)
-    set(NO_CBLAS_IN 0)
-  else()
-    set(NO_CBLAS_IN ${NO_CBLAS})
-  endif()
 
-  if (NOT DEFINED NO_LAPACK)
-    set(NO_LAPACK_IN 0)
-  else()
-    set(NO_LAPACK_IN ${NO_LAPACK})
-  endif()
 
-  if (NOT DEFINED NO_LAPACKE)
-    set(NO_LAPACKE_IN 0)
-  else()
-    set(NO_LAPACKE_IN ${NO_LAPACKE})
-  endif()
 
-  if (NOT DEFINED NEED2UNDERSCORES)
-    set(NEED2UNDERSCORES_IN 0)
-  else()
-    set(NEED2UNDERSCORES_IN ${NEED2UNDERSCORES})
-  endif()
 
-  if (NOT DEFINED ONLY_CBLAS)
-    set(ONLY_CBLAS_IN 0)
-  else()
-    set(ONLY_CBLAS_IN ${ONLY_CBLAS})
-  endif()
 
   if (NOT DEFINED BU)
     set(BU _)
@@ -635,7 +619,39 @@ message(STATUS "adding postbuild instruction to rename syms")
   )
   #endif ()
   else ()
+  if (CMAKE_SYSTEM_NAME MATCHES "Linux|Android|FreeBSD|OpenBSD|NetBSD|DragonFly")
+  # objcopy cannot rename the dynamic symbols of a linked shared object, so
+  # define the new names as aliases at link time and make the old ones local.
   if (NOT USE_PERL)
+    set(GENSYM sh ${PROJECT_SOURCE_DIR}/exports/gensymbol)
+  else()
+    set(GENSYM perl ${PROJECT_SOURCE_DIR}/exports/gensymbol.pl)
+  endif()
+  execute_process(COMMAND ${GENSYM} "objcopy" "${ARCH}" "${BU}" "${EXPRECISION_IN}" "${NO_CBLAS_IN}" "${NO_LAPACK_IN}" "${NO_LAPACKE_IN}" "${NEED2UNDERSCORES_IN}" "${ONLY_CBLAS_IN}" "${SYMBOLPREFIX}" "${SYMBOLSUFFIX}" "${BLD}" "${BBF16}" "${BHF16}" "${BS}" "${BD}" "${BC}" "${BZ}"
+    OUTPUT_FILE ${PROJECT_BINARY_DIR}/objcopy.def
+    RESULT_VARIABLE GENSYM_RESULT)
+  if (NOT GENSYM_RESULT EQUAL 0)
+    message(FATAL_ERROR "gensymbol failed: ${GENSYM_RESULT}")
+  endif()
+  file(STRINGS ${PROJECT_BINARY_DIR}/objcopy.def RENAME_PAIRS)
+  set(RENAME_ALIASES "")
+  set(RENAME_LOCALS "")
+  foreach (RENAME_PAIR IN LISTS RENAME_PAIRS)
+    string(REPLACE " " ";" RENAME_PAIR "${RENAME_PAIR}")
+    list(GET RENAME_PAIR 0 RENAME_OLD)
+    list(GET RENAME_PAIR 1 RENAME_NEW)
+    string(APPEND RENAME_ALIASES "${RENAME_NEW} = ${RENAME_OLD};\n")
+    string(APPEND RENAME_LOCALS "  ${RENAME_OLD};\n")
+  endforeach()
+  file(WRITE ${PROJECT_BINARY_DIR}/renamesyms.ld "${RENAME_ALIASES}")
+  file(WRITE ${PROJECT_BINARY_DIR}/renamesyms.map "{\n local:\n${RENAME_LOCALS}};\n")
+  list(LENGTH RENAME_PAIRS RENAME_COUNT)
+  message(STATUS "renaming ${RENAME_COUNT} exported symbols of ${OpenBLAS_LIBNAME}_shared")
+  target_link_options(${OpenBLAS_LIBNAME}_shared PRIVATE ${PROJECT_BINARY_DIR}/renamesyms.ld
+    "-Wl,--version-script=${PROJECT_BINARY_DIR}/renamesyms.map")
+  set_property(TARGET ${OpenBLAS_LIBNAME}_shared APPEND PROPERTY LINK_DEPENDS
+    ${PROJECT_BINARY_DIR}/renamesyms.ld ${PROJECT_BINARY_DIR}/renamesyms.map)
+  elseif (NOT USE_PERL)
   add_custom_command(TARGET ${OpenBLAS_LIBNAME}_shared POST_BUILD
 	  COMMAND sh ${PROJECT_SOURCE_DIR}/exports/gensymbol "objcopy" "${ARCH}" "${BU}" "${EXPRECISION_IN}" "${NO_CBLAS_IN}" "${NO_LAPACK_IN}" "${NO_LAPACKE_IN}" "${NEED2UNDERSCORES_IN}" "${ONLY_CBLAS_IN}" \"${SYMBOLPREFIX}\" \"${SYMBOLSUFFIX}\" "${BLD}" "${BBF16}" "${BHF16}" "${BS}" "${BD}" "${BC}" "${BZ}" > ${PROJECT_BINARY_DIR}/objcopy.def
     COMMAND objcopy --redefine-syms ${PROJECT_BINARY_DIR}/objcopy.def  ${PROJECT_BINARY_DIR}/lib/${OpenBLAS_LIBNAME}.so
