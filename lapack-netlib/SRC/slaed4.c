@@ -642,7 +642,7 @@ f"> */
 
 	iter = niter + 1;
 
-	for (niter = iter; niter <= 30; ++niter) {
+	for (niter = iter; niter <= 400; ++niter) {
 
 /*           Test for convergence */
 
