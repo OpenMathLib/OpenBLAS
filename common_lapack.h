@@ -444,4 +444,9 @@ blasint dlaed3_single(blasint *, blasint *, blasint *, double *, double *, blasi
 blasint slaed3_parallel(blasint *, blasint *, blasint *, float *, float *, blasint *, float *, float *, float *, blasint *, blasint *, float *, float *, blasint *);
 blasint dlaed3_parallel(blasint *, blasint *, blasint *, double *, double *, blasint *, double *, double *, double *, blasint *, blasint *, double *, double *, blasint *);
 
+#define LASRK_MAX 32 /* sweeps that LASRK takes in one call, one bit each in an unsigned int */
+
+int slasrk(BLASLONG, BLASLONG, BLASLONG *, BLASLONG *, float  *, BLASLONG, float  *, BLASLONG, float  *);
+int dlasrk(BLASLONG, BLASLONG, BLASLONG *, BLASLONG *, double *, BLASLONG, double *, BLASLONG, double *);
+
 #endif

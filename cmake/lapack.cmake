@@ -33,7 +33,7 @@ set(SCLAUX
    slasd7.f slasd8.f slasda.f slasdq.f slasdt.f
    slaset.f slasq1.f slasq2.f slasq3.f slasq4.f slasq5.f slasq6.f
    slasr.f  slasrt.f slassq.f90 slasv2.f spttrf.f sstebz.f sstedc.f
-   ssteqr.f ssterf.f slaisnan.f sisnan.f slarmm.f
+   ssterf.f slaisnan.f sisnan.f slarmm.f
    slartgp.f slartgs.f ../INSTALL/sroundup_lwork.f
    ../INSTALL/second_${TIMER}.f)
 
@@ -54,7 +54,7 @@ set(DZLAUX
    dlasd7.f dlasd8.f dlasda.f dlasdq.f dlasdt.f
    dlasq1.f dlasq2.f dlasq3.f dlasq4.f dlasq5.f dlasq6.f
    dlasr.f  dlasrt.f dlassq.f90 dlasv2.f dpttrf.f dstebz.f dstedc.f
-   dsteqr.f dsterf.f dlaisnan.f disnan.f dlarmm.f
+   dsterf.f dlaisnan.f disnan.f dlarmm.f
    dlartgp.f dlartgs.f ../INSTALL/droundup_lwork.f
    ../INSTALL/dlamch.f ../INSTALL/dsecnd_${TIMER}.f)
 
@@ -206,7 +206,7 @@ set(CLASRC
    cptcon.f cpteqr.f cptrfs.f cptsv.f  cptsvx.f cpttrf.f cpttrs.f cptts2.f
    crot.f crscl.f cspcon.f csprfs.f cspsv.f
    cspsvx.f csptrf.f csptri.f csptrs.f csrscl.f cstedc.f
-   cstegr.f cstein.f csteqr.f csycon.f
+   cstegr.f cstein.f csycon.f
    csyrfs.f csysv.f  csysvx.f csytf2.f csytrf.f csytri.f
    csytri2.f csytri2x.f csyswapr.f
    csytrs.f csytrs2.f
@@ -405,7 +405,7 @@ set(ZLASRC
    zptcon.f zpteqr.f zptrfs.f zptsv.f  zptsvx.f zpttrf.f zpttrs.f zptts2.f
    zrot.f zrscl.f zspcon.f zsprfs.f zspsv.f
    zspsvx.f zsptrf.f zsptri.f zsptrs.f zdrscl.f zstedc.f
-   zstegr.f zstein.f zsteqr.f zsycon.f
+   zstegr.f zstein.f zsycon.f
    zsyrfs.f zsysv.f  zsysvx.f zsytf2.f zsytrf.f zsytri.f
    zsytri2.f zsytri2x.f zsyswapr.f
    zsytrs.f zsytrs2.f
@@ -552,7 +552,7 @@ set(SCLAUX
    slasd7.c slasd8.c slasda.c slasdq.c slasdt.c
    slaset.c slasq1.c slasq2.c slasq3.c slasq4.c slasq5.c slasq6.c
    slasr.c  slasrt.c slassq.c slasv2.c spttrf.c sstebz.c sstedc.c
-   ssteqr.c ssterf.c slaisnan.c sisnan.c
+   ssterf.c slaisnan.c sisnan.c
    slartgp.c slartgs.c slarmm.c ../INSTALL/sroundup_lwork.c
    ../INSTALL/second_${TIMER}.c)
 
@@ -572,7 +572,7 @@ set(DZLAUX
    dlasd7.c dlasd8.c dlasda.c dlasdq.c dlasdt.c
    dlasq1.c dlasq2.c dlasq3.c dlasq4.c dlasq5.c dlasq6.c
    dlasr.c  dlasrt.c dlassq.c dlasv2.c dpttrf.c dstebz.c dstedc.c
-   dsteqr.c dsterf.c dlaisnan.c disnan.c
+   dsterf.c dlaisnan.c disnan.c
    dlartgp.c dlartgs.c dlarmm.c ../INSTALL/droundup_lwork.c
    ../INSTALL/dlamch.c ../INSTALL/dsecnd_${TIMER}.c)
 
@@ -722,7 +722,7 @@ set(CLASRC
    cptcon.c cpteqr.c cptrfs.c cptsv.c  cptsvx.c cpttrf.c cpttrs.c cptts2.c
    crot.c crscl.c  cspcon.c csprfs.c cspsv.c
    cspsvx.c csptrf.c csptri.c csptrs.c csrscl.c cstedc.c
-   cstegr.c cstein.c csteqr.c csycon.c
+   cstegr.c cstein.c csycon.c
    csyrfs.c csysv.c  csysvx.c csytf2.c csytrf.c csytri.c
    csytri2.c csytri2x.c csyswapr.c
    csytrs.c csytrs2.c
@@ -919,7 +919,7 @@ set(ZLASRC
    zptcon.c zpteqr.c zptrfs.c zptsv.c  zptsvx.c zpttrf.c zpttrs.c zptts2.c
    zrot.c zrscl.c  zspcon.c zsprfs.c zspsv.c
    zspsvx.c zsptrf.c zsptri.c zsptrs.c zdrscl.c zstedc.c
-   zstegr.c zstein.c zsteqr.c zsycon.c
+   zstegr.c zstein.c zsycon.c
    zsyrfs.c zsysv.c  zsysvx.c zsytf2.c zsytrf.c zsytri.c
    zsytri2.c zsytri2x.c zsyswapr.c
    zsytrs.c zsytrs2.c

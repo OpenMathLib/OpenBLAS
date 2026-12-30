@@ -3344,6 +3344,7 @@ typedef struct {
 #define	LARF_R		DLARF_R
 #define LAED3_SINGLE	dlaed3_single
 #define LAED3_PARALLEL	dlaed3_parallel
+#define LASRK	dlasrk
 #else
 #define GETF2	SGETF2
 #define GETRF	SGETRF
@@ -3367,6 +3368,7 @@ typedef struct {
 #define	LARF_R		SLARF_R
 #define LAED3_SINGLE	slaed3_single
 #define LAED3_PARALLEL	slaed3_parallel
+#define LASRK	slasrk
 #endif
 #else
 #ifdef XDOUBLE
@@ -3413,6 +3415,7 @@ typedef struct {
 #define	LARF_R		ZLARF_R
 #define LAED3_SINGLE	dlaed3_single
 #define LAED3_PARALLEL	dlaed3_parallel
+#define LASRK	dlasrk
 #else
 #define GETF2	CGETF2
 #define GETRF	CGETRF
@@ -3436,6 +3439,7 @@ typedef struct {
 #define	LARF_R		CLARF_R
 #define LAED3_SINGLE	slaed3_single
 #define LAED3_PARALLEL	slaed3_parallel
+#define LASRK	slasrk
 #endif
 #endif
 
