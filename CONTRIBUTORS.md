@@ -334,3 +334,6 @@ hheei <hheei@users.noreply.github.com>
 
 * Ayush Raj Singh Parihar <https://github.com/AyushRajSinghParihar>
   * [2026-12-28] Fix CGEQP3RK and ZGEQP3RK using an unset column norm in the C LAPACK sources
+
+* Archit Singh <https://github.com/archit15singh>
+  * [2026-12-30] Group ARM64 complex OMATCOPY transpose stores for aligned strides
