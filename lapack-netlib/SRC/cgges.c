@@ -226,8 +226,6 @@ typedef struct Namelist Namelist;
 */
 
 
-
-
 /* Table of constant values */
 
 static complex c_b1 = {0.f,0.f};
@@ -236,274 +234,8 @@ static integer c__1 = 1;
 static integer c__0 = 0;
 static integer c_n1 = -1;
 
-/* > \brief <b> CGGES computes the eigenvalues, the Schur form, and, optionally, the matrix of Schur vectors f
-or GE matrices</b> */
-
-/*  =========== DOCUMENTATION =========== */
-
-/* Online html documentation available at */
-/*            http://www.netlib.org/lapack/explore-html/ */
-
-/* > \htmlonly */
-/* > Download CGGES + dependencies */
-/* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/cgges.f
-"> */
-/* > [TGZ]</a> */
-/* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.zip?format=zip&filename=/lapack/lapack_routine/cgges.f
-"> */
-/* > [ZIP]</a> */
-/* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/cgges.f
-"> */
-/* > [TXT]</a> */
-/* > \endhtmlonly */
-
-/*  Definition: */
-/*  =========== */
-
-/*       SUBROUTINE CGGES( JOBVSL, JOBVSR, SORT, SELCTG, N, A, LDA, B, LDB, */
-/*                         SDIM, ALPHA, BETA, VSL, LDVSL, VSR, LDVSR, WORK, */
-/*                         LWORK, RWORK, BWORK, INFO ) */
-
-/*       CHARACTER          JOBVSL, JOBVSR, SORT */
-/*       INTEGER            INFO, LDA, LDB, LDVSL, LDVSR, LWORK, N, SDIM */
-/*       LOGICAL            BWORK( * ) */
-/*       REAL               RWORK( * ) */
-/*       COMPLEX            A( LDA, * ), ALPHA( * ), B( LDB, * ), */
-/*      $                   BETA( * ), VSL( LDVSL, * ), VSR( LDVSR, * ), */
-/*      $                   WORK( * ) */
-/*       LOGICAL            SELCTG */
-/*       EXTERNAL           SELCTG */
-
-
-/* > \par Purpose: */
-/*  ============= */
-/* > */
-/* > \verbatim */
-/* > */
-/* > CGGES computes for a pair of N-by-N complex nonsymmetric matrices */
-/* > (A,B), the generalized eigenvalues, the generalized complex Schur */
-/* > form (S, T), and optionally left and/or right Schur vectors (VSL */
-/* > and VSR). This gives the generalized Schur factorization */
-/* > */
-/* >         (A,B) = ( (VSL)*S*(VSR)**H, (VSL)*T*(VSR)**H ) */
-/* > */
-/* > where (VSR)**H is the conjugate-transpose of VSR. */
-/* > */
-/* > Optionally, it also orders the eigenvalues so that a selected cluster */
-/* > of eigenvalues appears in the leading diagonal blocks of the upper */
-/* > triangular matrix S and the upper triangular matrix T. The leading */
-/* > columns of VSL and VSR then form an unitary basis for the */
-/* > corresponding left and right eigenspaces (deflating subspaces). */
-/* > */
-/* > (If only the generalized eigenvalues are needed, use the driver */
-/* > CGGEV instead, which is faster.) */
-/* > */
-/* > A generalized eigenvalue for a pair of matrices (A,B) is a scalar w */
-/* > or a ratio alpha/beta = w, such that  A - w*B is singular.  It is */
-/* > usually represented as the pair (alpha,beta), as there is a */
-/* > reasonable interpretation for beta=0, and even for both being zero. */
-/* > */
-/* > A pair of matrices (S,T) is in generalized complex Schur form if S */
-/* > and T are upper triangular and, in addition, the diagonal elements */
-/* > of T are non-negative real numbers. */
-/* > \endverbatim */
-
-/*  Arguments: */
-/*  ========== */
-
-/* > \param[in] JOBVSL */
-/* > \verbatim */
-/* >          JOBVSL is CHARACTER*1 */
-/* >          = 'N':  do not compute the left Schur vectors; */
-/* >          = 'V':  compute the left Schur vectors. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] JOBVSR */
-/* > \verbatim */
-/* >          JOBVSR is CHARACTER*1 */
-/* >          = 'N':  do not compute the right Schur vectors; */
-/* >          = 'V':  compute the right Schur vectors. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] SORT */
-/* > \verbatim */
-/* >          SORT is CHARACTER*1 */
-/* >          Specifies whether or not to order the eigenvalues on the */
-/* >          diagonal of the generalized Schur form. */
-/* >          = 'N':  Eigenvalues are not ordered; */
-/* >          = 'S':  Eigenvalues are ordered (see SELCTG). */
-/* > \endverbatim */
-/* > */
-/* > \param[in] SELCTG */
-/* > \verbatim */
-/* >          SELCTG is a LOGICAL FUNCTION of two COMPLEX arguments */
-/* >          SELCTG must be declared EXTERNAL in the calling subroutine. */
-/* >          If SORT = 'N', SELCTG is not referenced. */
-/* >          If SORT = 'S', SELCTG is used to select eigenvalues to sort */
-/* >          to the top left of the Schur form. */
-/* >          An eigenvalue ALPHA(j)/BETA(j) is selected if */
-/* >          SELCTG(ALPHA(j),BETA(j)) is true. */
-/* > */
-/* >          Note that a selected complex eigenvalue may no longer satisfy */
-/* >          SELCTG(ALPHA(j),BETA(j)) = .TRUE. after ordering, since */
-/* >          ordering may change the value of complex eigenvalues */
-/* >          (especially if the eigenvalue is ill-conditioned), in this */
-/* >          case INFO is set to N+2 (See INFO below). */
-/* > \endverbatim */
-/* > */
-/* > \param[in] N */
-/* > \verbatim */
-/* >          N is INTEGER */
-/* >          The order of the matrices A, B, VSL, and VSR.  N >= 0. */
-/* > \endverbatim */
-/* > */
-/* > \param[in,out] A */
-/* > \verbatim */
-/* >          A is COMPLEX array, dimension (LDA, N) */
-/* >          On entry, the first of the pair of matrices. */
-/* >          On exit, A has been overwritten by its generalized Schur */
-/* >          form S. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] LDA */
-/* > \verbatim */
-/* >          LDA is INTEGER */
-/* >          The leading dimension of A.  LDA >= f2cmax(1,N). */
-/* > \endverbatim */
-/* > */
-/* > \param[in,out] B */
-/* > \verbatim */
-/* >          B is COMPLEX array, dimension (LDB, N) */
-/* >          On entry, the second of the pair of matrices. */
-/* >          On exit, B has been overwritten by its generalized Schur */
-/* >          form T. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] LDB */
-/* > \verbatim */
-/* >          LDB is INTEGER */
-/* >          The leading dimension of B.  LDB >= f2cmax(1,N). */
-/* > \endverbatim */
-/* > */
-/* > \param[out] SDIM */
-/* > \verbatim */
-/* >          SDIM is INTEGER */
-/* >          If SORT = 'N', SDIM = 0. */
-/* >          If SORT = 'S', SDIM = number of eigenvalues (after sorting) */
-/* >          for which SELCTG is true. */
-/* > \endverbatim */
-/* > */
-/* > \param[out] ALPHA */
-/* > \verbatim */
-/* >          ALPHA is COMPLEX array, dimension (N) */
-/* > \endverbatim */
-/* > */
-/* > \param[out] BETA */
-/* > \verbatim */
-/* >          BETA is COMPLEX array, dimension (N) */
-/* >          On exit,  ALPHA(j)/BETA(j), j=1,...,N, will be the */
-/* >          generalized eigenvalues.  ALPHA(j), j=1,...,N  and  BETA(j), */
-/* >          j=1,...,N  are the diagonals of the complex Schur form (A,B) */
-/* >          output by CGGES. The  BETA(j) will be non-negative real. */
-/* > */
-/* >          Note: the quotients ALPHA(j)/BETA(j) may easily over- or */
-/* >          underflow, and BETA(j) may even be zero.  Thus, the user */
-/* >          should avoid naively computing the ratio alpha/beta. */
-/* >          However, ALPHA will be always less than and usually */
-/* >          comparable with norm(A) in magnitude, and BETA always less */
-/* >          than and usually comparable with norm(B). */
-/* > \endverbatim */
-/* > */
-/* > \param[out] VSL */
-/* > \verbatim */
-/* >          VSL is COMPLEX array, dimension (LDVSL,N) */
-/* >          If JOBVSL = 'V', VSL will contain the left Schur vectors. */
-/* >          Not referenced if JOBVSL = 'N'. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] LDVSL */
-/* > \verbatim */
-/* >          LDVSL is INTEGER */
-/* >          The leading dimension of the matrix VSL. LDVSL >= 1, and */
-/* >          if JOBVSL = 'V', LDVSL >= N. */
-/* > \endverbatim */
-/* > */
-/* > \param[out] VSR */
-/* > \verbatim */
-/* >          VSR is COMPLEX array, dimension (LDVSR,N) */
-/* >          If JOBVSR = 'V', VSR will contain the right Schur vectors. */
-/* >          Not referenced if JOBVSR = 'N'. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] LDVSR */
-/* > \verbatim */
-/* >          LDVSR is INTEGER */
-/* >          The leading dimension of the matrix VSR. LDVSR >= 1, and */
-/* >          if JOBVSR = 'V', LDVSR >= N. */
-/* > \endverbatim */
-/* > */
-/* > \param[out] WORK */
-/* > \verbatim */
-/* >          WORK is COMPLEX array, dimension (MAX(1,LWORK)) */
-/* >          On exit, if INFO = 0, WORK(1) returns the optimal LWORK. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] LWORK */
-/* > \verbatim */
-/* >          LWORK is INTEGER */
-/* >          The dimension of the array WORK.  LWORK >= f2cmax(1,2*N). */
-/* >          For good performance, LWORK must generally be larger. */
-/* > */
-/* >          If LWORK = -1, then a workspace query is assumed; the routine */
-/* >          only calculates the optimal size of the WORK array, returns */
-/* >          this value as the first entry of the WORK array, and no error */
-/* >          message related to LWORK is issued by XERBLA. */
-/* > \endverbatim */
-/* > */
-/* > \param[out] RWORK */
-/* > \verbatim */
-/* >          RWORK is REAL array, dimension (8*N) */
-/* > \endverbatim */
-/* > */
-/* > \param[out] BWORK */
-/* > \verbatim */
-/* >          BWORK is LOGICAL array, dimension (N) */
-/* >          Not referenced if SORT = 'N'. */
-/* > \endverbatim */
-/* > */
-/* > \param[out] INFO */
-/* > \verbatim */
-/* >          INFO is INTEGER */
-/* >          = 0:  successful exit */
-/* >          < 0:  if INFO = -i, the i-th argument had an illegal value. */
-/* >          =1,...,N: */
-/* >                The QZ iteration failed.  (A,B) are not in Schur */
-/* >                form, but ALPHA(j) and BETA(j) should be correct for */
-/* >                j=INFO+1,...,N. */
-/* >          > N:  =N+1: other than QZ iteration failed in CHGEQZ */
-/* >                =N+2: after reordering, roundoff changed values of */
-/* >                      some complex eigenvalues so that leading */
-/* >                      eigenvalues in the Generalized Schur form no */
-/* >                      longer satisfy SELCTG=.TRUE.  This could also */
-/* >                      be caused due to scaling. */
-/* >                =N+3: reordering failed in CTGSEN. */
-/* > \endverbatim */
-
-/*  Authors: */
-/*  ======== */
-
-/* > \author Univ. of Tennessee */
-/* > \author Univ. of California Berkeley */
-/* > \author Univ. of Colorado Denver */
-/* > \author NAG Ltd. */
-
-/* > \date December 2016 */
-
-/* > \ingroup complexGEeigen */
-
-/*  ===================================================================== */
 /* Subroutine */ void cgges_(char *jobvsl, char *jobvsr, char *sort, logical 
-	(*selctg)(complex*,complex*), integer *n, complex *a, integer *lda, complex *b, integer *
+	(*selctg)(complex*, complex*), integer *n, complex *a, integer *lda, complex *b, integer *
 	ldb, integer *sdim, complex *alpha, complex *beta, complex *vsl, 
 	integer *ldvsl, complex *vsr, integer *ldvsr, complex *work, integer *
 	lwork, real *rwork, logical *bwork, integer *info)
@@ -511,12 +243,15 @@ or GE matrices</b> */
     /* System generated locals */
     integer a_dim1, a_offset, b_dim1, b_offset, vsl_dim1, vsl_offset, 
 	    vsr_dim1, vsr_offset, i__1, i__2;
+    real r__1;
 
     /* Local variables */
-    real anrm, bnrm;
+    integer i__;
+    real dif[2];
+    integer ihi, ilo;
+    real eps, anrm, bnrm;
     integer idum[1], ierr, itau, iwrk;
     real pvsl, pvsr;
-    integer i__;
     extern logical lsame_(char *, char *);
     integer ileft, icols;
     logical cursl, ilvsl, ilvsr;
@@ -525,7 +260,7 @@ or GE matrices</b> */
 	    integer *, real *, real *, integer *, complex *, integer *, 
 	    integer *), cggbal_(char *, integer *, complex *, 
 	    integer *, complex *, integer *, integer *, integer *, real *, 
-	    real *, real *, integer *), slabad_(real *, real *);
+	    real *, real *, integer *);
     extern real clange_(char *, integer *, integer *, complex *, integer *, 
 	    real *);
     extern /* Subroutine */ void cgghrd_(char *, char *, integer *, integer *, 
@@ -539,8 +274,7 @@ or GE matrices</b> */
     extern real slamch_(char *);
     extern /* Subroutine */ void clacpy_(char *, integer *, integer *, complex 
 	    *, integer *, complex *, integer *), claset_(char *, 
-	    integer *, integer *, complex *, complex *, complex *, integer *);
-    extern void xerbla_(char *, integer *, ftnlen);
+	    integer *, integer *, complex *, complex *, complex *, integer *), xerbla_(char *, integer *, ftnlen);
     extern integer ilaenv_(integer *, char *, char *, integer *, integer *, 
 	    integer *, integer *, ftnlen, ftnlen);
     real bignum;
@@ -553,11 +287,9 @@ or GE matrices</b> */
 	    complex *, integer *, complex *, integer *, integer *, real *, 
 	    real *, real *, complex *, integer *, integer *, integer *, 
 	    integer *);
-    integer ijobvl, iright, ijobvr;
-    real anrmto;
-    integer lwkmin;
+    integer ijobvl, iright, ijobvr, ifirst, lwkmin;
     logical lastsl;
-    real bnrmto;
+    real anrmto, bnrmto;
     extern /* Subroutine */ void cungqr_(integer *, integer *, integer *, 
 	    complex *, integer *, complex *, complex *, integer *, integer *),
 	     cunmqr_(char *, char *, integer *, integer *, integer *, complex 
@@ -566,15 +298,12 @@ or GE matrices</b> */
     real smlnum;
     logical wantst, lquery;
     integer lwkopt;
-    real dif[2];
-    integer ihi, ilo;
-    real eps;
+    extern real sroundup_lwork__(integer *);
 
 
-/*  -- LAPACK driver routine (version 3.7.0) -- */
+/*  -- LAPACK driver routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -584,18 +313,18 @@ or GE matrices</b> */
 
     /* Parameter adjustments */
     a_dim1 = *lda;
-    a_offset = 1 + a_dim1 * 1;
+    a_offset = 1 + a_dim1;
     a -= a_offset;
     b_dim1 = *ldb;
-    b_offset = 1 + b_dim1 * 1;
+    b_offset = 1 + b_dim1;
     b -= b_offset;
     --alpha;
     --beta;
     vsl_dim1 = *ldvsl;
-    vsl_offset = 1 + vsl_dim1 * 1;
+    vsl_offset = 1 + vsl_dim1;
     vsl -= vsl_offset;
     vsr_dim1 = *ldvsr;
-    vsr_offset = 1 + vsr_dim1 * 1;
+    vsr_offset = 1 + vsr_dim1;
     vsr -= vsr_offset;
     --work;
     --rwork;
@@ -642,9 +371,9 @@ or GE matrices</b> */
 	*info = -7;
     } else if (*ldb < f2cmax(1,*n)) {
 	*info = -9;
-    } else if (*ldvsl < 1 || (ilvsl && *ldvsl < *n)) {
+    } else if (*ldvsl < 1 || ilvsl && *ldvsl < *n) {
 	*info = -14;
-    } else if (*ldvsr < 1 || (ilvsr && *ldvsr < *n)) {
+    } else if (*ldvsr < 1 || ilvsr && *ldvsr < *n) {
 	*info = -16;
     }
 
@@ -673,7 +402,8 @@ or GE matrices</b> */
 		    c__1, n, &c_n1, (ftnlen)6, (ftnlen)1);
 	    lwkopt = f2cmax(i__1,i__2);
 	}
-	work[1].r = (real) lwkopt, work[1].i = 0.f;
+	r__1 = sroundup_lwork__(&lwkopt);
+	work[1].r = r__1, work[1].i = 0.f;
 
 	if (*lwork < lwkmin && ! lquery) {
 	    *info = -18;
@@ -682,7 +412,7 @@ or GE matrices</b> */
 
     if (*info != 0) {
 	i__1 = -(*info);
-	xerbla_("CGGES ", &i__1, (ftnlen)6);
+	xerbla_("CGGES ", &i__1,(ftnlen)6);
 	return;
     } else if (lquery) {
 	return;
@@ -700,7 +430,6 @@ or GE matrices</b> */
     eps = slamch_("P");
     smlnum = slamch_("S");
     bignum = 1.f / smlnum;
-    slabad_(&smlnum, &bignum);
     smlnum = sqrt(smlnum) / eps;
     bignum = 1.f / smlnum;
 
@@ -800,6 +529,7 @@ or GE matrices</b> */
 /*     (Complex Workspace: need N) */
 /*     (Real Workspace: need N) */
 
+    ifirst = 1;
     iwrk = itau;
     i__1 = *lwork + 1 - iwrk;
     chgeqz_("S", jobvsl, jobvsr, n, &ilo, &ihi, &a[a_offset], lda, &b[
@@ -813,7 +543,11 @@ or GE matrices</b> */
 	} else {
 	    *info = *n + 1;
 	}
-	goto L30;
+	if (*info >= *n) {
+	    goto L30;
+	}
+	ifirst = *info + 1;
+	goto L15;
     }
 
 /*     Sort eigenvalues ALPHA/BETA if desired */
@@ -863,20 +597,34 @@ or GE matrices</b> */
 		vsr[vsr_offset], ldvsr, &ierr);
     }
 
+L15:
+
 /*     Undo scaling */
 
     if (ilascl) {
-	clascl_("U", &c__0, &c__0, &anrmto, &anrm, n, n, &a[a_offset], lda, &
-		ierr);
-	clascl_("G", &c__0, &c__0, &anrmto, &anrm, n, &c__1, &alpha[1], n, &
-		ierr);
+	if (ifirst == 1) {
+	    clascl_("U", &c__0, &c__0, &anrmto, &anrm, n, n, &a[a_offset], 
+		    lda, &ierr);
+	}
+	i__1 = *n - ifirst + 1;
+	clascl_("G", &c__0, &c__0, &anrmto, &anrm, &i__1, &c__1, &alpha[
+		ifirst], n, &ierr);
     }
 
     if (ilbscl) {
-	clascl_("U", &c__0, &c__0, &bnrmto, &bnrm, n, n, &b[b_offset], ldb, &
-		ierr);
-	clascl_("G", &c__0, &c__0, &bnrmto, &bnrm, n, &c__1, &beta[1], n, &
-		ierr);
+	if (ifirst == 1) {
+	    clascl_("U", &c__0, &c__0, &bnrmto, &bnrm, n, n, &b[b_offset], 
+		    ldb, &ierr);
+	}
+	i__1 = *n - ifirst + 1;
+	clascl_("G", &c__0, &c__0, &bnrmto, &bnrm, &i__1, &c__1, &beta[ifirst]
+		, n, &ierr);
+    }
+
+/*     If the QZ iteration failed, nothing was reordered or selected. */
+
+    if (*info >= 1 && *info <= *n + 1) {
+	goto L30;
     }
 
     if (wantst) {
@@ -902,7 +650,8 @@ or GE matrices</b> */
 
 L30:
 
-    work[1].r = (real) lwkopt, work[1].i = 0.f;
+    r__1 = sroundup_lwork__(&lwkopt);
+    work[1].r = r__1, work[1].i = 0.f;
 
     return;
 

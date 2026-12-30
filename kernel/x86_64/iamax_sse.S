@@ -57,6 +57,7 @@
 #define MAXSS	minss
 #endif
 
+#ifndef __APPLE__
 .macro LOAD_AND_COMPARE_TO_MXX REG
 	movss	0 * SIZE(X), \REG
 	addq	INCX, X
@@ -65,6 +66,65 @@
 #endif
 	cmpeqss	%xmm0, \REG
 .endm
+#else
+.macro LOAD_AND_COMPARE_ON_MAC
+	movss	0 * SIZE(X), %xmm1
+	addq	INCX, X
+#ifdef USE_ABS
+	andps	 %xmm15, %xmm1
+#endif
+	cmpeqss	%xmm0, %xmm1
+
+	movss	0 * SIZE(X), %xmm2
+	addq	INCX, X
+#ifdef USE_ABS
+	andps	 %xmm15, %xmm2
+#endif
+	cmpeqss	%xmm0, %xmm2
+
+	movss	0 * SIZE(X), %xmm3
+	addq	INCX, X
+#ifdef USE_ABS
+	andps	 %xmm15, %xmm3
+#endif
+	cmpeqss	%xmm0, %xmm3
+
+	movss	0 * SIZE(X), %xmm4
+	addq	INCX, X
+#ifdef USE_ABS
+	andps	 %xmm15, %xmm4
+#endif
+	cmpeqss	%xmm0, %xmm4
+
+	movss	0 * SIZE(X), %xmm5
+	addq	INCX, X
+#ifdef USE_ABS
+	andps	 %xmm15, %xmm5
+#endif
+	cmpeqss	%xmm0, %xmm5
+
+	movss	0 * SIZE(X), %xmm6
+	addq	INCX, X
+#ifdef USE_ABS
+	andps	 %xmm15, %xmm6
+#endif
+	cmpeqss	%xmm0, %xmm6
+
+	movss	0 * SIZE(X), %xmm7
+	addq	INCX, X
+#ifdef USE_ABS
+	andps	 %xmm15, %xmm7
+#endif
+	cmpeqss	%xmm0, %xmm7
+
+	movss	0 * SIZE(X), %xmm8
+	addq	INCX, X
+#ifdef USE_ABS
+	andps	 %xmm15, %xmm8
+#endif
+	cmpeqss	%xmm0, %xmm8
+.endm
+#endif
 
 #include "l1param.h"
 
@@ -837,6 +897,7 @@
 	ALIGN_4
 
 .L93:
+#ifndef __APPLE__
   LOAD_AND_COMPARE_TO_MXX %xmm1
   LOAD_AND_COMPARE_TO_MXX %xmm2
   LOAD_AND_COMPARE_TO_MXX %xmm3
@@ -845,7 +906,9 @@
   LOAD_AND_COMPARE_TO_MXX %xmm6
   LOAD_AND_COMPARE_TO_MXX %xmm7
   LOAD_AND_COMPARE_TO_MXX %xmm8
-
+#else
+  LOAD_AND_COMPARE_ON_MAC
+#endif
 	orps	%xmm2, %xmm1
 	orps	%xmm4, %xmm3
 	orps	%xmm6, %xmm5

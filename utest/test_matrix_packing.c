@@ -210,4 +210,55 @@ CTEST(matrix_packing, sgemm_reads_stay_in_bounds)
 }
 #endif
 
+#if defined(BUILD_BFLOAT16) && defined(__linux__) && defined(__x86_64__)
+static bfloat16 mp_bfloat16(float x)
+{
+    union { float f; unsigned int u; } v;
+    v.f = x;
+    return (bfloat16)(v.u >> 16);
+}
+
+/* The same for B, with an even k that is no multiple of 32 and an n that is no
+ * multiple of 16. */
+CTEST(matrix_packing, sbgemm_reads_stay_in_bounds)
+{
+    const int m = 5, n = 21, k = 38;
+    const size_t page = (size_t)sysconf(_SC_PAGESIZE);
+    const size_t bytes = sizeof(bfloat16) * n * k;
+    const size_t body = (bytes + page - 1) / page * page;
+    char *map = (char *)mmap(NULL, body + page, PROT_READ | PROT_WRITE,
+                             MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    bfloat16 *a, *b;
+    float *c;
+    int i, j, q, bad = 0;
+    ASSERT_TRUE(map != (char *)MAP_FAILED);
+    ASSERT_EQUAL(0, mprotect(map + body, page, PROT_NONE));
+    a = (bfloat16 *)malloc(sizeof(bfloat16) * m * k);
+    b = (bfloat16 *)(map + body - bytes);
+    c = (float *)malloc(sizeof(float) * m * n);
+    ASSERT_TRUE(a != NULL && c != NULL);
+    for (i = 0; i < m * k; ++i) {
+        a[i] = mp_bfloat16(i % 7 - 3);
+    }
+    for (i = 0; i < n * k; ++i) {
+        b[i] = mp_bfloat16(i % 5 - 2);
+    }
+    cblas_sbgemm(CblasColMajor, CblasNoTrans, CblasNoTrans, m, n, k,
+                 1, a, m, b, k, 0, c, m);
+    for (j = 0; j < n; ++j) {
+        for (i = 0; i < m; ++i) {
+            float expected = 0;
+            for (q = 0; q < k; ++q) {
+                expected += ((q * m + i) % 7 - 3) * ((j * k + q) % 5 - 2);
+            }
+            bad += c[j * m + i] != expected;
+        }
+    }
+    munmap(map, body + page);
+    free(a);
+    free(c);
+    ASSERT_EQUAL(0, bad);
+}
+#endif
+
 #endif

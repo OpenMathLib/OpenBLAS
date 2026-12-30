@@ -249,6 +249,11 @@ if(MSVC)
   set(CMAKE_SHARED_LINKER_FLAGS_RELEASE "${CMAKE_SHARED_LINKER_FLAGS_RELEASE} /DEBUG /OPT:REF /OPT:ICF")
 endif()
 
+# generate .def for dll on MINGW and BUILD_SHARED_LIBS=ON
+if(MINGW AND BUILD_SHARED_LIBS)
+  set(OpenBLAS_DEF_FILE "${PROJECT_BINARY_DIR}/openblas.def")
+endif()
+
 if (${DYNAMIC_ARCH})
   add_subdirectory(kernel)
   foreach(TARGET_CORE ${DYNAMIC_CORE})
@@ -431,6 +436,11 @@ if(MSVC AND BUILD_SHARED_LIBS)
     # Creates verbose .def file (51KB vs 18KB)
     set_target_properties(${OpenBLAS_LIBNAME}_shared PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS true)
   endif()
+endif()
+
+# Handle MINGW exports
+if(MINGW AND BUILD_SHARED_LIBS)
+  include("${PROJECT_SOURCE_DIR}/cmake/export.cmake")
 endif()
 
 # Set output for libopenblas

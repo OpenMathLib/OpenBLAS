@@ -326,8 +326,18 @@ hheei <hheei@users.noreply.github.com>
   * [2026-08-13] Make the AVX-512 asum/sum kernels independent of buffer alignment
   * [2026-12-03] Fix core name reported for Prescott with DYNAMIC_LIST
 
+* Kevin Ushey <https://github.com/kevinushey>
+  * [2026-12-18] On Windows, allocate the OpenMP thread server's work buffers on first use instead of at startup
+  * [2026-12-18] Fix wrong results and hangs when threads call an OpenMP build at the same time with different OpenMP thread counts
+
 * Jeongkyu Shin <https://github.com/inureyes>
   * [2026-12-24] Fix an out-of-bounds read in the ARM64 8-column SGEMM transpose copy kernel
 
-* Kevin Ushey <https://github.com/kevinushey>
-  * [2026-12-18] Fix wrong results and hangs when threads call an OpenMP build at the same time with different OpenMP thread counts
+* Abdallah Afifi <https://github.com/Abdallah-Afifi>
+  * [2026-12-25] Fix NaN and Inf in the complex RVV NRM2 kernels
+
+* Ayush Raj Singh Parihar <https://github.com/AyushRajSinghParihar>
+  * [2026-12-28] Fix CGEQP3RK and ZGEQP3RK using an unset column norm in the C LAPACK sources
+
+* Xiaoyuan Wang <https://github.com/XiaoyuanWang111>
+  * [2026-12-29] Add AVX-512 STRSM and DTRSM kernels for the 16x4 and 16x2 packing of SkylakeX

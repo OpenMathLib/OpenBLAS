@@ -35,8 +35,8 @@ int CNAME(int transa, int transb, BLASLONG M, BLASLONG N, BLASLONG K, FLOAT alph
      (defined(__clang__) && __clang_major__ >= 9) || \
      defined(_MSC_VER))
 	/* NT/TN/TT (and RowMajor with a transpose, via the argument swap in
-	 * interface/gemm.c): sgemm_small_kernel_template_zen.c, wired up in
-	 * KERNEL.ZEN only. Same size caps as NN. beta == 1 with K < 8 and
+	 * interface/gemm.c): sgemm_small_kernel_template_zen.c.
+	 * ZEN: same size caps as NN. beta == 1 with K < 8 and
 	 * M >= 32 is mostly the C update; there the small kernel measured down
 	 * to 0.6x of the packed path (which skips its beta pass for beta == 1)
 	 * on Zen 4. Above 64^3 interface/gemm.c may use more than one thread
@@ -49,7 +49,23 @@ int CNAME(int transa, int transb, BLASLONG M, BLASLONG N, BLASLONG K, FLOAT alph
 			return 0;
 		return (double)M * (double)N * (double)K <= 64.0 * 64.0 * 64.0;
 #else
-		return 0;
+		/* HASWELL, measured on Raptor Lake (i5-14600K) */
+		if (M > 128 || N > 128 || K > 256)
+			return 0;
+		/* mostly the C update, as on ZEN */
+		if (beta != ZERO && K < 8 && M >= 32)
+			return 0;
+		if (transa != 0) {
+			/* TN/TT copy A into a small buffer. That does not pay off for
+			 * very short K with a tall C, nor (on the E-cores) for a long
+			 * single row of C. */
+			if ((K < 4 && M >= 32) || (M == 1 && N >= 16))
+				return 0;
+			return (double)M * (double)N * (double)K <= 64.0 * 64.0 * 64.0;
+		}
+		/* NT reads A in place: above this it can be slower than the packed
+		 * path when the leading dimensions are 1024 */
+		return (double)M * (double)N * (double)K <= 24.0 * 24.0 * 24.0;
 #endif
 	}
 

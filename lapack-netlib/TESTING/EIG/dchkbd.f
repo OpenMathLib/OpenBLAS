@@ -538,13 +538,16 @@
      $                   KMAGN( MAXTYP ), KMODE( MAXTYP ),
      $                   KTYPE( MAXTYP )
       DOUBLE PRECISION   DUM( 1 ), DUMMA( 1 ), RESULT( 55 )
+      INTEGER            IWC( 40 )
+      DOUBLE PRECISION   DC( 5 ), EC( 4 ), UC( 5, 5 ), VTC( 5, 5 ),
+     $                   WC( 85 )
 *     ..
 *     .. External Functions ..
       DOUBLE PRECISION   DLAMCH, DLARND
       EXTERNAL           DLAMCH, DLARND
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           DBDSVDMR3
+      EXTERNAL           DBDSVDMR3, DLASD0
       EXTERNAL           ALASUM, DBDSDC, DBDSQR, DBDSVDX, DBDT01,
      $                   DBDT02, DBDT03, DBDT04, DCOPY, DGEBRD,
      $                   DGEMM, DLACPY, DLAHD2, DLASET, DLATMR,
@@ -1893,6 +1896,30 @@
 *
   290    CONTINUE
   300 CONTINUE
+*
+*     Force one divide-and-conquer merge with clustered poles.
+*     Loss of relative accuracy in DLASD4 can spoil orthogonality
+*     even when the singular triplets have small residuals.
+      DC = (/ HALF, 0.99999976158130721D0, 1.0000000000001137D0,
+     $        ONE, 0.99999988079071045D0 /)
+      EC = (/ ZERO, 4.7683704451623307D-7, 7.4505805977911899D-9,
+     $        3.6379785894042455D-12 /)
+      CALL DLASET( 'Full', 5, 5, ZERO, ONE, UC, 5 )
+      CALL DLASET( 'Full', 5, 5, ZERO, ONE, VTC, 5 )
+      CALL DLASD0( 5, 0, DC, EC, UC, 5, VTC, 5, 3, IWC, WC, IINFO )
+      IF( IINFO.NE.0 ) THEN
+         WRITE( NOUT, '(A,I6)' ) ' DLASD0: INFO=', IINFO
+         NFAIL = NFAIL + 1
+      ELSE
+         CALL DORT01( 'Columns', 5, 5, UC, 5, WC, 85, TEMP1 )
+         CALL DORT01( 'Rows', 5, 5, VTC, 5, WC, 85, TEMP2 )
+         IF( .NOT.( TEMP1.LT.THRESH .AND. TEMP2.LT.THRESH ) ) THEN
+            WRITE( NOUT, '(A,2G12.4)' )
+     $         ' DLASD0: orthogonality ratios for U, V =', TEMP1, TEMP2
+            NFAIL = NFAIL + 1
+         END IF
+      END IF
+      NTEST = NTEST + 1
 *
 *     Summary
 *

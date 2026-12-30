@@ -446,6 +446,7 @@ static integer c__2 = 2;
 /*     for the whole original matrix stored in A(1:M,1:N). */
 
     kp1 = isamax_(n, &rwork[1], &c__1);
+    maxc2nrm = rwork[kp1];
 
 /*     ==================================================================. */
 
