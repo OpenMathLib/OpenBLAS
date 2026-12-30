@@ -117,6 +117,7 @@ int CNAME(BLASLONG m, BLASLONG n, IFLOAT *a, BLASLONG lda, IFLOAT *b) {
 			_tile_stored(T_nxm, boffset, tail_m * 2);
 			aoffset0 += tail_m;
 			boffset += tail_m * tail_n;
+			i = m2;
 		}
 		if (i < m) {
 			for (int ii = 0; ii < tail_n; ii++) {

@@ -10,6 +10,11 @@ int CNAME(BLASLONG M, BLASLONG N, BLASLONG K, FLOAT alpha, IFLOAT *A, IFLOAT *B,
     BLASLONG n_top = 0;
 #ifdef FP16_NARROW
     IFLOAT alpha16 = (IFLOAT)(alpha);
+
+    // The 32-row blocks join two registers of 16 elements each, so they are only
+    // right when a register holds exactly 16 (VLEN 256). Longer vectors take the
+    // 16-row blocks instead.
+    const BLASLONG m32 = __riscv_vsetvlmax_e16m1() == 16 ? M/32 : 0;
 #endif
 
     // -- MAIN PASS
@@ -18,7 +23,7 @@ int CNAME(BLASLONG M, BLASLONG N, BLASLONG K, FLOAT alpha, IFLOAT *A, IFLOAT *B,
 #ifdef FP16_NARROW
         BLASLONG gvl = __riscv_vsetvl_e16m2(32);
 
-        for (BLASLONG i=0; i<M/32; i+=1) {
+        for (BLASLONG i=0; i<m32; i+=1) {
             BLASLONG ai=m_top*K;
             BLASLONG bi=n_top*K;
 
@@ -109,7 +114,7 @@ int CNAME(BLASLONG M, BLASLONG N, BLASLONG K, FLOAT alpha, IFLOAT *A, IFLOAT *B,
             m_top += 32;
         }
 
-        if (M & 16) {
+        for (BLASLONG i=m32*2; i<M/16; i+=1) {
           gvl = __riscv_vsetvl_e16m1(16);
 #else
         BLASLONG gvl = __riscv_vsetvl_e16m1(16);
@@ -677,7 +682,7 @@ int CNAME(BLASLONG M, BLASLONG N, BLASLONG K, FLOAT alpha, IFLOAT *A, IFLOAT *B,
 #ifdef FP16_NARROW
         gvl = __riscv_vsetvl_e16m2(32);
 
-        for (BLASLONG i=0; i<M/32; i+=1) {
+        for (BLASLONG i=0; i<m32; i+=1) {
             BLASLONG ai=m_top*K;
             BLASLONG bi=n_top*K;
 
@@ -736,7 +741,7 @@ int CNAME(BLASLONG M, BLASLONG N, BLASLONG K, FLOAT alpha, IFLOAT *A, IFLOAT *B,
             m_top += 32;
         }
 
-        if (M & 16) {
+        for (BLASLONG i=m32*2; i<M/16; i+=1) {
           gvl = __riscv_vsetvl_e16m1(16);
 #else
         gvl = __riscv_vsetvl_e16m1(16);
@@ -1110,7 +1115,7 @@ int CNAME(BLASLONG M, BLASLONG N, BLASLONG K, FLOAT alpha, IFLOAT *A, IFLOAT *B,
 #ifdef FP16_NARROW
         gvl = __riscv_vsetvl_e16m2(32);
 
-        for (BLASLONG i=0; i<M/32; i+=1) {
+        for (BLASLONG i=0; i<m32; i+=1) {
             BLASLONG ai=m_top*K;
             BLASLONG bi=n_top*K;
 
@@ -1154,7 +1159,7 @@ int CNAME(BLASLONG M, BLASLONG N, BLASLONG K, FLOAT alpha, IFLOAT *A, IFLOAT *B,
             m_top += 32;
         }
 
-        if (M & 16) {
+        for (BLASLONG i=m32*2; i<M/16; i+=1) {
           gvl = __riscv_vsetvl_e16m1(16);
 #else
         gvl = __riscv_vsetvl_e16m1(16);
@@ -1427,7 +1432,7 @@ int CNAME(BLASLONG M, BLASLONG N, BLASLONG K, FLOAT alpha, IFLOAT *A, IFLOAT *B,
 #ifdef FP16_NARROW
         gvl = __riscv_vsetvl_e16m2(32);
 
-        for (BLASLONG i=0; i<M/32; i+=1) {
+        for (BLASLONG i=0; i<m32; i+=1) {
             BLASLONG ai=m_top*K;
             BLASLONG bi=n_top*K;
             _Float16 B0 = B[bi+0];
@@ -1464,7 +1469,7 @@ int CNAME(BLASLONG M, BLASLONG N, BLASLONG K, FLOAT alpha, IFLOAT *A, IFLOAT *B,
             m_top += 32;
         }
 
-        if (M & 16) {
+        for (BLASLONG i=m32*2; i<M/16; i+=1) {
           gvl = __riscv_vsetvl_e16m1(16);
 #else
         gvl = __riscv_vsetvl_e16m1(16);
