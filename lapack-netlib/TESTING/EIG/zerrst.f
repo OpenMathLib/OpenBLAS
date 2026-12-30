@@ -59,6 +59,7 @@
 *
 *  =====================================================================
       SUBROUTINE ZERRST( PATH, NUNIT )
+      IMPLICIT NONE
 *
 *  -- LAPACK test routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -77,7 +78,7 @@
 *     ..
 *     .. Local Scalars ..
       CHARACTER*2        C2
-      INTEGER            I, INFO, J, M, N, NT
+      INTEGER            I, INFO, J, M, N, NT, LWE
 *     ..
 *     .. Local Arrays ..
       INTEGER            I1( NMAX ), I2( NMAX ), I3( NMAX ), IW( LIW )
@@ -98,7 +99,8 @@
      $                   ZUNGTR, ZUNMTR, ZUPGTR, ZUPMTR, ZHETD2,
      $                   ZHEEVD_2STAGE, ZHEEVR_2STAGE, ZHEEVX_2STAGE,
      $                   ZHEEV_2STAGE, ZHBEV_2STAGE, ZHBEVD_2STAGE,
-     $                   ZHBEVX_2STAGE, ZHETRD_2STAGE
+     $                   ZHBEVX_2STAGE, ZHETRD_2STAGE,
+     $                   ZHETRD_HE2HB, ZHETRD_HB2ST
 *     ..
 *     .. Scalars in Common ..
       LOGICAL            LERR, OK
@@ -110,7 +112,7 @@
       COMMON             / SRNAMC / SRNAMT
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          DBLE
+      INTRINSIC          DBLE, INT
 *     ..
 *     .. Executable Statements ..
 *
@@ -532,9 +534,13 @@
          CALL ZHEEVD_2STAGE( 'N', 'U', 1, A, 1, X, W, 1,
      $                              RW, 0, IW, 1, INFO )
          CALL CHKXER( 'ZHEEVD_2STAGE', INFOT, NOUT, LERR, OK )
+*        Query the thread-dependent LWORK before testing LRWORK.
+         CALL ZHEEVD_2STAGE( 'N', 'U', 2, A, 2, X, W, -1,
+     $                        RW, 2, IW, 1, INFO )
+         LWE = INT( W( 1 ) )
          INFOT = 10
-         CALL ZHEEVD_2STAGE( 'N', 'U', 2, A, 2, X, W, 25,
-     $                              RW, 1, IW, 1, INFO )
+         CALL ZHEEVD_2STAGE( 'N', 'U', 2, A, 2, X, W, LWE,
+     $                        RW, 1, IW, 1, INFO )
          CALL CHKXER( 'ZHEEVD_2STAGE', INFOT, NOUT, LERR, OK )
 *         INFOT = 10
 *         CALL ZHEEVD_2STAGE( 'V', 'U', 2, A, 2, X, W, 8,
