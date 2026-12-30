@@ -20,6 +20,19 @@ SSYMV_U_KERNEL = ssymv_U.c
 DSYMV_L_KERNEL = dsymv_L.c
 DSYMV_U_KERNEL = dsymv_U.c
 
+CSYMV_L_KERNEL = zsymv_haswell.c
+CSYMV_U_KERNEL = zsymv_haswell.c
+ZSYMV_L_KERNEL = zsymv_haswell.c
+ZSYMV_U_KERNEL = zsymv_haswell.c
+CHEMV_L_KERNEL = zsymv_haswell.c
+CHEMV_U_KERNEL = zsymv_haswell.c
+CHEMV_V_KERNEL = zsymv_haswell.c
+CHEMV_M_KERNEL = zsymv_haswell.c
+ZHEMV_L_KERNEL = zsymv_haswell.c
+ZHEMV_U_KERNEL = zsymv_haswell.c
+ZHEMV_V_KERNEL = zsymv_haswell.c
+ZHEMV_M_KERNEL = zsymv_haswell.c
+
 SDOTKERNEL = sdot.c
 DDOTKERNEL = ddot.c
 CDOTKERNEL = cdot.c
