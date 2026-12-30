@@ -334,3 +334,6 @@ hheei <hheei@users.noreply.github.com>
 
 * Ayush Raj Singh Parihar <https://github.com/AyushRajSinghParihar>
   * [2026-12-28] Fix CGEQP3RK and ZGEQP3RK using an unset column norm in the C LAPACK sources
+
+* Xiaoyuan Wang <https://github.com/XiaoyuanWang111>
+  * [2026-12-29] Add AVX-512 STRSM and DTRSM kernels for the 16x4 and 16x2 packing of SkylakeX
