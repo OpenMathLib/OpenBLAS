@@ -20,6 +20,19 @@ SSYMV_U_KERNEL = ssymv_U.c
 DSYMV_L_KERNEL = dsymv_L.c
 DSYMV_U_KERNEL = dsymv_U.c
 
+CSYMV_L_KERNEL = zsymv_haswell.c
+CSYMV_U_KERNEL = zsymv_haswell.c
+ZSYMV_L_KERNEL = zsymv_haswell.c
+ZSYMV_U_KERNEL = zsymv_haswell.c
+CHEMV_L_KERNEL = zsymv_haswell.c
+CHEMV_U_KERNEL = zsymv_haswell.c
+CHEMV_V_KERNEL = zsymv_haswell.c
+CHEMV_M_KERNEL = zsymv_haswell.c
+ZHEMV_L_KERNEL = zsymv_haswell.c
+ZHEMV_U_KERNEL = zsymv_haswell.c
+ZHEMV_V_KERNEL = zsymv_haswell.c
+ZHEMV_M_KERNEL = zsymv_haswell.c
+
 SDOTKERNEL = sdot.c
 DDOTKERNEL = ddot.c
 CDOTKERNEL = cdot.c
@@ -88,15 +101,15 @@ DTRSMKERNEL_LT	= ../generic/trsm_kernel_LT.c
 DTRSMKERNEL_RN	= dtrsm_kernel_RN_haswell.c
 DTRSMKERNEL_RT	= ../generic/trsm_kernel_RT.c
 
-CTRSMKERNEL_LN	= ../generic/trsm_kernel_LN.c
-CTRSMKERNEL_LT	= ../generic/trsm_kernel_LT.c
-CTRSMKERNEL_RN	= ../generic/trsm_kernel_RN.c
-CTRSMKERNEL_RT	= ../generic/trsm_kernel_RT.c
+CTRSMKERNEL_LN	= ztrsm_kernel_Mx2_haswell.c
+CTRSMKERNEL_LT	= ztrsm_kernel_Mx2_haswell.c
+CTRSMKERNEL_RN	= ztrsm_kernel_Mx2_haswell.c
+CTRSMKERNEL_RT	= ztrsm_kernel_Mx2_haswell.c
 
-ZTRSMKERNEL_LN	= ../generic/trsm_kernel_LN.c
-ZTRSMKERNEL_LT	= ../generic/trsm_kernel_LT.c
-ZTRSMKERNEL_RN	= ../generic/trsm_kernel_RN.c
-ZTRSMKERNEL_RT	= ../generic/trsm_kernel_RT.c
+ZTRSMKERNEL_LN	= ztrsm_kernel_Mx2_haswell.c
+ZTRSMKERNEL_LT	= ztrsm_kernel_Mx2_haswell.c
+ZTRSMKERNEL_RN	= ztrsm_kernel_Mx2_haswell.c
+ZTRSMKERNEL_RT	= ztrsm_kernel_Mx2_haswell.c
 
 CGEMM3MKERNEL    =  cgemm3m_kernel_8x4_haswell.c
 ZGEMM3MKERNEL    =  zgemm3m_kernel_4x4_haswell.c
@@ -107,6 +120,12 @@ DASUMKERNEL = dasum.c
 SGEMM_SMALL_M_PERMIT = sgemm_small_kernel_permit_zen.c
 SGEMM_SMALL_K_NN = sgemm_small_kernel_nn_zen.c
 SGEMM_SMALL_K_B0_NN = sgemm_small_kernel_nn_zen.c
+SGEMM_SMALL_K_NT = sgemm_small_kernel_nt_zen.c
+SGEMM_SMALL_K_B0_NT = sgemm_small_kernel_nt_zen.c
+SGEMM_SMALL_K_TN = sgemm_small_kernel_tn_zen.c
+SGEMM_SMALL_K_B0_TN = sgemm_small_kernel_tn_zen.c
+SGEMM_SMALL_K_TT = sgemm_small_kernel_tt_zen.c
+SGEMM_SMALL_K_B0_TT = sgemm_small_kernel_tt_zen.c
 
 SROTKERNEL = srot.c
 DROTKERNEL = drot.c

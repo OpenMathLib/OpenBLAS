@@ -202,7 +202,6 @@
 	fldz
 	movl	MIN_N,%eax
 	fldz
-	FLD	(%esi)			#  bt1 = *(b_offset + 0)
 	sarl	$1, %eax
 	jle	.L64
 	ALIGN_3
@@ -211,6 +210,8 @@
 #ifdef PENTIUM4
        prefetchnta	16 * SIZE(%esi)
 #endif
+
+	FLD	 0 * SIZE(%esi)		# bt1  = *(b_offset + 0)
 
 	FLD	 0 * SIZE(%edx)		# at1  = *(a_offset + 0)
 	fmul	%st(1), %st		# at1 *= bt1
@@ -253,7 +254,6 @@
 
 	FMUL	 1 * SIZE(%edx)		# bt1 *= *(a_offset + 1)
 	faddp	%st, %st(4)		# ct4 += bt1
-	FLD	 2 * SIZE(%esi)		# bt1  = *(b_offset + 2)
 
 	addl	$2 * SIZE, %esi		# b_offset += 2
 	addl	%ebx,  %edx		# a_offset += lda
@@ -268,6 +268,8 @@
 	ALIGN_2
 
 .L71:
+	FLD	 0 * SIZE(%esi)		# bt1  = *(b_offset + 0)
+
 	FLD	 0 * SIZE(%edx)		# at1  = *(a_offset + 0)
 	fmul	%st(1), %st		# at1 *= bt1
 	faddp	%st, %st(2)		# ct1 += at1
@@ -286,17 +288,9 @@
 
 	FMUL	 1 * SIZE(%edx)		# bt1 *= *(a_offset + 1)
 	faddp	%st, %st(4)		# ct4 += bt1
-	fldz
 	ALIGN_2
 
 .L70:
-#ifndef C_SUN
-	ffreep	%st(0)
-#else
-	.byte	0xdf
-	.byte	0xc0
-#endif
-
 #ifndef XCONJ
 #ifndef CONJ
 	fsubp	%st, %st(3)

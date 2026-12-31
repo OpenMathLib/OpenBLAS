@@ -1029,10 +1029,11 @@ static char *corename[] = {
 
 char *gotoblas_corename(void) {
 
+  /* with DYNAMIC_LIST, older targets that are not in the list are aliases of PRESCOTT, so test for that first */
+  if (gotoblas == &gotoblas_PRESCOTT)     return corename[ 4];
   if (gotoblas == &gotoblas_KATMAI)       return corename[ 1];
   if (gotoblas == &gotoblas_COPPERMINE)   return corename[ 2];
   if (gotoblas == &gotoblas_NORTHWOOD)    return corename[ 3];
-  if (gotoblas == &gotoblas_PRESCOTT)     return corename[ 4];
   if (gotoblas == &gotoblas_BANIAS)       return corename[ 5];
   if (gotoblas == &gotoblas_ATOM)
 #ifdef DYNAMIC_OLDER

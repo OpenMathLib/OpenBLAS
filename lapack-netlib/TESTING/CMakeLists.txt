@@ -204,6 +204,7 @@ endif()
 
 if(WIN32)
 FILE(WRITE ${CMAKE_CURRENT_BINARY_DIR}/test_helper.ps1
+"[Console]::InputEncoding = New-Object Text.UTF8Encoding $false\n"
 "if (Test-Path $args[2]) { Remove-Item -Force $args[2] } \n"
 "$ErrorActionPreference = \"Stop\"\n"
 "Get-Content $args[1] | & \"$($args[0]).exe\" | Out-File $args[2]\n"

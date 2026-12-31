@@ -408,7 +408,9 @@ int /* Main program */ main(void)
     }
 /*     Read the flag that directs rewinding of the snapshot file. */
    fgets(line,80,stdin);
-   sscanf(line,"%d",&rewi);
+   sscanf(line,"%c",&tmpchar);
+   rewi=FALSE_;
+   if (tmpchar=='T')rewi=TRUE_;
    rewi = rewi && trace;
 /*     Read the flag that directs stopping on any failure. */
    fgets(line,80,stdin);
@@ -420,7 +422,7 @@ int /* Main program */ main(void)
    tsterr=FALSE_;
    if (tmpchar=='T')tsterr=TRUE_;
    fgets(line,80,stdin);
-   sscanf(line,"%d",&layout);
+   sscanf(line,BIFS,&layout);
    fgets(line,80,stdin);
    sscanf(line,"%f",&thresh);
 
@@ -776,11 +778,13 @@ L190:
 
 L210:
     printf("\n****** FATAL ERROR - TESTS ABANDONED ******\n");
+    fatal = TRUE_;
     goto L230;
 
 L220:
     printf("AMEND DATA FILE OR INCREASE ARRAY SIZES IN PROGRAM\n");
     printf("****** TESTS ABANDONED ******\n");
+    fatal = TRUE_;
 L230:
     if (trace) {
 /*	cl__1.cerr = 0;
@@ -793,7 +797,7 @@ L230:
     cl__1.csta = 0;
     f_clos(&cl__1);
     s_stop("", (ftnlen)0);*/
-     exit(0);
+     exit(fatal ? 1 : 0);
 
 /*     End of CBLAT3. */
 
@@ -3901,6 +3905,8 @@ real sdiff_(real *x, real *y)
 {
     /* System generated locals */
     real ret_val;
+    /* volatile, as the x87 FPU would compare in extended precision if this is inlined */
+    volatile real x__ = *x, y__ = *y;
 
 
 /*  Auxiliary routine for test program for Level 3 Blas. */
@@ -3911,7 +3917,7 @@ real sdiff_(real *x, real *y)
 /*     Jeremy Du Croz, Numerical Algorithms Group Ltd. */
 /*     Sven Hammarling, Numerical Algorithms Group Ltd. */
 
-    ret_val = *x - *y;
+    ret_val = x__ - y__;
     return ret_val;
 
 /*     End of SDIFF. */

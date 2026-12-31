@@ -216,8 +216,6 @@
 
 	movl	XP, %esi
 
-	FLD	(%esi)			#  bt1 = *(b_offset + 0)
-
 	movl	MIN_M, %eax
 	sarl	$1,    %eax
 	jle	.L64
@@ -230,6 +228,8 @@
        prefetcht0	PRESIZE * SIZE(%ebx)
        prefetcht0	PRESIZE * SIZE(%esi)
 #endif
+
+	FLD	 0 * SIZE(%esi)		# bt1  = *(b_offset + 0)
 
 	FLD	 0 * SIZE(%ebx)		# at1  = *(a_offset + 0)
 	fmul	%st(1), %st			# at1 *= bt1
@@ -269,7 +269,6 @@
 
 	FMUL	 3 * SIZE(%ebx)		# bt1 *= *(a_offset + 1)
 	faddp	%st, %st(4)		# ct4 += bt1
-	FLD	 4 * SIZE(%esi)		# bt1  = *(b_offset + 1)
 
 	addl	$4 * SIZE, %esi
 	addl	$4 * SIZE, %ebx
@@ -284,6 +283,8 @@
 	ALIGN_3
 
 .L71:
+	FLD	 0 * SIZE(%esi)		# bt1  = *(b_offset + 0)
+
 	FLD	 0 * SIZE(%ebx)		# at1  = *(a_offset + 0)
 	fmul	%st(1), %st		# at1 *= bt1
 	faddp	%st, %st(2)		# ct1 += at1
@@ -302,17 +303,9 @@
 
 	FMUL	 1 * SIZE(%ebx)		# bt1 *= *(a_offset + 1)
 	faddp	%st, %st(4)		# ct4 += bt1
-	fldz
 	ALIGN_3
 
 .L70:
-#ifndef C_SUN
-	ffreep	%st(0)
-#else
-	.byte	0xdf
-	.byte	0xc0
-#endif
-
 #ifndef XCONJ
 #ifndef CONJ
 	fsubp	%st, %st(3)

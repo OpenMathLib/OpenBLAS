@@ -60,6 +60,9 @@ function (build_core TARGET_CORE KDIR TSUFFIX KERNEL_DEFINITIONS)
           GenerateNamedObjects("${KERNELDIR}/cpuid_win.c" "" "" false "" "" true)
         endif()
         endif ()
+        if (ARM64)
+          GenerateNamedObjects("${KERNELDIR}/nrm2_range.c" "" "" false "" "" true)
+        endif ()
 
         # don't use float type name mangling here
         GenerateNamedObjects("${KERNELDIR}/${LSAME_KERNEL}" "F_INTERFACE" "lsame" false "" "" true "")
@@ -266,7 +269,7 @@ function (build_core TARGET_CORE KDIR TSUFFIX KERNEL_DEFINITIONS)
     if (ARM64)
        set(USE_DIRECT_SSYMM true)
     endif()
-    if (UC_KERNEL_CORE MATCHES ARMV9SME OR UC_KERNEL_CORE MATCHES VORTEXM4)
+    if (UC_KERNEL_CORE MATCHES ARMV9SME OR (UC_KERNEL_CORE MATCHES VORTEXM4 AND VORTEXM4_SME))
           set (HAVE_SME true)
     endif ()
 

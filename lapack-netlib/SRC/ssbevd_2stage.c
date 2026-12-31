@@ -220,21 +220,6 @@ typedef struct Namelist Namelist;
 //#define mymaxloc_(w,s,e,n) {if (sizeof(*(w)) == sizeof(double)) dmaxloc_((w),*(s),*(e),n); else dmaxloc_((w),*(s),*(e),n);}
 #define mymaxloc(w,s,e,n) {dmaxloc_(w,*(s),*(e),n)}
 
-/* procedure parameter types for -A and -C++ */
-
-
-#ifdef __cplusplus
-typedef logical (*L_fp)(...);
-#else
-typedef logical (*L_fp)();
-#endif
-/*  -- translated by f2c (version 20000121).
-   You must link the resulting object file with the libraries:
-	-lf2c -lm   (in that order)
-*/
-
-
-
 
 /* Table of constant values */
 
@@ -246,239 +231,6 @@ static real c_b21 = 1.f;
 static real c_b29 = 0.f;
 static integer c__1 = 1;
 
-/* > \brief <b> SSBEVD_2STAGE computes the eigenvalues and, optionally, the left and/or right eigenvectors for
- OTHER matrices</b> */
-
-/*  @generated from dsbevd_2stage.f, fortran d -> s, Sat Nov  5 23:58:03 2016 */
-
-/*  =========== DOCUMENTATION =========== */
-
-/* Online html documentation available at */
-/*            http://www.netlib.org/lapack/explore-html/ */
-
-/* > \htmlonly */
-/* > Download SSBEVD_2STAGE + dependencies */
-/* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/ssbevd_
-2stage.f"> */
-/* > [TGZ]</a> */
-/* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.zip?format=zip&filename=/lapack/lapack_routine/ssbevd_
-2stage.f"> */
-/* > [ZIP]</a> */
-/* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/ssbevd_
-2stage.f"> */
-/* > [TXT]</a> */
-/* > \endhtmlonly */
-
-/*  Definition: */
-/*  =========== */
-
-/*       SUBROUTINE SSBEVD_2STAGE( JOBZ, UPLO, N, KD, AB, LDAB, W, Z, LDZ, */
-/*                                 WORK, LWORK, IWORK, LIWORK, INFO ) */
-
-/*       IMPLICIT NONE */
-
-/*       CHARACTER          JOBZ, UPLO */
-/*       INTEGER            INFO, KD, LDAB, LDZ, LIWORK, LWORK, N */
-/*       INTEGER            IWORK( * ) */
-/*       REAL               AB( LDAB, * ), W( * ), WORK( * ), Z( LDZ, * ) */
-
-
-/* > \par Purpose: */
-/*  ============= */
-/* > */
-/* > \verbatim */
-/* > */
-/* > SSBEVD_2STAGE computes all the eigenvalues and, optionally, eigenvectors of */
-/* > a real symmetric band matrix A using the 2stage technique for */
-/* > the reduction to tridiagonal. If eigenvectors are desired, it uses */
-/* > a divide and conquer algorithm. */
-/* > */
-/* > The divide and conquer algorithm makes very mild assumptions about */
-/* > floating point arithmetic. It will work on machines with a guard */
-/* > digit in add/subtract, or on those binary machines without guard */
-/* > digits which subtract like the Cray X-MP, Cray Y-MP, Cray C-90, or */
-/* > Cray-2. It could conceivably fail on hexadecimal or decimal machines */
-/* > without guard digits, but we know of none. */
-/* > \endverbatim */
-
-/*  Arguments: */
-/*  ========== */
-
-/* > \param[in] JOBZ */
-/* > \verbatim */
-/* >          JOBZ is CHARACTER*1 */
-/* >          = 'N':  Compute eigenvalues only; */
-/* >          = 'V':  Compute eigenvalues and eigenvectors. */
-/* >                  Not available in this release. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] UPLO */
-/* > \verbatim */
-/* >          UPLO is CHARACTER*1 */
-/* >          = 'U':  Upper triangle of A is stored; */
-/* >          = 'L':  Lower triangle of A is stored. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] N */
-/* > \verbatim */
-/* >          N is INTEGER */
-/* >          The order of the matrix A.  N >= 0. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] KD */
-/* > \verbatim */
-/* >          KD is INTEGER */
-/* >          The number of superdiagonals of the matrix A if UPLO = 'U', */
-/* >          or the number of subdiagonals if UPLO = 'L'.  KD >= 0. */
-/* > \endverbatim */
-/* > */
-/* > \param[in,out] AB */
-/* > \verbatim */
-/* >          AB is REAL array, dimension (LDAB, N) */
-/* >          On entry, the upper or lower triangle of the symmetric band */
-/* >          matrix A, stored in the first KD+1 rows of the array.  The */
-/* >          j-th column of A is stored in the j-th column of the array AB */
-/* >          as follows: */
-/* >          if UPLO = 'U', AB(kd+1+i-j,j) = A(i,j) for f2cmax(1,j-kd)<=i<=j; */
-/* >          if UPLO = 'L', AB(1+i-j,j)    = A(i,j) for j<=i<=f2cmin(n,j+kd). */
-/* > */
-/* >          On exit, AB is overwritten by values generated during the */
-/* >          reduction to tridiagonal form.  If UPLO = 'U', the first */
-/* >          superdiagonal and the diagonal of the tridiagonal matrix T */
-/* >          are returned in rows KD and KD+1 of AB, and if UPLO = 'L', */
-/* >          the diagonal and first subdiagonal of T are returned in the */
-/* >          first two rows of AB. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] LDAB */
-/* > \verbatim */
-/* >          LDAB is INTEGER */
-/* >          The leading dimension of the array AB.  LDAB >= KD + 1. */
-/* > \endverbatim */
-/* > */
-/* > \param[out] W */
-/* > \verbatim */
-/* >          W is REAL array, dimension (N) */
-/* >          If INFO = 0, the eigenvalues in ascending order. */
-/* > \endverbatim */
-/* > */
-/* > \param[out] Z */
-/* > \verbatim */
-/* >          Z is REAL array, dimension (LDZ, N) */
-/* >          If JOBZ = 'V', then if INFO = 0, Z contains the orthonormal */
-/* >          eigenvectors of the matrix A, with the i-th column of Z */
-/* >          holding the eigenvector associated with W(i). */
-/* >          If JOBZ = 'N', then Z is not referenced. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] LDZ */
-/* > \verbatim */
-/* >          LDZ is INTEGER */
-/* >          The leading dimension of the array Z.  LDZ >= 1, and if */
-/* >          JOBZ = 'V', LDZ >= f2cmax(1,N). */
-/* > \endverbatim */
-/* > */
-/* > \param[out] WORK */
-/* > \verbatim */
-/* >          WORK is REAL array, dimension LWORK */
-/* >          On exit, if INFO = 0, WORK(1) returns the optimal LWORK. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] LWORK */
-/* > \verbatim */
-/* >          LWORK is INTEGER */
-/* >          The length of the array WORK. LWORK >= 1, when N <= 1; */
-/* >          otherwise */
-/* >          If JOBZ = 'N' and N > 1, LWORK must be queried. */
-/* >                                   LWORK = MAX(1, dimension) where */
-/* >                                   dimension = (2KD+1)*N + KD*NTHREADS + N */
-/* >                                   where KD is the size of the band. */
-/* >                                   NTHREADS is the number of threads used when */
-/* >                                   openMP compilation is enabled, otherwise =1. */
-/* >          If JOBZ = 'V' and N > 1, LWORK must be queried. Not yet available. */
-/* > */
-/* >          If LWORK = -1, then a workspace query is assumed; the routine */
-/* >          only calculates the optimal sizes of the WORK and IWORK */
-/* >          arrays, returns these values as the first entries of the WORK */
-/* >          and IWORK arrays, and no error message related to LWORK or */
-/* >          LIWORK is issued by XERBLA. */
-/* > \endverbatim */
-/* > */
-/* > \param[out] IWORK */
-/* > \verbatim */
-/* >          IWORK is INTEGER array, dimension (MAX(1,LIWORK)) */
-/* >          On exit, if INFO = 0, IWORK(1) returns the optimal LIWORK. */
-/* > \endverbatim */
-/* > */
-/* > \param[in] LIWORK */
-/* > \verbatim */
-/* >          LIWORK is INTEGER */
-/* >          The dimension of the array IWORK. */
-/* >          If JOBZ  = 'N' or N <= 1, LIWORK must be at least 1. */
-/* >          If JOBZ  = 'V' and N > 2, LIWORK must be at least 3 + 5*N. */
-/* > */
-/* >          If LIWORK = -1, then a workspace query is assumed; the */
-/* >          routine only calculates the optimal sizes of the WORK and */
-/* >          IWORK arrays, returns these values as the first entries of */
-/* >          the WORK and IWORK arrays, and no error message related to */
-/* >          LWORK or LIWORK is issued by XERBLA. */
-/* > \endverbatim */
-/* > */
-/* > \param[out] INFO */
-/* > \verbatim */
-/* >          INFO is INTEGER */
-/* >          = 0:  successful exit */
-/* >          < 0:  if INFO = -i, the i-th argument had an illegal value */
-/* >          > 0:  if INFO = i, the algorithm failed to converge; i */
-/* >                off-diagonal elements of an intermediate tridiagonal */
-/* >                form did not converge to zero. */
-/* > \endverbatim */
-
-/*  Authors: */
-/*  ======== */
-
-/* > \author Univ. of Tennessee */
-/* > \author Univ. of California Berkeley */
-/* > \author Univ. of Colorado Denver */
-/* > \author NAG Ltd. */
-
-/* > \date November 2017 */
-
-/* > \ingroup realOTHEReigen */
-
-/* > \par Further Details: */
-/*  ===================== */
-/* > */
-/* > \verbatim */
-/* > */
-/* >  All details about the 2stage techniques are available in: */
-/* > */
-/* >  Azzam Haidar, Hatem Ltaief, and Jack Dongarra. */
-/* >  Parallel reduction to condensed forms for symmetric eigenvalue problems */
-/* >  using aggregated fine-grained and memory-aware kernels. In Proceedings */
-/* >  of 2011 International Conference for High Performance Computing, */
-/* >  Networking, Storage and Analysis (SC '11), New York, NY, USA, */
-/* >  Article 8 , 11 pages. */
-/* >  http://doi.acm.org/10.1145/2063384.2063394 */
-/* > */
-/* >  A. Haidar, J. Kurzak, P. Luszczek, 2013. */
-/* >  An improved parallel singular value algorithm and its implementation */
-/* >  for multicore hardware, In Proceedings of 2013 International Conference */
-/* >  for High Performance Computing, Networking, Storage and Analysis (SC '13). */
-/* >  Denver, Colorado, USA, 2013. */
-/* >  Article 90, 12 pages. */
-/* >  http://doi.acm.org/10.1145/2503210.2503292 */
-/* > */
-/* >  A. Haidar, R. Solca, S. Tomov, T. Schulthess and J. Dongarra. */
-/* >  A novel hybrid CPU-GPU generalized eigensolver for electronic structure */
-/* >  calculations based on fine-grained memory aware tasks. */
-/* >  International Journal of High Performance Computing Applications. */
-/* >  Volume 28 Issue 2, Pages 196-209, May 2014. */
-/* >  http://hpc.sagepub.com/content/28/2/196 */
-/* > */
-/* > \endverbatim */
-
-/*  ===================================================================== */
 /* Subroutine */ void ssbevd_2stage_(char *jobz, char *uplo, integer *n, 
 	integer *kd, real *ab, integer *ldab, real *w, real *z__, integer *
 	ldz, real *work, integer *lwork, integer *iwork, integer *liwork, 
@@ -489,6 +241,8 @@ static integer c__1 = 1;
     real r__1;
 
     /* Local variables */
+    integer ib;
+    real eps;
     integer inde;
     extern integer ilaenv2stage_(integer *, char *, char *, integer *, 
 	    integer *, integer *, integer *);
@@ -506,7 +260,7 @@ static integer c__1 = 1;
     logical lower;
     integer lwtrd;
     logical wantz;
-    integer indwk2, ib, llwrk2, iscale;
+    integer indwk2, llwrk2, iscale;
     extern real slamch_(char *);
     real safmin;
     extern /* Subroutine */ void xerbla_(char *, integer *, ftnlen);
@@ -522,15 +276,14 @@ static integer c__1 = 1;
     integer llwork;
     real smlnum;
     logical lquery;
-    real eps;
+    extern real sroundup_lwork__(integer *);
     integer indhous;
 
 
 
-/*  -- LAPACK driver routine (version 3.8.0) -- */
+/*  -- LAPACK driver routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     November 2017 */
 
 
 /*  ===================================================================== */
@@ -540,11 +293,11 @@ static integer c__1 = 1;
 
     /* Parameter adjustments */
     ab_dim1 = *ldab;
-    ab_offset = 1 + ab_dim1 * 1;
+    ab_offset = 1 + ab_dim1;
     ab -= ab_offset;
     --w;
     z_dim1 = *ldz;
-    z_offset = 1 + z_dim1 * 1;
+    z_offset = 1 + z_dim1;
     z__ -= z_offset;
     --work;
     --iwork;
@@ -584,12 +337,12 @@ static integer c__1 = 1;
 	*info = -4;
     } else if (*ldab < *kd + 1) {
 	*info = -6;
-    } else if (*ldz < 1 || (wantz && *ldz < *n)) {
+    } else if (*ldz < 1 || wantz && *ldz < *n) {
 	*info = -9;
     }
 
     if (*info == 0) {
-	work[1] = (real) lwmin;
+	work[1] = sroundup_lwork__(&lwmin);
 	iwork[1] = liwmin;
 
 	if (*lwork < lwmin && ! lquery) {
@@ -614,7 +367,11 @@ static integer c__1 = 1;
     }
 
     if (*n == 1) {
-	w[1] = ab[ab_dim1 + 1];
+	if (lower) {
+	    w[1] = ab[ab_dim1 + 1];
+	} else {
+	    w[1] = ab[*kd + 1 + ab_dim1];
+	}
 	if (wantz) {
 	    z__[z_dim1 + 1] = 1.f;
 	}
@@ -682,7 +439,7 @@ static integer c__1 = 1;
 	sscal_(n, &r__1, &w[1], &c__1);
     }
 
-    work[1] = (real) lwmin;
+    work[1] = sroundup_lwork__(&lwmin);
     iwork[1] = liwmin;
     return;
 

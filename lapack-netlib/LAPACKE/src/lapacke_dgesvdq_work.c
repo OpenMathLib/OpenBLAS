@@ -32,7 +32,7 @@
 
 #include "lapacke_utils.h"
 
-lapack_int LAPACKE_dgesvdq_work( int matrix_layout, char joba, char jobp,
+lapack_int API_SUFFIX(LAPACKE_dgesvdq_work)( int matrix_layout, char joba, char jobp,
                            char jobr, char jobu, char jobv,
                            lapack_int m, lapack_int n, double* a,
                            lapack_int lda, double* s, double* u, lapack_int ldu,
@@ -56,17 +56,17 @@ lapack_int LAPACKE_dgesvdq_work( int matrix_layout, char joba, char jobp,
         lapack_int nrows_v;
         lapack_int ncols_v;
 
-        if( LAPACKE_lsame( jobu, 'a' ) ) {
+        if( API_SUFFIX(LAPACKE_lsame)( jobu, 'a' ) ) {
            nrows_u = m;
            ncols_u = m;
         }
-        else if( LAPACKE_lsame( jobu, 's' ) ||
-                LAPACKE_lsame( jobu, 'u' ) ||
-                LAPACKE_lsame( jobu, 'r' ) ) {
+        else if( API_SUFFIX(LAPACKE_lsame)( jobu, 's' ) ||
+                API_SUFFIX(LAPACKE_lsame)( jobu, 'u' ) ||
+                API_SUFFIX(LAPACKE_lsame)( jobu, 'r' ) ) {
            nrows_u = m;
            ncols_u = n;
         }
-        else if( LAPACKE_lsame( jobu, 'f' ) ) {
+        else if( API_SUFFIX(LAPACKE_lsame)( jobu, 'f' ) ) {
            nrows_u = n;
            ncols_u = n;
         } else {
@@ -75,10 +75,10 @@ lapack_int LAPACKE_dgesvdq_work( int matrix_layout, char joba, char jobp,
         }
 
         /* in the case joba == 'e', v_t is used as a workspace */
-        if( LAPACKE_lsame( jobv, 'a' ) ||
-                LAPACKE_lsame( jobv, 'v' ) ||
-                LAPACKE_lsame( jobv, 'r' ) ||
-                LAPACKE_lsame( joba, 'e' ) ) {
+        if( API_SUFFIX(LAPACKE_lsame)( jobv, 'a' ) ||
+                API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) ||
+                API_SUFFIX(LAPACKE_lsame)( jobv, 'r' ) ||
+                API_SUFFIX(LAPACKE_lsame)( joba, 'e' ) ) {
            nrows_v = n;
            ncols_v = n;
         } else {
@@ -95,17 +95,17 @@ lapack_int LAPACKE_dgesvdq_work( int matrix_layout, char joba, char jobp,
         /* Check leading dimension(s) */
         if( lda < n ) {
             info = -9;
-            LAPACKE_xerbla( "LAPACKE_dgesvdq_work", info );
+            API_SUFFIX(LAPACKE_xerbla)( "LAPACKE_dgesvdq_work", info );
             return info;
         }
         if( ldu < ncols_u ) {
             info = -12;
-            LAPACKE_xerbla( "LAPACKE_dgesvdq_work", info );
+            API_SUFFIX(LAPACKE_xerbla)( "LAPACKE_dgesvdq_work", info );
             return info;
         }
         if( ldv < ncols_v ) {
             info = -14;
-            LAPACKE_xerbla( "LAPACKE_dgesvdq_work", info );
+            API_SUFFIX(LAPACKE_xerbla)( "LAPACKE_dgesvdq_work", info );
             return info;
         }
 
@@ -140,12 +140,12 @@ lapack_int LAPACKE_dgesvdq_work( int matrix_layout, char joba, char jobp,
 
         /* Transpose input matrices */
         if ( ( m > 0 ) && ( n > 0 ) ){
-            LAPACKE_dge_trans( matrix_layout, m, n, a, lda, a_t, lda_t );
+            API_SUFFIX(LAPACKE_dge_trans)( matrix_layout, m, n, a, lda, a_t, lda_t );
         }
 
         /* Call LAPACK function and adjust info */
-            LAPACK_dgesvdq( &joba, &jobp, &jobr, &jobu, &jobv, &m, &n, a, &lda_t,
-                             s, u, &ldu_t, v, &ldv_t, numrank, iwork, &liwork,
+            LAPACK_dgesvdq( &joba, &jobp, &jobr, &jobu, &jobv, &m, &n, a_t, &lda_t,
+                             s, u_t, &ldu_t, v_t, &ldv_t, numrank, iwork, &liwork,
                              work, &lwork, rwork, &lrwork, &info );
         if( info < 0 ) {
             info = info - 1;
@@ -153,22 +153,22 @@ lapack_int LAPACKE_dgesvdq_work( int matrix_layout, char joba, char jobp,
 
         /* Transpose output matrices */
         if ( ( m > 0 ) && ( n > 0 ) ){
-            LAPACKE_dge_trans( LAPACK_COL_MAJOR, m, n, a_t, lda_t, a, lda );
+            API_SUFFIX(LAPACKE_dge_trans)( LAPACK_COL_MAJOR, m, n, a_t, lda_t, a, lda );
 
-            if( LAPACKE_lsame( jobu, 'a' ) ||
-                    LAPACKE_lsame( jobu, 's' ) ||
-                    LAPACKE_lsame( jobu, 'u' ) ||
-                    LAPACKE_lsame( jobu, 'r' ) ||
-                    LAPACKE_lsame( jobu, 'f' ) ) {
-                LAPACKE_dge_trans( LAPACK_COL_MAJOR, nrows_u, ncols_u, u_t, ldu_t,
+            if( API_SUFFIX(LAPACKE_lsame)( jobu, 'a' ) ||
+                    API_SUFFIX(LAPACKE_lsame)( jobu, 's' ) ||
+                    API_SUFFIX(LAPACKE_lsame)( jobu, 'u' ) ||
+                    API_SUFFIX(LAPACKE_lsame)( jobu, 'r' ) ||
+                    API_SUFFIX(LAPACKE_lsame)( jobu, 'f' ) ) {
+                API_SUFFIX(LAPACKE_dge_trans)( LAPACK_COL_MAJOR, nrows_u, ncols_u, u_t, ldu_t,
                                    u, ldu );
             }
 
             /* we do not transpose v_t back to v in the case (joba == 'e') because, in this case, v_t is used as a workspace */
-            if( LAPACKE_lsame( jobv, 'a' ) ||
-                    LAPACKE_lsame( jobv, 'v' ) ||
-                    LAPACKE_lsame( jobv, 'r' )) {
-                LAPACKE_dge_trans( LAPACK_COL_MAJOR, nrows_v, ncols_v, v_t, ldv_t, v,
+            if( API_SUFFIX(LAPACKE_lsame)( jobv, 'a' ) ||
+                    API_SUFFIX(LAPACKE_lsame)( jobv, 'v' ) ||
+                    API_SUFFIX(LAPACKE_lsame)( jobv, 'r' )) {
+                API_SUFFIX(LAPACKE_dge_trans)( LAPACK_COL_MAJOR, nrows_v, ncols_v, v_t, ldv_t, v,
                                    ldv );
             }
         }
@@ -181,11 +181,11 @@ exit_level_1:
         if ( ( m > 0 ) && ( n > 0 ) ) { LAPACKE_free( a_t ); a_t = NULL; }
 exit_level_0:
         if( info == LAPACK_TRANSPOSE_MEMORY_ERROR ) {
-            LAPACKE_xerbla( "LAPACKE_dgesvdq_work", info );
+            API_SUFFIX(LAPACKE_xerbla)( "LAPACKE_dgesvdq_work", info );
         }
     } else {
         info = -1;
-        LAPACKE_xerbla( "LAPACKE_dgesvdq_work", info );
+        API_SUFFIX(LAPACKE_xerbla)( "LAPACKE_dgesvdq_work", info );
     }
     return info;
 }

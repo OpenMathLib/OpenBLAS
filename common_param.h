@@ -1317,6 +1317,9 @@ int (*shgemv_t) (BLASLONG, BLASLONG, float, hfloat16 *, BLASLONG, hfloat16 *, BL
 #if (BUILD_COMPLEX16==1)
   int    (*zgeadd_k) (BLASLONG, BLASLONG, double, double, double *, BLASLONG, double, double, double *, BLASLONG, BLASLONG, BLASLONG); 
 #endif
+
+  /* see GEMM_TRMM_COPY_DIFFERS; zero unless init_parameter sets them */
+  int sgemm_trmm_copy_differs, dgemm_trmm_copy_differs;
 } gotoblas_t;
 
 extern gotoblas_t *gotoblas;
@@ -1562,6 +1565,26 @@ extern gotoblas_t *gotoblas;
 #define ZGEMM_UNROLL_MN	MAX((ZGEMM_UNROLL_M), (ZGEMM_UNROLL_N))
 #endif
 
+#ifdef GEMM_SVE_VL_PANELS
+/* Set from the SVE vector length by blas_set_parameter() */
+#undef  SGEMM_P
+#undef  SGEMM_UNROLL_MN
+#define SGEMM_P		sgemm_p
+#define SGEMM_UNROLL_MN	sgemm_unroll_mn
+#undef  DGEMM_P
+#undef  DGEMM_UNROLL_MN
+#define DGEMM_P		dgemm_p
+#define DGEMM_UNROLL_MN	dgemm_unroll_mn
+#undef  CGEMM_P
+#undef  CGEMM_UNROLL_MN
+#define CGEMM_P		cgemm_p
+#define CGEMM_UNROLL_MN	cgemm_unroll_mn
+#undef  ZGEMM_P
+#undef  ZGEMM_UNROLL_MN
+#define ZGEMM_P		zgemm_p
+#define ZGEMM_UNROLL_MN	zgemm_unroll_mn
+#endif
+
 #define	XGEMM_P		XGEMM_DEFAULT_P
 #define	XGEMM_Q		XGEMM_DEFAULT_Q
 #define	XGEMM_R		XGEMM_DEFAULT_R
@@ -1736,6 +1759,35 @@ extern gotoblas_t *gotoblas;
 #endif
 #endif
 
+/* Whether the inner copies of GEMM (GEMM_INCOPY, GEMM_ITCOPY) have another
+   layout than those of the TRMM and TRSM kernels (TRMM_INCOPY, TRMM_ITCOPY),
+   so that a buffer packed for one cannot be given to the other. A target
+   says so in param.h with SGEMM_DEFAULT_TRMM_COPY_DIFFERS and
+   DGEMM_DEFAULT_TRMM_COPY_DIFFERS. */
+#ifdef DYNAMIC_ARCH
+#define SGEMM_TRMM_COPY_DIFFERS	gotoblas -> sgemm_trmm_copy_differs
+#define DGEMM_TRMM_COPY_DIFFERS	gotoblas -> dgemm_trmm_copy_differs
+#else
+#ifdef SGEMM_DEFAULT_TRMM_COPY_DIFFERS
+#define SGEMM_TRMM_COPY_DIFFERS	SGEMM_DEFAULT_TRMM_COPY_DIFFERS
+#else
+#define SGEMM_TRMM_COPY_DIFFERS	0
+#endif
+#ifdef DGEMM_DEFAULT_TRMM_COPY_DIFFERS
+#define DGEMM_TRMM_COPY_DIFFERS	DGEMM_DEFAULT_TRMM_COPY_DIFFERS
+#else
+#define DGEMM_TRMM_COPY_DIFFERS	0
+#endif
+#endif
+
+#if defined(COMPLEX) || defined(XDOUBLE) || defined(HFLOAT16) || defined(BFLOAT16)
+#define GEMM_TRMM_COPY_DIFFERS	0
+#elif defined(DOUBLE)
+#define GEMM_TRMM_COPY_DIFFERS	DGEMM_TRMM_COPY_DIFFERS
+#else
+#define GEMM_TRMM_COPY_DIFFERS	SGEMM_TRMM_COPY_DIFFERS
+#endif
+
 #ifdef XDOUBLE
 #define GEMM3M_UNROLL_M	XGEMM3M_UNROLL_M
 #define GEMM3M_UNROLL_N	XGEMM3M_UNROLL_N
@@ -1838,5 +1890,39 @@ extern gotoblas_t *gotoblas;
 #endif
 #endif
 
+
+#if defined(GEMM_SVE_VL_PANELS) && !defined(ASSEMBLER)
+/* The SVE copy routines pack A in panels of two vectors of rows (s, d) or
+   one vector of rows (c, z), i.e. VL/2, VL/4, VL/4 or VL/8 rows for a
+   VL-byte vector.  The syrk/syr2k/herk/her2k/gemmt and potrf drivers cut
+   the packed A every GEMM_UNROLL_MN rows and hand each slice to the
+   kernel as a packed block of its own, which is only correct if
+   GEMM_UNROLL_MN is a multiple of the panel height.  The same drivers
+   round a block of fewer than 2*GEMM_P rows up to a multiple of
+   GEMM_UNROLL_MN and expect it to fit in GEMM_P rows, so GEMM_P must be a
+   multiple of GEMM_UNROLL_MN too.
+
+   The param.h values satisfy this for 128-bit SVE (and for the native
+   vector lengths of NEOVERSEV1 and A64FX); for wider vectors both are
+   raised at run time.  SVE vector lengths are powers of two (the others
+   were removed from the architecture, Arm ARM DDI0487I.a known issue
+   C215), and so must GEMM_UNROLL_MN be (syrk_thread.c uses
+   GEMM_UNROLL_MN - 1 as a mask), so the larger of GEMM_UNROLL_MN and the
+   panel height is a multiple of the panel height and a power of two. */
+static __inline BLASLONG sve_vector_bytes(void) {
+  BLASLONG vl;
+#ifdef __ARM_FEATURE_SVE
+  __asm__ ("cntb %0" : "=r" (vl));
+#else
+  __asm__ (".arch_extension sve\n\tcntb %0" : "=r" (vl));
+#endif
+  return vl;
+}
+
+#define SVE_VL_GEMM_BLOCKING(panel, p, unroll_mn) do {		\
+    if ((unroll_mn) < (panel)) (unroll_mn) = (panel);		\
+    (p) = ((p) + (unroll_mn) - 1) / (unroll_mn) * (unroll_mn);	\
+  } while (0)
+#endif
 
 #endif

@@ -259,7 +259,6 @@ typedef struct Namelist Namelist;
 
 
 
-
 /* Table of constant values */
 
 static doublecomplex c_b1 = {-1.,0.};
@@ -274,7 +273,6 @@ d precision with iterative refinement) */
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download ZCGESV + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/zcgesv.
 f"> */
@@ -285,7 +283,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/zcgesv.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -434,7 +431,9 @@ f"> */
 /* >               -1 : the routine fell back to full precision for */
 /* >                    implementation- or machine-specific reasons */
 /* >               -2 : narrowing the precision induced an overflow, */
-/* >                    the routine fell back to full precision */
+/* >                    or the single precision solution or its */
+/* >                    residual was not finite (Inf or NaN), the */
+/* >                    routine fell back to full precision */
 /* >               -3 : failure of CGETRF */
 /* >               -31: stop the iterative refinement after the 30th */
 /* >                    iterations */
@@ -461,9 +460,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date June 2016 */
-
-/* > \ingroup complex16GEsolve */
+/* > \ingroup gesv_mixed */
 
 /*  ===================================================================== */
 /* Subroutine */ void zcgesv_(integer *n, integer *nrhs, doublecomplex *a, 
@@ -477,10 +474,11 @@ f"> */
     doublereal d__1, d__2;
 
     /* Local variables */
-    doublereal anrm;
+    integer i__;
+    doublereal cte, eps, anrm, ovfl;
     integer ptsa;
     doublereal rnrm, xnrm;
-    integer ptsx, i__, iiter;
+    integer ptsx, iiter;
     extern /* Subroutine */ void zgemm_(char *, char *, integer *, integer *, 
 	    integer *, doublecomplex *, doublecomplex *, integer *, 
 	    doublecomplex *, integer *, doublecomplex *, doublecomplex *, 
@@ -491,27 +489,23 @@ f"> */
 	    doublecomplex *, integer *, complex *, integer *, integer *);
     extern doublereal dlamch_(char *);
     extern /* Subroutine */ void cgetrf_(integer *, integer *, complex *, 
-	    integer *, integer *, integer *);
-    extern void xerbla_(char *, integer *, ftnlen);
+	    integer *, integer *, integer *), xerbla_(char *, integer *, ftnlen);
     extern doublereal zlange_(char *, integer *, integer *, doublecomplex *, 
 	    integer *, doublereal *);
     extern /* Subroutine */ void cgetrs_(char *, integer *, integer *, complex 
 	    *, integer *, integer *, complex *, integer *, integer *);
     extern integer izamax_(integer *, doublecomplex *, integer *);
     extern /* Subroutine */ void zlacpy_(char *, integer *, integer *, 
-	    doublecomplex *, integer *, doublecomplex *, integer *); 
-    extern void zgetrf_(integer *, integer *, doublecomplex *, integer *, integer 
-	    *, integer *);
-    extern void zgetrs_(char *, integer *, integer *, 
+	    doublecomplex *, integer *, doublecomplex *, integer *), 
+	    zgetrf_(integer *, integer *, doublecomplex *, integer *, integer 
+	    *, integer *), zgetrs_(char *, integer *, integer *, 
 	    doublecomplex *, integer *, integer *, doublecomplex *, integer *,
 	     integer *);
-    doublereal cte, eps;
 
 
-/*  -- LAPACK driver routine (version 3.8.0) -- */
+/*  -- LAPACK driver routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     June 2016 */
 
 
 /*  ===================================================================== */
@@ -524,17 +518,17 @@ f"> */
 
     /* Parameter adjustments */
     work_dim1 = *n;
-    work_offset = 1 + work_dim1 * 1;
+    work_offset = 1 + work_dim1;
     work -= work_offset;
     a_dim1 = *lda;
-    a_offset = 1 + a_dim1 * 1;
+    a_offset = 1 + a_dim1;
     a -= a_offset;
     --ipiv;
     b_dim1 = *ldb;
-    b_offset = 1 + b_dim1 * 1;
+    b_offset = 1 + b_dim1;
     b -= b_offset;
     x_dim1 = *ldx;
-    x_offset = 1 + x_dim1 * 1;
+    x_offset = 1 + x_dim1;
     x -= x_offset;
     --swork;
     --rwork;
@@ -580,6 +574,7 @@ f"> */
 
     anrm = zlange_("I", n, n, &a[a_offset], lda, &rwork[1]);
     eps = dlamch_("Epsilon");
+    ovfl = dlamch_("Overflow");
     cte = anrm * eps * sqrt((doublereal) (*n)) * 1.;
 
 /*     Set the indices PTSA, PTSX for referencing SA and SX in SWORK. */
@@ -645,6 +640,10 @@ f"> */
 	rnrm = (d__1 = work[i__2].r, abs(d__1)) + (d__2 = d_imag(&work[
 		izamax_(n, &work[i__ * work_dim1 + 1], &c__1) + i__ * 
 		work_dim1]), abs(d__2));
+	if (! (xnrm <= ovfl && rnrm <= ovfl)) {
+	    *iter = -2;
+	    goto L40;
+	}
 	if (rnrm > xnrm * cte) {
 	    goto L10;
 	}
@@ -707,6 +706,10 @@ L10:
 	    rnrm = (d__1 = work[i__2].r, abs(d__1)) + (d__2 = d_imag(&work[
 		    izamax_(n, &work[i__ * work_dim1 + 1], &c__1) + i__ * 
 		    work_dim1]), abs(d__2));
+	    if (! (xnrm <= ovfl && rnrm <= ovfl)) {
+		*iter = -2;
+		goto L40;
+	    }
 	    if (rnrm > xnrm * cte) {
 		goto L20;
 	    }
@@ -749,7 +752,7 @@ L40:
 
     return;
 
-/*     End of ZCGESV. */
+/*     End of ZCGESV */
 
 } /* zcgesv_ */
 

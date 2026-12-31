@@ -32,15 +32,28 @@ THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <arm_sme.h>
 #include <stdint.h>
+#include "sme2_gemm_detect.h"
 
 /* The file is built with the SME flags of its target (no SME2); the functions here enable SME2 themselves. */
-#pragma clang attribute push(__attribute__((target("sme2"))), apply_to = function)
+S2_TARGET_PUSH
 
 #define S2_S __arm_streaming
 #define S2_ZA __arm_inout("za")
 #define S2_INL static inline __attribute__((always_inline))
 #define S2_NOINL static __attribute__((noinline))
 #define S2_UNROLL _Pragma("GCC unroll 8")
+
+/* Whether to regroup the vectors of four x4 groups into x4 stores (a transposition of 4 x 4 registers).
+   GCC 16.1 miscompiles this: when its early register allocation does not find the layout without moves, it
+   can emit only half of a register swap in front of the strided ST1 (correct with -mearly-ra=none). GCC stores
+   these vectors one at a time. */
+#ifndef S2_X4_REGROUP
+#if defined(__GNUC__) && !defined(__clang__)
+#define S2_X4_REGROUP 0
+#else
+#define S2_X4_REGROUP 1
+#endif
+#endif
 
 #ifdef DOUBLE
 #define S2_VL 8
@@ -265,7 +278,9 @@ S2_INL void s2_pf_l2(const void *p, int bytes) __arm_streaming_compatible {
 }
 
 /* Four rows x 64 columns into horizontal slices r..r+3 of every tile: strided-register x4 loads put the four rows
-   of one tile into z(4t)..z(4t+3), so one MOVA vg4 per tile suffices. */
+   of one tile into z(4t)..z(4t+3), so one MOVA vg4 per tile suffices.
+   The "za" clobber of these asm statements tells the compiler that they use ZA: without it GCC has ZA disabled
+   wherever a function with new ZA state shows no other use of it. */
 S2_INL void s2_rows_in4(const FLOAT *src, BLASLONG ld, uint32_t r) S2_S S2_ZA {
   const FLOAT *p1 = src + ld, *p2 = src + 2 * ld, *p3 = src + 3 * ld;
 #ifdef DOUBLE
@@ -290,7 +305,7 @@ S2_INL void s2_rows_in4(const FLOAT *src, BLASLONG ld, uint32_t r) S2_S S2_ZA {
       :
       : [a0] "r"(src), [a1] "r"(p1), [a2] "r"(p2), [a3] "r"(p3), [r] "Ucj"(r)
       : "p8", "z16", "z17", "z18", "z19", "z20", "z21", "z22", "z23", "z24", "z25", "z26", "z27", "z28", "z29",
-        "z30", "z31", "memory");
+        "z30", "z31", "za", "memory");
 #else
   __asm__ volatile(
       "ptrue pn8.s\n"
@@ -305,7 +320,7 @@ S2_INL void s2_rows_in4(const FLOAT *src, BLASLONG ld, uint32_t r) S2_S S2_ZA {
       :
       : [a0] "r"(src), [a1] "r"(p1), [a2] "r"(p2), [a3] "r"(p3), [r] "Ucj"(r)
       : "p8", "z16", "z17", "z18", "z19", "z20", "z21", "z22", "z23", "z24", "z25", "z26", "z27", "z28", "z29",
-        "z30", "z31", "memory");
+        "z30", "z31", "za", "memory");
 #endif
 }
 
@@ -334,7 +349,7 @@ S2_INL void s2_rows_out4(FLOAT *dst, BLASLONG ld, uint32_t r) S2_S S2_ZA {
       :
       : [a0] "r"(dst), [a1] "r"(p1), [a2] "r"(p2), [a3] "r"(p3), [r] "Ucj"(r)
       : "p8", "z16", "z17", "z18", "z19", "z20", "z21", "z22", "z23", "z24", "z25", "z26", "z27", "z28", "z29",
-        "z30", "z31", "memory");
+        "z30", "z31", "za", "memory");
 #else
   __asm__ volatile(
       "ptrue pn8.s\n"
@@ -349,7 +364,7 @@ S2_INL void s2_rows_out4(FLOAT *dst, BLASLONG ld, uint32_t r) S2_S S2_ZA {
       :
       : [a0] "r"(dst), [a1] "r"(p1), [a2] "r"(p2), [a3] "r"(p3), [r] "Ucj"(r)
       : "p8", "z16", "z17", "z18", "z19", "z20", "z21", "z22", "z23", "z24", "z25", "z26", "z27", "z28", "z29",
-        "z30", "z31", "memory");
+        "z30", "z31", "za", "memory");
 #endif
 }
 
@@ -357,7 +372,7 @@ S2_INL void s2_rows_out4(FLOAT *dst, BLASLONG ld, uint32_t r) S2_S S2_ZA {
 /* 2 x 2 fp32 tiles (h = tile row): four C rows of 32 columns via strided x2 loads, one MOVA vg4 per tile. */
 #define S2_X2_ARGS                                                                                               \
   : : [a0] "r"(src), [a1] "r"(p1), [a2] "r"(p2), [a3] "r"(p3), [r] "Ucj"(r)                                       \
-  : "p8", "z16", "z17", "z18", "z19", "z24", "z25", "z26", "z27", "memory"
+  : "p8", "z16", "z17", "z18", "z19", "z24", "z25", "z26", "z27", "za", "memory"
 #define S2_X2_LD                                                                                                 \
   "ptrue pn8.s\n ld1w {z16.s, z24.s}, pn8/z, [%[a0]]\n ld1w {z17.s, z25.s}, pn8/z, [%[a1]]\n"                    \
   "ld1w {z18.s, z26.s}, pn8/z, [%[a2]]\n ld1w {z19.s, z27.s}, pn8/z, [%[a3]]\n"
@@ -396,7 +411,7 @@ S2_INL void s2_rows_in4_h(const double *src, BLASLONG ld, uint32_t r, int h) S2_
 #define S2_H_ARGS                                                                                                \
   : : [a0] "r"(src), [a1] "r"(p1), [a2] "r"(p2), [a3] "r"(p3), [r] "Ucj"(r)                                     \
   : "p8", "z16", "z17", "z18", "z19", "z20", "z21", "z22", "z23", "z24", "z25", "z26", "z27", "z28", "z29",   \
-    "z30", "z31", "memory"
+    "z30", "z31", "za", "memory"
   if (h == 0)
     __asm__ volatile(S2_H_LD "mova za0h.d[%w[r], 0:3], {z16.d - z19.d}\n mova za1h.d[%w[r], 0:3], {z20.d - z23.d}\n"
                      "mova za2h.d[%w[r], 0:3], {z24.d - z27.d}\n mova za3h.d[%w[r], 0:3], {z28.d - z31.d}\n" S2_H_ARGS);
@@ -474,7 +489,7 @@ S2_INL void s2_c_store(const int TM, const int TN, FLOAT *C, BLASLONG ldc, int m
     int s = P == 0 ? s0 : 0;
     for (; s + 4 <= prow; s += 4) { /* four rows per ZA move, stores predicated for partial widths */
       FLOAT *row = C + (BLASLONG)(P * S2_VL + s) * ldc;
-      if (TN % 4 == 0) {
+      if (TN % 4 == 0 && S2_X4_REGROUP) {
         S2_UNROLL for (int G = 0; G < TN / 4; ++G) {
           const int t = P * TN + G * 4;
           const s2_v4 q0 = s2_rdh4(t, s), q1 = s2_rdh4(t + 1, s), q2 = s2_rdh4(t + 2, s), q3 = s2_rdh4(t + 3, s);
@@ -494,7 +509,7 @@ S2_INL void s2_c_store(const int TM, const int TN, FLOAT *C, BLASLONG ldc, int m
     }
     for (; s < prow; ++s) {
       FLOAT *row = C + (BLASLONG)(P * S2_VL + s) * ldc;
-      if (TN % 4 == 0) {
+      if (TN % 4 == 0 && S2_X4_REGROUP) {
         S2_UNROLL for (int G = 0; G < TN / 4; ++G) {
           const int t = P * TN + G * 4;
           s2_v4 v = S2_CREATE4(s2_rdh(t, s), s2_rdh(t + 1, s), s2_rdh(t + 2, s), s2_rdh(t + 3, s));
@@ -535,6 +550,6 @@ S2_INL void s2_c_store_alpha(const int TN, FLOAT *C, BLASLONG ldc, int mrows, in
   }
 }
 
-#pragma clang attribute pop
+S2_TARGET_POP
 
 #endif

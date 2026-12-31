@@ -617,3 +617,177 @@ CTEST(potrf, getrs_invalid_arg_info){
 
   openblas_set_xerbla(prev);
 }
+
+/*
+ * The blocked single-threaded drivers pack one block for two kernels: the
+ * lower ?POTRF for the TRSM and SYRK kernels, the upper ?LAUUM for the SYRK
+ * and TRMM kernels. The two kernels do not take the same layout on every
+ * target (real kernels of ARMV8SVE since #5573), so check the whole result
+ * of a matrix that is large enough for the blocked code.
+ */
+#include <string.h>
+#include <cblas.h>
+#ifdef USE_OPENMP
+#include <omp.h>
+#endif
+
+#define PF_N 200
+
+static int pf_one_thread(void)
+{
+#ifdef USE_OPENMP
+  int saved = omp_get_max_threads();
+  omp_set_num_threads(1);
+#else
+  int saved = openblas_get_num_threads();
+  openblas_set_num_threads(1);
+#endif
+  return saved;
+}
+
+static void pf_restore_threads(int saved)
+{
+#ifdef USE_OPENMP
+  omp_set_num_threads(saved);
+#else
+  openblas_set_num_threads(saved);
+#endif
+}
+
+static double pf_get(const void *p, int dbl, size_t i)
+{
+  return dbl ? ((const double *)p)[i] : (double)((const float *)p)[i];
+}
+
+static void pf_set(void *p, int dbl, size_t i, double v)
+{
+  if (dbl) ((double *)p)[i] = v;
+  else ((float *)p)[i] = (float)v;
+}
+
+/* an entry between -0.5 and 0.5 that differs from its neighbours */
+static double pf_value(size_t i, size_t j)
+{
+  return ((double)((i * 7 + j * 13) % 31) - 15.0) / 32.0;
+}
+
+/* Largest error of L * L**T in the lower triangle, over n; negative if the
+   factorization failed. */
+static double pf_potrf_lower(int dbl)
+{
+  blasint n = PF_N, info = -1;
+  char uplo = 'L';
+  size_t N = PF_N, i, j, k;
+  void *a = malloc(N * N * sizeof(double)), *l = malloc(N * N * sizeof(double));
+  double err = 0.0;
+  int saved;
+
+  if (!a || !l) {
+    free(a);
+    free(l);
+    return -1.0;
+  }
+  for (j = 0; j < N; j++) {
+    for (i = 0; i < N; i++) {
+      double v = i == j ? (double)N : i > j ? pf_value(i, j) : pf_value(j, i);
+      pf_set(a, dbl, i + j * N, v);
+      pf_set(l, dbl, i + j * N, v);
+    }
+  }
+  saved = pf_one_thread();
+  if (dbl) {
+#ifdef BUILD_DOUBLE
+    BLASFUNC(dpotrf)(&uplo, &n, (double *)l, &n, &info);
+#endif
+  } else {
+#ifdef BUILD_SINGLE
+    BLASFUNC(spotrf)(&uplo, &n, (float *)l, &n, &info);
+#endif
+  }
+  pf_restore_threads(saved);
+  if (info != 0) err = -1.0;
+  for (j = 0; j < N && err >= 0.0; j++) {
+    for (i = j; i < N; i++) {
+      double s = 0.0, e;
+      for (k = 0; k <= j; k++) s += pf_get(l, dbl, i + k * N) * pf_get(l, dbl, j + k * N);
+      e = fabs(s - pf_get(a, dbl, i + j * N)) / (double)N;
+      if (!(e <= err)) err = e;
+    }
+  }
+  free(a);
+  free(l);
+  return err;
+}
+
+CTEST(potrf, lower_blocked_single_thread){
+  double err;
+#ifdef BUILD_SINGLE
+  err = pf_potrf_lower(0);
+  ASSERT_TRUE(err >= 0.0 && err < 1e-5);
+#endif
+#ifdef BUILD_DOUBLE
+  err = pf_potrf_lower(1);
+  ASSERT_TRUE(err >= 0.0 && err < 1e-13);
+#endif
+  (void)err;
+}
+
+/* Largest error of U * U**T in the upper triangle, over n; negative if the
+   call failed. */
+static double pf_lauum_upper(int dbl)
+{
+  blasint n = PF_N, info = -1;
+  char uplo = 'U';
+  size_t N = PF_N, i, j, k;
+  void *u = calloc(N * N, sizeof(double)), *r = malloc(N * N * sizeof(double));
+  double err = 0.0;
+  int saved;
+
+  if (!u || !r) {
+    free(u);
+    free(r);
+    return -1.0;
+  }
+  for (j = 0; j < N; j++) {
+    for (i = 0; i <= j; i++) {
+      pf_set(u, dbl, i + j * N, i == j ? 2.0 + 0.25 * (double)(i % 5) : pf_value(i, j));
+    }
+  }
+  memcpy(r, u, N * N * sizeof(double));
+  saved = pf_one_thread();
+  if (dbl) {
+#ifdef BUILD_DOUBLE
+    BLASFUNC(dlauum)(&uplo, &n, (double *)r, &n, &info);
+#endif
+  } else {
+#ifdef BUILD_SINGLE
+    BLASFUNC(slauum)(&uplo, &n, (float *)r, &n, &info);
+#endif
+  }
+  pf_restore_threads(saved);
+  if (info != 0) err = -1.0;
+  for (j = 0; j < N && err >= 0.0; j++) {
+    for (i = 0; i <= j; i++) {
+      double s = 0.0, e;
+      for (k = j; k < N; k++) s += pf_get(u, dbl, i + k * N) * pf_get(u, dbl, j + k * N);
+      e = fabs(s - pf_get(r, dbl, i + j * N)) / (double)N;
+      if (!(e <= err)) err = e;
+    }
+  }
+  free(u);
+  free(r);
+  return err;
+}
+
+CTEST(lauum, upper_blocked_single_thread){
+  double err;
+#ifdef BUILD_SINGLE
+  err = pf_lauum_upper(0);
+  ASSERT_TRUE(err >= 0.0 && err < 1e-5);
+#endif
+#ifdef BUILD_DOUBLE
+  err = pf_lauum_upper(1);
+  ASSERT_TRUE(err >= 0.0 && err < 1e-13);
+#endif
+  (void)err;
+}

@@ -58,6 +58,7 @@
 *
 *  =====================================================================
       SUBROUTINE CERRST( PATH, NUNIT )
+      IMPLICIT NONE
 *
 *  -- LAPACK test routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -76,7 +77,7 @@
 *     ..
 *     .. Local Scalars ..
       CHARACTER*2        C2
-      INTEGER            I, INFO, J, M, N, NT
+      INTEGER            I, INFO, J, M, N, NT, LWE
 *     ..
 *     .. Local Arrays ..
       INTEGER            I1( NMAX ), I2( NMAX ), I3( NMAX ), IW( LIW )
@@ -110,7 +111,7 @@
       COMMON             / SRNAMC / SRNAMT
 *     ..
 *     .. Intrinsic Functions ..
-      INTRINSIC          REAL
+      INTRINSIC          REAL, INT
 *     ..
 *     .. Executable Statements ..
 *
@@ -532,9 +533,13 @@
          CALL CHEEVD_2STAGE( 'N', 'U', 1, A, 1, X, W, 1,
      $                              RW, 0, IW, 1, INFO )
          CALL CHKXER( 'CHEEVD_2STAGE', INFOT, NOUT, LERR, OK )
+*        Query the thread-dependent LWORK before testing LRWORK.
+         CALL CHEEVD_2STAGE( 'N', 'U', 2, A, 2, X, W, -1,
+     $                        RW, 2, IW, 1, INFO )
+         LWE = INT( W( 1 ) )
          INFOT = 10
-         CALL CHEEVD_2STAGE( 'N', 'U', 2, A, 2, X, W, 25,
-     $                              RW, 1, IW, 1, INFO )
+         CALL CHEEVD_2STAGE( 'N', 'U', 2, A, 2, X, W, LWE,
+     $                        RW, 1, IW, 1, INFO )
          CALL CHKXER( 'CHEEVD_2STAGE', INFOT, NOUT, LERR, OK )
 *         INFOT = 10
 *         CALL CHEEVD_2STAGE( 'V', 'U', 2, A, 2, X, W, 8,

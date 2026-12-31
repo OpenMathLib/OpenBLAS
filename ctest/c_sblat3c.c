@@ -381,7 +381,9 @@ static logical c_false = FALSE_;
     }
 /*     Read the flag that directs rewinding of the snapshot file. */
    fgets(line,80,stdin);
-   sscanf(line,"%d",&rewi);
+   sscanf(line,"%c",&tmpchar);
+   rewi=FALSE_;
+   if (tmpchar=='T')rewi=TRUE_;
    rewi = rewi && trace;
 /*     Read the flag that directs stopping on any failure. */
    fgets(line,80,stdin);
@@ -396,7 +398,7 @@ static logical c_false = FALSE_;
    if (tmpchar=='T')tsterr=TRUE_;
 /*     Read the flag that indicates whether row-major data layout to be tested. */
    fgets(line,80,stdin);
-   sscanf(line,"%d",&layout);
+   sscanf(line,BIFS,&layout);
 /*     Read the threshold value of the test ratio */
    fgets(line,80,stdin);
    sscanf(line,"%f",&thresh);
@@ -729,18 +731,20 @@ L190:
 
 L210:
     printf("\n****** FATAL ERROR - TESTS ABANDONED ******\n");
+    fatal = TRUE_;
     goto L230;
 
 L220:
     printf("AMEND DATA FILE OR INCREASE ARRAY SIZES IN PROGRAM\n");
     printf("****** TESTS ABANDONED ******\n");
+    fatal = TRUE_;
 
 L230:
     if (trace) {
 //	f_clos(&cl__1);
     }
 //    f_clos(&cl__1);
-     exit(0);
+     exit(fatal ? 1 : 0);
 
 /*     End of SBLAT3. */
 
@@ -3277,6 +3281,8 @@ doublereal sdiff_(real* x, real* y)
 {
     /* System generated locals */
     real ret_val;
+    /* volatile, as the x87 FPU would compare in extended precision if this is inlined */
+    volatile real x__ = *x, y__ = *y;
 
 
 /*  Auxiliary routine for test program for Level 3 Blas. */
@@ -3289,7 +3295,7 @@ doublereal sdiff_(real* x, real* y)
 
 /*     .. Scalar Arguments .. */
 /*     .. Executable Statements .. */
-    ret_val = *x - *y;
+    ret_val = x__ - y__;
     return ret_val;
 
 /*     End of SDIFF. */

@@ -170,23 +170,25 @@ static gotoblas_t* get_coretype(void) {
 	};
 	int ret = syscall(NR_riscv_hwprobe, pairs, 1, 0, NULL, 0);
 	if (ret == 0) {
-#if defined(BUILD_HFLOAT16)
-		vector_mask = (RISCV_HWPROBE_IMA_V | RISCV_HWPROBE_EXT_ZFH | RISCV_HWPROBE_EXT_ZVFH);
-#elif defined(BUILD_BFLOAT16)
-		vector_mask = (RISCV_HWPROBE_IMA_V | RISCV_HWPROBE_EXT_ZVFBFWMA);
-#else
 		vector_mask = RISCV_HWPROBE_IMA_V;
+#if defined(BUILD_HFLOAT16)
+		vector_mask |= (RISCV_HWPROBE_EXT_ZFH | RISCV_HWPROBE_EXT_ZVFH);
+#endif
+#if defined(BUILD_BFLOAT16)
+		vector_mask |= RISCV_HWPROBE_EXT_ZVFBFWMA;
 #endif
 		if ((pairs[0].value & vector_mask) != vector_mask)
 			return NULL;
 	} else {
+#if defined(BUILD_HFLOAT16) || defined(BUILD_BFLOAT16)
 #if defined(BUILD_HFLOAT16)
 		snprintf(coremsg, sizeof(coremsg), "Cpu support for Zfh+Zvfh extensions required due to BUILD_HFLOAT16=1\n");
 		openblas_warning(1, coremsg);
-		return NULL;
-#elif defined(BUILD_BFLOAT16)
+#endif
+#if defined(BUILD_BFLOAT16)
 		snprintf(coremsg, sizeof(coremsg), "Cpu support for Zvfbfwma extensions required due to BUILD_BFLOAT16=1\n");
 		openblas_warning(1, coremsg);
+#endif
 		return NULL;
 #else
 		if (!(getauxval(AT_HWCAP) & DETECT_RISCV64_HWCAP_ISA_V))

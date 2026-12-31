@@ -175,6 +175,7 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT *alpha, FLOAT *x, BLASLONG incx, FLOAT *
     queue[num_cpu].mode    = mode;
     queue[num_cpu].routine = ger_kernel;
     queue[num_cpu].args    = &args;
+    queue[num_cpu].range_m = NULL;
     queue[num_cpu].range_n = &range_n[num_cpu];
     queue[num_cpu].sa      = NULL;
     queue[num_cpu].sb      = NULL;

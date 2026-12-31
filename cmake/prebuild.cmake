@@ -1273,7 +1273,7 @@ endif ()
       "#define L2_ASSOCIATIVE\t8\n"
       "#define DTB_DEFAULT_ENTRIES\t64\n"
       "#define DTB_SIZE\t4096\n")
-    if ("${TCORE}" STREQUAL "VORTEXM4" AND NOT "${CMAKE_C_COMPILER_ID}" STREQUAL "GNU")
+    if ("${TCORE}" STREQUAL "VORTEXM4" AND VORTEXM4_SME)
       set(SGEMM_UNROLL_M 64)
       set(SGEMM_UNROLL_N 16)
       set(DGEMM_UNROLL_M 64)

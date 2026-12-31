@@ -226,8 +226,6 @@ typedef struct Namelist Namelist;
 */
 
 
-
-
 /* Table of constant values */
 
 static doublereal c_b11 = 1.;
@@ -242,7 +240,6 @@ matrices</b> */
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download DSBEVD + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/dsbevd.
 f"> */
@@ -253,7 +250,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/dsbevd.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -276,12 +272,6 @@ f"> */
 /* > a real symmetric band matrix A. If eigenvectors are desired, it uses */
 /* > a divide and conquer algorithm. */
 /* > */
-/* > The divide and conquer algorithm makes very mild assumptions about */
-/* > floating point arithmetic. It will work on machines with a guard */
-/* > digit in add/subtract, or on those binary machines without guard */
-/* > digits which subtract like the Cray X-MP, Cray Y-MP, Cray C-90, or */
-/* > Cray-2. It could conceivably fail on hexadecimal or decimal machines */
-/* > without guard digits, but we know of none. */
 /* > \endverbatim */
 
 /*  Arguments: */
@@ -421,9 +411,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date December 2016 */
-
-/* > \ingroup doubleOTHEReigen */
+/* > \ingroup hbevd */
 
 /*  ===================================================================== */
 /* Subroutine */ void dsbevd_(char *jobz, char *uplo, integer *n, integer *kd, 
@@ -436,6 +424,7 @@ f"> */
     doublereal d__1;
 
     /* Local variables */
+    doublereal eps;
     integer inde;
     doublereal anrm, rmin, rmax;
     extern /* Subroutine */ void dscal_(integer *, doublereal *, doublereal *, 
@@ -468,13 +457,11 @@ f"> */
     integer indwrk, liwmin;
     doublereal smlnum;
     logical lquery;
-    doublereal eps;
 
 
-/*  -- LAPACK driver routine (version 3.7.0) -- */
+/*  -- LAPACK driver routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -484,11 +471,11 @@ f"> */
 
     /* Parameter adjustments */
     ab_dim1 = *ldab;
-    ab_offset = 1 + ab_dim1 * 1;
+    ab_offset = 1 + ab_dim1;
     ab -= ab_offset;
     --w;
     z_dim1 = *ldz;
-    z_offset = 1 + z_dim1 * 1;
+    z_offset = 1 + z_dim1;
     z__ -= z_offset;
     --work;
     --iwork;
@@ -523,7 +510,7 @@ f"> */
 	*info = -4;
     } else if (*ldab < *kd + 1) {
 	*info = -6;
-    } else if (*ldz < 1 || (wantz && *ldz < *n)) {
+    } else if (*ldz < 1 || wantz && *ldz < *n) {
 	*info = -9;
     }
 
@@ -553,7 +540,11 @@ f"> */
     }
 
     if (*n == 1) {
-	w[1] = ab[ab_dim1 + 1];
+	if (lower) {
+	    w[1] = ab[ab_dim1 + 1];
+	} else {
+	    w[1] = ab[*kd + 1 + ab_dim1];
+	}
 	if (wantz) {
 	    z__[z_dim1 + 1] = 1.;
 	}

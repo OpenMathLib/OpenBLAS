@@ -819,7 +819,7 @@ static __inline int readenv_atoi(char *env) {
 #if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
 static __inline int readenv_atoi(char *env) {
   env_var_t p;
-  return readenv(p,env) ? 0 : atoi(p);
+  return readenv(p,env) ? atoi(p) : 0;
 }
 #else
 static __inline int readenv_atoi(char *env) {

@@ -220,23 +220,6 @@ typedef struct Namelist Namelist;
 //#define mymaxloc_(w,s,e,n) {if (sizeof(*(w)) == sizeof(double)) dmaxloc_((w),*(s),*(e),n); else dmaxloc_((w),*(s),*(e),n);}
 #define mymaxloc(w,s,e,n) {dmaxloc_(w,*(s),*(e),n)}
 
-/* procedure parameter types for -A and -C++ */
-
-
-#ifdef __cplusplus
-typedef logical (*L_fp)(...);
-#else
-typedef logical (*L_fp)();
-#endif
-/*  -- translated by f2c (version 20000121).
-   You must link the resulting object file with the libraries:
-	-lf2c -lm   (in that order)
-*/
-
-
-
-
-/* Table of constant values */
 
 static integer c__1 = 1;
 static real c_b36 = .5f;
@@ -248,7 +231,6 @@ static real c_b36 = .5f;
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download SLATBS + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/slatbs.
 f"> */
@@ -259,7 +241,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/slatbs.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -404,9 +385,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date December 2016 */
-
-/* > \ingroup realOTHERauxiliary */
+/* > \ingroup latbs */
 
 /* > \par Further Details: */
 /*  ===================== */
@@ -490,15 +469,17 @@ f"> */
     real r__1, r__2, r__3;
 
     /* Local variables */
+    integer i__, j;
+    real xj, rec, tjj;
     integer jinc, jlen;
     real xbnd;
     integer imax;
     real tmax, tjjs;
     extern real sdot_(integer *, real *, integer *, real *, integer *);
     real xmax, grow, sumj;
-    integer i__, j, maind;
+    integer maind, kscan;
     extern logical lsame_(char *, char *);
-    extern /* Subroutine */ void sscal_(integer *, real *, real *, integer *);
+    extern /* Subroutine */ int sscal_(integer *, real *, real *, integer *);
     real tscal, uscal;
     integer jlast;
     extern real sasum_(integer *, real *, integer *);
@@ -506,7 +487,6 @@ f"> */
     extern /* Subroutine */ void stbsv_(char *, char *, char *, integer *, 
 	    integer *, real *, integer *, real *, integer *), saxpy_(integer *, real *, real *, integer *, real *, 
 	    integer *);
-    real xj;
     extern real slamch_(char *);
     extern /* Subroutine */ void xerbla_(char *, integer *, ftnlen);
     real bignum;
@@ -515,13 +495,11 @@ f"> */
     integer jfirst;
     real smlnum;
     logical nounit;
-    real rec, tjj;
 
 
-/*  -- LAPACK auxiliary routine (version 3.7.0) -- */
+/*  -- LAPACK auxiliary routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -529,7 +507,7 @@ f"> */
 
     /* Parameter adjustments */
     ab_dim1 = *ldab;
-    ab_offset = 1 + ab_dim1 * 1;
+    ab_offset = 1 + ab_dim1;
     ab -= ab_offset;
     --x;
     --cnorm;
@@ -567,6 +545,7 @@ f"> */
 
 /*     Quick return if possible */
 
+    *scale = 1.f;
     if (*n == 0) {
 	return;
     }
@@ -575,7 +554,6 @@ f"> */
 
     smlnum = slamch_("Safe minimum") / slamch_("Precision");
     bignum = 1.f / smlnum;
-    *scale = 1.f;
 
     if (lsame_(normin, "N")) {
 
@@ -829,6 +807,19 @@ L80:
 
 /*           Solve A * x = b */
 
+/*           Outside the band, unsolved entries of X have only */
+/*           been scaled down. Keep their initial bound if it */
+/*           cannot affect BIGNUM-XMAX in the overflow tests. */
+/*           Otherwise retain the full scan. Scan at least one */
+/*           entry so that the maximum index is valid for KD=0. */
+
+	    kscan = f2cmax(1,*kd);
+	    xbnd = xmax;
+	    if (bignum - xbnd != bignum) {
+		kscan = *n;
+		xbnd = 0.f;
+	    }
+
 	    i__1 = jlast;
 	    i__2 = jinc;
 	    for (j = jfirst; i__2 < 0 ? j >= i__1 : j <= i__1; j += i__2) {
@@ -936,9 +927,14 @@ L95:
 			r__1 = -x[j] * tscal;
 			saxpy_(&jlen, &r__1, &ab[*kd + 1 - jlen + j * ab_dim1]
 				, &c__1, &x[j - jlen], &c__1);
-			i__3 = j - 1;
-			i__ = isamax_(&i__3, &x[1], &c__1);
-			xmax = (r__1 = x[i__], abs(r__1));
+/* Computing MIN */
+			i__3 = kscan, i__4 = j - 1;
+			jlen = f2cmin(i__3,i__4);
+			i__ = j - jlen - 1 + isamax_(&jlen, &x[j - jlen], &
+				c__1);
+/* Computing MAX */
+			r__2 = xbnd, r__3 = (r__1 = x[i__], abs(r__1));
+			xmax = f2cmax(r__2,r__3);
 		    }
 		} else if (j < *n) {
 
@@ -954,9 +950,13 @@ L95:
 			saxpy_(&jlen, &r__1, &ab[j * ab_dim1 + 2], &c__1, &x[
 				j + 1], &c__1);
 		    }
-		    i__3 = *n - j;
-		    i__ = j + isamax_(&i__3, &x[j + 1], &c__1);
-		    xmax = (r__1 = x[i__], abs(r__1));
+/* Computing MIN */
+		    i__3 = kscan, i__4 = *n - j;
+		    jlen = f2cmin(i__3,i__4);
+		    i__ = j + isamax_(&jlen, &x[j + 1], &c__1);
+/* Computing MAX */
+		    r__2 = xbnd, r__3 = (r__1 = x[i__], abs(r__1));
+		    xmax = f2cmax(r__2,r__3);
 		}
 /* L100: */
 	    }

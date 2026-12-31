@@ -61,7 +61,7 @@ jobs:
       - name: build qemu
         run: |
           cd qemu
-          ./configure --prefix=$GITHUB_WORKSPACE/qemu-install --target-list=mips64el-linux-user --disable-system
+          ./configure --prefix=$GITHUB_WORKSPACE/qemu-install --target-list=mips64el-linux-user --disable-system --disable-plugins
           make -j$(nproc)
           make install
 

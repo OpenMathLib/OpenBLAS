@@ -41,6 +41,7 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include "common.h"
+#include "common_amx.h"
 #ifdef FUNCTION_PROFILE
 #include "functable.h"
 #endif
@@ -168,23 +169,6 @@ static size_t zgemm_small_kernel_b0[] = {
 #define ZGEMM_SMALL_KERNEL(idx) (int (*)(BLASLONG, BLASLONG, BLASLONG, FLOAT *, BLASLONG, FLOAT , FLOAT, FLOAT *, BLASLONG, FLOAT , FLOAT, FLOAT *, BLASLONG)) SMALL_KERNEL_ADDR(zgemm_small_kernel, (idx))
 #define ZGEMM_SMALL_KERNEL_B0(idx) (int (*)(BLASLONG, BLASLONG, BLASLONG, FLOAT *, BLASLONG, FLOAT , FLOAT, FLOAT *, BLASLONG, FLOAT *, BLASLONG)) SMALL_KERNEL_ADDR(zgemm_small_kernel_b0, (idx))
 #endif
-#endif
-
-#if defined(__linux__) && defined(__x86_64__) && defined(BFLOAT16)
-#define XFEATURE_XTILEDATA 18
-#define ARCH_REQ_XCOMP_PERM 0x1023
-static int openblas_amxtile_permission = 0;
-static int init_amxtile_permission() {
-  long status =
-      syscall(SYS_arch_prctl, ARCH_REQ_XCOMP_PERM, XFEATURE_XTILEDATA);
-  if (status != 0) {
-    fprintf(stderr, "XTILEDATA permission not granted in your device(Linux, "
-                    "Intel Sapphier Rapids), skip sbgemm calculation\n");
-    return -1;
-  }
-  openblas_amxtile_permission = 1;
-  return 0;
-}
 #endif
 
 #ifdef DYNAMIC_ARCH
@@ -584,7 +568,7 @@ void CNAME(enum CBLAS_ORDER order, enum CBLAS_TRANSPOSE TransA, enum CBLAS_TRANS
 #if defined(ARCH_ARM64) && (defined(USE_SGEMM_KERNEL_DIRECT)||defined(DYNAMIC_ARCH))
 #if defined(DYNAMIC_ARCH)
 if (strcmp(gotoblas_corename(), "armv9sme") == 0
-#if defined(__clang__)
+#if defined(VORTEXM4_SME_KERNELS)
  || strcmp(gotoblas_corename(), "vortexm4") == 0
 #endif
 )
@@ -611,7 +595,7 @@ else if (order == CblasRowMajor && k==lda && n==ldb && n==ldc && TransA == Cblas
 int sme_kernel = 1;
 #if defined(DYNAMIC_ARCH)
 sme_kernel = strcmp(gotoblas_corename(), "armv9sme") == 0
-#if defined(__clang__) && !defined(COMPLEX)
+#if defined(VORTEXM4_SME_KERNELS) && !defined(COMPLEX)
  || strcmp(gotoblas_corename(), "vortexm4") == 0
 #endif
 ;
@@ -677,19 +661,7 @@ double _Complex c_be={be[0],be[1]};
 
 #endif //defined b/hfloat16 
 
-#if defined(__linux__) && defined(__x86_64__) && defined(BFLOAT16)
-#if defined(DYNAMIC_ARCH)
-  if (gotoblas->need_amxtile_permission &&
-      openblas_amxtile_permission == 0 && init_amxtile_permission() == -1) {
-    return;
-  }
-#endif
-#if !defined(DYNAMIC_ARCH) && defined(SAPPHIRERAPIDS)
-  if (openblas_amxtile_permission == 0 && init_amxtile_permission() == -1) {
-    return;
-  }
-#endif
-#endif  // defined(__linux__) && defined(__x86_64__) && defined(BFLOAT16)
+  if (init_amxtile_permission() == -1) return;
 
   if ((args.m == 0) || (args.n == 0)) return;
 

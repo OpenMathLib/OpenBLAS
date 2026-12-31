@@ -226,8 +226,6 @@ typedef struct Namelist Namelist;
 */
 
 
-
-
 /* Table of constant values */
 
 static integer c__1 = 1;
@@ -245,7 +243,6 @@ static doublereal c_b26 = 1.;
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download DGEHRD + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/dgehrd.
 f"> */
@@ -256,7 +253,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/dgehrd.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -328,7 +324,7 @@ f"> */
 /* > */
 /* > \param[out] WORK */
 /* > \verbatim */
-/* >          WORK is DOUBLE PRECISION array, dimension (LWORK) */
+/* >          WORK is DOUBLE PRECISION array, dimension (MAX(1,LWORK)) */
 /* >          On exit, if INFO = 0, WORK(1) returns the optimal LWORK. */
 /* > \endverbatim */
 /* > */
@@ -359,9 +355,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date December 2016 */
-
-/* > \ingroup doubleGEcomputational */
+/* > \ingroup gehrd */
 
 /* > \par Further Details: */
 /*  ===================== */
@@ -412,7 +406,9 @@ f"> */
     integer a_dim1, a_offset, i__1, i__2, i__3, i__4;
 
     /* Local variables */
-    integer i__, j;
+    integer i__, j, ib;
+    doublereal ei;
+    integer nb, nh, nx, iwt;
     extern /* Subroutine */ void dgemm_(char *, char *, integer *, integer *, 
 	    integer *, doublereal *, doublereal *, integer *, doublereal *, 
 	    integer *, doublereal *, doublereal *, integer *);
@@ -424,27 +420,19 @@ f"> */
 	    integer *), dgehd2_(integer *, integer *, integer *, doublereal *,
 	     integer *, doublereal *, doublereal *, integer *), dlahr2_(
 	    integer *, integer *, integer *, doublereal *, integer *, 
-	    doublereal *, doublereal *, integer *, doublereal *, integer *);
-    integer ib;
-    doublereal ei;
-    integer nb, nh;
-    extern /* Subroutine */ void dlarfb_(char *, char *, char *, char *, 
-	    integer *, integer *, integer *, doublereal *, integer *, 
-	    doublereal *, integer *, doublereal *, integer *, doublereal *, 
-	    integer *);
-    integer nx;
-    extern /* Subroutine */ void xerbla_(char *, integer *, ftnlen);
+	    doublereal *, doublereal *, integer *, doublereal *, integer *), 
+	    dlarfb_(char *, char *, char *, char *, integer *, integer *, 
+	    integer *, doublereal *, integer *, doublereal *, integer *, 
+	    doublereal *, integer *, doublereal *, integer *), xerbla_(char *, integer *, ftnlen);
     extern integer ilaenv_(integer *, char *, char *, integer *, integer *, 
 	    integer *, integer *, ftnlen, ftnlen);
     integer ldwork, lwkopt;
     logical lquery;
-    integer iwt;
 
 
-/*  -- LAPACK computational routine (version 3.7.0) -- */
+/*  -- LAPACK computational routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -454,7 +442,7 @@ f"> */
 
     /* Parameter adjustments */
     a_dim1 = *lda;
-    a_offset = 1 + a_dim1 * 1;
+    a_offset = 1 + a_dim1;
     a -= a_offset;
     --tau;
     --work;
@@ -474,15 +462,20 @@ f"> */
 	*info = -8;
     }
 
+    nh = *ihi - *ilo + 1;
     if (*info == 0) {
 
 /*        Compute the workspace requirements */
 
+	if (nh <= 1) {
+	    lwkopt = f2cmax(1,*n);
+	} else {
 /* Computing MIN */
-	i__1 = 64, i__2 = ilaenv_(&c__1, "DGEHRD", " ", n, ilo, ihi, &c_n1, (
-		ftnlen)6, (ftnlen)1);
-	nb = f2cmin(i__1,i__2);
-	lwkopt = *n * nb + 4160;
+	    i__1 = 64, i__2 = ilaenv_(&c__1, "DGEHRD", " ", n, ilo, ihi, &
+		    c_n1, (ftnlen)6, (ftnlen)1);
+	    nb = f2cmin(i__1,i__2);
+	    lwkopt = *n * nb + 4160;
+	}
 	work[1] = (doublereal) lwkopt;
     }
 
@@ -509,9 +502,8 @@ f"> */
 
 /*     Quick return if possible */
 
-    nh = *ihi - *ilo + 1;
     if (nh <= 1) {
-	work[1] = 1.;
+	work[1] = (doublereal) lwkopt;
 	return;
     }
 
@@ -535,7 +527,7 @@ f"> */
 
 /*           Determine if workspace is large enough for blocked code */
 
-	    if (*lwork < *n * nb + 4160) {
+	    if (*lwork < lwkopt) {
 
 /*              Not enough workspace to use optimal NB:  determine the */
 /*              minimum value of NB, and reduce NB or force use of */
@@ -621,6 +613,7 @@ f"> */
 /*     Use unblocked code to reduce the rest of the matrix */
 
     dgehd2_(n, &i__, ihi, &a[a_offset], lda, &tau[1], &work[1], &iinfo);
+
     work[1] = (doublereal) lwkopt;
 
     return;

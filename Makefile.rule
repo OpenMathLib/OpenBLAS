@@ -213,13 +213,15 @@ NO_AFFINITY = 1
 # is not even expected to compile in its present form.
 # QUAD_PRECISION = 1
 
-# Theads are still working for a while after finishing BLAS operation
-# to reduce thread activate/deactivate overhead. You can determine
-# time out to improve performance. This number should be from 4 to 30
-# which corresponds to (1 << n) cycles. For example, if you set to 26,
-# thread will be running for (1 << 26) cycles(about 25ms on 3.0GHz
-# system). Also you can control this number by THREAD_TIMEOUT
-# CCOMMON_OPT	+= -DTHREAD_TIMEOUT=26
+# Idle pthread workers spin for a while after finishing a BLAS operation
+# to reduce sleep/wakeup overhead. THREAD_TIMEOUT sets the timeout to
+# (1 << n) counter ticks, where n should be from 4 to 30. The default is 22
+# (about 1.4ms on 3.0GHz system).
+# The duration of a counter tick depends on the architecture. Lower values
+# can reduce contention when alternating between independent thread pools.
+# OPENBLAS_THREAD_TIMEOUT overrides this setting at runtime. This option
+# does not apply to OpenMP or the native Windows threading backend.
+# THREAD_TIMEOUT = 22
 
 # Using special device driver for mapping physically contiguous memory
 # to the user space. If bigphysarea is enabled, it will use it.
@@ -331,7 +333,11 @@ COMMON_PROF = -pg
 # VM e.g. in Octave or with the java-based libhdfs in numpy or scipy code
 # BLAS3_MEM_ALLOC_THRESHOLD = 160
 
-
+# For AMD EPYC models (Zen4 and above) with a 32MB L3 and 1MB L2 cache, the GEMM blocking 
+# parameters can be adjusted to provide better performance for multithreaded calculations
+# on large square matrices. However, the adjusted parameters have been shown to cause massive
+# slowdown in concurrent single-threaded workloads 
+# EPYC_RESIZE = 1
 
 # By default the library contains BLAS functions (and LAPACK if selected) for all input types.
 # To build a smaller library supporting e.g. only single precision real (SGEMM etc.) or only

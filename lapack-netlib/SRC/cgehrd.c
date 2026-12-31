@@ -227,9 +227,6 @@ typedef struct Namelist Namelist;
 */
 
 
-
-
-
 /* Table of constant values */
 
 static complex c_b2 = {1.f,0.f};
@@ -246,7 +243,6 @@ static integer c__65 = 65;
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download CGEHRD + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/cgehrd.
 f"> */
@@ -257,7 +253,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/cgehrd.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -329,7 +324,7 @@ f"> */
 /* > */
 /* > \param[out] WORK */
 /* > \verbatim */
-/* >          WORK is COMPLEX array, dimension (LWORK) */
+/* >          WORK is COMPLEX array, dimension (MAX(1,LWORK)) */
 /* >          On exit, if INFO = 0, WORK(1) returns the optimal LWORK. */
 /* > \endverbatim */
 /* > */
@@ -360,9 +355,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date December 2016 */
-
-/* > \ingroup complexGEcomputational */
+/* > \ingroup gehrd */
 
 /* > \par Further Details: */
 /*  ===================== */
@@ -399,9 +392,9 @@ f"> */
 /* >  modified element of the upper Hessenberg matrix H, and vi denotes an */
 /* >  element of the vector defining H(i). */
 /* > */
-/* >  This file is a slight modification of LAPACK-3.0's DGEHRD */
+/* >  This file is a slight modification of LAPACK-3.0's CGEHRD */
 /* >  subroutine incorporating improvements proposed by Quintana-Orti and */
-/* >  Van de Geijn (2006). (See DLAHR2.) */
+/* >  Van de Geijn (2006). (See CLAHR2.) */
 /* > \endverbatim */
 /* > */
 /*  ===================================================================== */
@@ -411,10 +404,13 @@ f"> */
 {
     /* System generated locals */
     integer a_dim1, a_offset, i__1, i__2, i__3, i__4;
-    complex q__1={0.,0.};
+    real r__1;
+    complex q__1;
 
     /* Local variables */
-    integer i__, j;
+    integer i__, j, ib;
+    complex ei;
+    integer nb, nh, nx, iwt;
     extern /* Subroutine */ void cgemm_(char *, char *, integer *, integer *, 
 	    integer *, complex *, complex *, integer *, complex *, integer *, 
 	    complex *, complex *, integer *);
@@ -426,26 +422,19 @@ f"> */
 	    integer *, integer *, integer *, complex *, integer *, complex *, 
 	    complex *, integer *), clahr2_(integer *, integer *, integer *, 
 	    complex *, integer *, complex *, complex *, integer *, complex *, 
-	    integer *);
-    integer ib;
-    complex ei;
-    integer nb, nh;
-    extern /* Subroutine */ void clarfb_(char *, char *, char *, char *, 
-	    integer *, integer *, integer *, complex *, integer *, complex *, 
-	    integer *, complex *, integer *, complex *, integer *);
-    integer nx;
-    extern /* Subroutine */ void xerbla_(char *, integer *, ftnlen);
+	    integer *), clarfb_(char *, char *, char *, char *, integer *, 
+	    integer *, integer *, complex *, integer *, complex *, integer *, 
+	    complex *, integer *, complex *, integer *), xerbla_(char *, integer *, ftnlen);
     extern integer ilaenv_(integer *, char *, char *, integer *, integer *, 
 	    integer *, integer *, ftnlen, ftnlen);
     integer ldwork, lwkopt;
     logical lquery;
-    integer iwt;
+    extern real sroundup_lwork__(integer *);
 
 
-/*  -- LAPACK computational routine (version 3.7.0) -- */
+/*  -- LAPACK computational routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -455,7 +444,7 @@ f"> */
 
     /* Parameter adjustments */
     a_dim1 = *lda;
-    a_offset = 1 + a_dim1 * 1;
+    a_offset = 1 + a_dim1;
     a -= a_offset;
     --tau;
     --work;
@@ -475,16 +464,22 @@ f"> */
 	*info = -8;
     }
 
+    nh = *ihi - *ilo + 1;
     if (*info == 0) {
 
 /*        Compute the workspace requirements */
 
+	if (nh <= 1) {
+	    lwkopt = f2cmax(1,*n);
+	} else {
 /* Computing MIN */
-	i__1 = 64, i__2 = ilaenv_(&c__1, "CGEHRD", " ", n, ilo, ihi, &c_n1, (
-		ftnlen)6, (ftnlen)1);
-	nb = f2cmin(i__1,i__2);
-	lwkopt = *n * nb + 4160;
-	work[1].r = (real) lwkopt, work[1].i = 0.f;
+	    i__1 = 64, i__2 = ilaenv_(&c__1, "CGEHRD", " ", n, ilo, ihi, &
+		    c_n1, (ftnlen)6, (ftnlen)1);
+	    nb = f2cmin(i__1,i__2);
+	    lwkopt = *n * nb + 4160;
+	}
+	r__1 = sroundup_lwork__(&lwkopt);
+	work[1].r = r__1, work[1].i = 0.f;
     }
 
     if (*info != 0) {
@@ -512,9 +507,9 @@ f"> */
 
 /*     Quick return if possible */
 
-    nh = *ihi - *ilo + 1;
     if (nh <= 1) {
-	work[1].r = 1.f, work[1].i = 0.f;
+	r__1 = sroundup_lwork__(&lwkopt);
+	work[1].r = r__1, work[1].i = 0.f;
 	return;
     }
 
@@ -538,7 +533,7 @@ f"> */
 
 /*           Determine if workspace is large enough for blocked code */
 
-	    if (*lwork < *n * nb + 4160) {
+	    if (*lwork < lwkopt) {
 
 /*              Not enough workspace to use optimal NB:  determine the */
 /*              minimum value of NB, and reduce NB or force use of */
@@ -592,7 +587,7 @@ f"> */
 	    i__3 = i__ + ib + (i__ + ib - 1) * a_dim1;
 	    a[i__3].r = 1.f, a[i__3].i = 0.f;
 	    i__3 = *ihi - i__ - ib + 1;
-	    q__1.r = -1.f, q__1.i = 0.f;
+	    q__1.r = -1.f, q__1.i = -0.f;
 	    cgemm_("No transpose", "Conjugate transpose", ihi, &i__3, &ib, &
 		    q__1, &work[1], &ldwork, &a[i__ + ib + i__ * a_dim1], lda,
 		     &c_b2, &a[(i__ + ib) * a_dim1 + 1], lda);
@@ -608,7 +603,7 @@ f"> */
 		    ldwork);
 	    i__3 = ib - 2;
 	    for (j = 0; j <= i__3; ++j) {
-		q__1.r = -1.f, q__1.i = 0.f;
+		q__1.r = -1.f, q__1.i = -0.f;
 		caxpy_(&i__, &q__1, &work[ldwork * j + 1], &c__1, &a[(i__ + j 
 			+ 1) * a_dim1 + 1], &c__1);
 /* L30: */
@@ -630,7 +625,9 @@ f"> */
 /*     Use unblocked code to reduce the rest of the matrix */
 
     cgehd2_(n, &i__, ihi, &a[a_offset], lda, &tau[1], &work[1], &iinfo);
-    work[1].r = (real) lwkopt, work[1].i = 0.f;
+
+    r__1 = sroundup_lwork__(&lwkopt);
+    work[1].r = r__1, work[1].i = 0.f;
 
     return;
 

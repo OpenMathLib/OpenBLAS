@@ -226,8 +226,6 @@ typedef struct Namelist Namelist;
 */
 
 
-
-
 /* Table of constant values */
 
 static integer c__1 = 1;
@@ -240,7 +238,6 @@ static doublereal c_b36 = .5;
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download DLATBS + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/dlatbs.
 f"> */
@@ -251,7 +248,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/dlatbs.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -396,9 +392,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date December 2016 */
-
-/* > \ingroup doubleOTHERauxiliary */
+/* > \ingroup latbs */
 
 /* > \par Further Details: */
 /*  ===================== */
@@ -482,16 +476,17 @@ f"> */
     doublereal d__1, d__2, d__3;
 
     /* Local variables */
+    integer i__, j;
+    doublereal xj, rec, tjj;
     integer jinc, jlen;
     extern doublereal ddot_(integer *, doublereal *, integer *, doublereal *, 
 	    integer *);
     doublereal xbnd;
     integer imax;
     doublereal tmax, tjjs, xmax, grow, sumj;
-    integer i__, j;
     extern /* Subroutine */ void dscal_(integer *, doublereal *, doublereal *, 
 	    integer *);
-    integer maind;
+    integer maind, kscan;
     extern logical lsame_(char *, char *);
     doublereal tscal, uscal;
     extern doublereal dasum_(integer *, doublereal *, integer *);
@@ -501,7 +496,6 @@ f"> */
 	    doublereal *, integer *, doublereal *, integer *);
     logical upper;
     extern doublereal dlamch_(char *);
-    doublereal xj;
     extern integer idamax_(integer *, doublereal *, integer *);
     extern /* Subroutine */ void xerbla_(char *, integer *, ftnlen);
     doublereal bignum;
@@ -509,13 +503,11 @@ f"> */
     integer jfirst;
     doublereal smlnum;
     logical nounit;
-    doublereal rec, tjj;
 
 
-/*  -- LAPACK auxiliary routine (version 3.7.0) -- */
+/*  -- LAPACK auxiliary routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -523,7 +515,7 @@ f"> */
 
     /* Parameter adjustments */
     ab_dim1 = *ldab;
-    ab_offset = 1 + ab_dim1 * 1;
+    ab_offset = 1 + ab_dim1;
     ab -= ab_offset;
     --x;
     --cnorm;
@@ -561,6 +553,7 @@ f"> */
 
 /*     Quick return if possible */
 
+    *scale = 1.;
     if (*n == 0) {
 	return;
     }
@@ -569,7 +562,6 @@ f"> */
 
     smlnum = dlamch_("Safe minimum") / dlamch_("Precision");
     bignum = 1. / smlnum;
-    *scale = 1.;
 
     if (lsame_(normin, "N")) {
 
@@ -823,6 +815,19 @@ L80:
 
 /*           Solve A * x = b */
 
+/*           Outside the band, unsolved entries of X have only */
+/*           been scaled down. Keep their initial bound if it */
+/*           cannot affect BIGNUM-XMAX in the overflow tests. */
+/*           Otherwise retain the full scan. Scan at least one */
+/*           entry so that the maximum index is valid for KD=0. */
+
+	    kscan = f2cmax(1,*kd);
+	    xbnd = xmax;
+	    if (bignum - xbnd != bignum) {
+		kscan = *n;
+		xbnd = 0.;
+	    }
+
 	    i__1 = jlast;
 	    i__2 = jinc;
 	    for (j = jfirst; i__2 < 0 ? j >= i__1 : j <= i__1; j += i__2) {
@@ -930,9 +935,14 @@ L100:
 			d__1 = -x[j] * tscal;
 			daxpy_(&jlen, &d__1, &ab[*kd + 1 - jlen + j * ab_dim1]
 				, &c__1, &x[j - jlen], &c__1);
-			i__3 = j - 1;
-			i__ = idamax_(&i__3, &x[1], &c__1);
-			xmax = (d__1 = x[i__], abs(d__1));
+/* Computing MIN */
+			i__3 = kscan, i__4 = j - 1;
+			jlen = f2cmin(i__3,i__4);
+			i__ = j - jlen - 1 + idamax_(&jlen, &x[j - jlen], &
+				c__1);
+/* Computing MAX */
+			d__2 = xbnd, d__3 = (d__1 = x[i__], abs(d__1));
+			xmax = f2cmax(d__2,d__3);
 		    }
 		} else if (j < *n) {
 
@@ -948,9 +958,13 @@ L100:
 			daxpy_(&jlen, &d__1, &ab[j * ab_dim1 + 2], &c__1, &x[
 				j + 1], &c__1);
 		    }
-		    i__3 = *n - j;
-		    i__ = j + idamax_(&i__3, &x[j + 1], &c__1);
-		    xmax = (d__1 = x[i__], abs(d__1));
+/* Computing MIN */
+		    i__3 = kscan, i__4 = *n - j;
+		    jlen = f2cmin(i__3,i__4);
+		    i__ = j + idamax_(&jlen, &x[j + 1], &c__1);
+/* Computing MAX */
+		    d__2 = xbnd, d__3 = (d__1 = x[i__], abs(d__1));
+		    xmax = f2cmax(d__2,d__3);
 		}
 /* L110: */
 	    }

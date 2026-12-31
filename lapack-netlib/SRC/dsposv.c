@@ -226,12 +226,10 @@ typedef struct Namelist Namelist;
 */
 
 
-
-
 /* Table of constant values */
 
-static doublereal c_b10 = -1.;
-static doublereal c_b11 = 1.;
+static doublereal c_b11 = -1.;
+static doublereal c_b12 = 1.;
 static integer c__1 = 1;
 
 /* > \brief <b> DSPOSV computes the solution to system of linear equations A * X = B for PO matrices</b> */
@@ -241,7 +239,6 @@ static integer c__1 = 1;
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download DSPOSV + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/dsposv.
 f"> */
@@ -252,7 +249,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/dsposv.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -399,7 +395,9 @@ f"> */
 /* >               -1 : the routine fell back to full precision for */
 /* >                    implementation- or machine-specific reasons */
 /* >               -2 : narrowing the precision induced an overflow, */
-/* >                    the routine fell back to full precision */
+/* >                    or the single precision solution or its */
+/* >                    residual was not finite (Inf or NaN), the */
+/* >                    routine fell back to full precision */
 /* >               -3 : failure of SPOTRF */
 /* >               -31: stop the iterative refinement after the 30th */
 /* >                    iterations */
@@ -412,8 +410,8 @@ f"> */
 /* >          INFO is INTEGER */
 /* >          = 0:  successful exit */
 /* >          < 0:  if INFO = -i, the i-th argument had an illegal value */
-/* >          > 0:  if INFO = i, the leading minor of order i of (DOUBLE */
-/* >                PRECISION) A is not positive definite, so the */
+/* >          > 0:  if INFO = i, the leading principal minor of order i */
+/* >                of (DOUBLE PRECISION) A is not positive, so the */
 /* >                factorization could not be completed, and the solution */
 /* >                has not been computed. */
 /* > \endverbatim */
@@ -426,9 +424,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date June 2016 */
-
-/* > \ingroup doublePOsolve */
+/* > \ingroup posv_mixed */
 
 /*  ===================================================================== */
 /* Subroutine */ void dsposv_(char *uplo, integer *n, integer *nrhs, 
@@ -442,10 +438,11 @@ f"> */
     doublereal d__1;
 
     /* Local variables */
-    doublereal anrm;
+    integer i__;
+    doublereal cte, eps, anrm, ovfl;
     integer ptsa;
     doublereal rnrm, xnrm;
-    integer ptsx, i__;
+    integer ptsx;
     extern logical lsame_(char *, char *);
     integer iiter;
     extern /* Subroutine */ void daxpy_(integer *, doublereal *, doublereal *, 
@@ -459,24 +456,19 @@ f"> */
     extern doublereal dlamch_(char *);
     extern integer idamax_(integer *, doublereal *, integer *);
     extern /* Subroutine */ void dlacpy_(char *, integer *, integer *, 
-	    doublereal *, integer *, doublereal *, integer *); 
-    extern void xerbla_(char *, integer *, ftnlen);
+	    doublereal *, integer *, doublereal *, integer *), 
+	    xerbla_(char *, integer *, ftnlen);
     extern doublereal dlansy_(char *, char *, integer *, doublereal *, 
 	    integer *, doublereal *);
     extern /* Subroutine */ void dpotrf_(char *, integer *, doublereal *, 
-	    integer *, integer *);
-    extern void dpotrs_(char *, integer *, integer 
-	    *, doublereal *, integer *, doublereal *, integer *, integer *);
-    extern void spotrf_(char *, integer *, real *, integer *, integer *);
-    extern void spotrs_(char *, integer *, integer *, real *, integer *, 
+	    integer *, integer *), dpotrs_(char *, integer *, integer 
+	    *, doublereal *, integer *, doublereal *, integer *, integer *), spotrf_(char *, integer *, real *, integer *, integer *), spotrs_(char *, integer *, integer *, real *, integer *, 
 	    real *, integer *, integer *);
-    doublereal cte, eps;
 
 
-/*  -- LAPACK driver routine (version 3.8.0) -- */
+/*  -- LAPACK driver routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     June 2016 */
 
 
 /*  ===================================================================== */
@@ -489,16 +481,16 @@ f"> */
 
     /* Parameter adjustments */
     work_dim1 = *n;
-    work_offset = 1 + work_dim1 * 1;
+    work_offset = 1 + work_dim1;
     work -= work_offset;
     a_dim1 = *lda;
-    a_offset = 1 + a_dim1 * 1;
+    a_offset = 1 + a_dim1;
     a -= a_offset;
     b_dim1 = *ldb;
-    b_offset = 1 + b_dim1 * 1;
+    b_offset = 1 + b_dim1;
     b -= b_offset;
     x_dim1 = *ldx;
-    x_offset = 1 + x_dim1 * 1;
+    x_offset = 1 + x_dim1;
     x -= x_offset;
     --swork;
 
@@ -545,6 +537,7 @@ f"> */
 
     anrm = dlansy_("I", uplo, n, &a[a_offset], lda, &work[work_offset]);
     eps = dlamch_("Epsilon");
+    ovfl = dlamch_("Overflow");
     cte = anrm * eps * sqrt((doublereal) (*n)) * 1.;
 
 /*     Set the indices PTSA, PTSX for referencing SA and SX in SWORK. */
@@ -593,8 +586,8 @@ f"> */
 
     dlacpy_("All", n, nrhs, &b[b_offset], ldb, &work[work_offset], n);
 
-    dsymm_("Left", uplo, n, nrhs, &c_b10, &a[a_offset], lda, &x[x_offset], 
-	    ldx, &c_b11, &work[work_offset], n);
+    dsymm_("Left", uplo, n, nrhs, &c_b11, &a[a_offset], lda, &x[x_offset], 
+	    ldx, &c_b12, &work[work_offset], n);
 
 /*     Check whether the NRHS normwise backward errors satisfy the */
 /*     stopping criterion. If yes, set ITER=0 and return. */
@@ -605,6 +598,10 @@ f"> */
 		x_dim1], abs(d__1));
 	rnrm = (d__1 = work[idamax_(n, &work[i__ * work_dim1 + 1], &c__1) + 
 		i__ * work_dim1], abs(d__1));
+	if (! (xnrm <= ovfl && rnrm <= ovfl)) {
+	    *iter = -2;
+	    goto L40;
+	}
 	if (rnrm > xnrm * cte) {
 	    goto L10;
 	}
@@ -641,7 +638,7 @@ L10:
 
 	i__1 = *nrhs;
 	for (i__ = 1; i__ <= i__1; ++i__) {
-	    daxpy_(n, &c_b11, &work[i__ * work_dim1 + 1], &c__1, &x[i__ * 
+	    daxpy_(n, &c_b12, &work[i__ * work_dim1 + 1], &c__1, &x[i__ * 
 		    x_dim1 + 1], &c__1);
 	}
 
@@ -649,8 +646,8 @@ L10:
 
 	dlacpy_("All", n, nrhs, &b[b_offset], ldb, &work[work_offset], n);
 
-	dsymm_("L", uplo, n, nrhs, &c_b10, &a[a_offset], lda, &x[x_offset], 
-		ldx, &c_b11, &work[work_offset], n);
+	dsymm_("L", uplo, n, nrhs, &c_b11, &a[a_offset], lda, &x[x_offset], 
+		ldx, &c_b12, &work[work_offset], n);
 
 /*        Check whether the NRHS normwise backward errors satisfy the */
 /*        stopping criterion. If yes, set ITER=IITER>0 and return. */
@@ -661,6 +658,10 @@ L10:
 		    x_dim1], abs(d__1));
 	    rnrm = (d__1 = work[idamax_(n, &work[i__ * work_dim1 + 1], &c__1) 
 		    + i__ * work_dim1], abs(d__1));
+	    if (! (xnrm <= ovfl && rnrm <= ovfl)) {
+		*iter = -2;
+		goto L40;
+	    }
 	    if (rnrm > xnrm * cte) {
 		goto L20;
 	    }
@@ -702,7 +703,7 @@ L40:
 
     return;
 
-/*     End of DSPOSV. */
+/*     End of DSPOSV */
 
 } /* dsposv_ */
 

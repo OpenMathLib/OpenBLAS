@@ -294,6 +294,8 @@ static real c_b43 = (float)1.;
 /*        -- Print */
 	if (combla_1.pass) {
 	printf("                                    ----- PASS -----\n");
+	} else {
+	    exit(1);
 	}
 /* L20: */
     }
@@ -489,7 +491,7 @@ static real c_b43 = (float)1.;
 		itest1_(&i__1, &itrue3[np1 - 1]);
 	    } else {
 		fprintf(stderr,"Shouldn't be here in CHECK1\n");
-		exit(0);
+		exit(1);
 	    }
 
 /* L40: */
@@ -804,7 +806,7 @@ static real c_b43 = (float)1.;
 			c_b43);
 	    } else {
 		fprintf(stderr,"Shouldn't be here in CHECK2\n");
-		exit(0);
+		exit(1);
 	    }
 
 /* L40: */
@@ -912,13 +914,15 @@ doublereal sdiff_(real* sa, real* sb)
 {
     /* System generated locals */
     real ret_val;
+    /* volatile, as the x87 FPU would compare in extended precision if this is inlined */
+    volatile real x__ = *sa, y__ = *sb;
 
 /*     ********************************* SDIFF ************************** */
 /*     COMPUTES DIFFERENCE OF TWO NUMBERS.  C. L. LAWSON, JPL 1974 FEB 15 */
 
 /*     .. Scalar Arguments .. */
 /*     .. Executable Statements .. */
-    ret_val = *sa - *sb;
+    ret_val = x__ - y__;
     return ret_val;
 } /* sdiff_ */
 

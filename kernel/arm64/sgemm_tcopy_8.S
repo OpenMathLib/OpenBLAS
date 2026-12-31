@@ -246,11 +246,6 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 	ldr	s6, [A07]
 	ldr	s7, [A08]
 
-	ldr	d4, [A05], #8
-	ldr	d5, [A06], #8
-	ldr	d6, [A07], #8
-	ldr	d7, [A08], #8
-
 	stp	s4, s5, [B03]
 	add	B03, B03, #8
 	stp	s6, s7, [B03]

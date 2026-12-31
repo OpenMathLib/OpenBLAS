@@ -27,6 +27,42 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "common.h"
 
+#include "../generic/nrm2_range.h"
+
+/* For scale < 2^(e+1), norm < 2^(e+1) * sqrt(n).
+ * With d = Emax - e > 0 and n <= 4^(d-1), norm is below
+ * 2^Emax, far from overflow. d > 32 covers every BLASLONG n.
+ * The unsigned subtraction excludes Inf and NaN as well. */
+static inline int nrm2_large_scale(FLOAT scale, BLASLONG n)
+{
+#ifdef DOUBLE
+    uint64_t bits;
+    memcpy(&bits, &scale, sizeof(bits));
+    unsigned int d = 2046u - (unsigned int)(bits >> 52);
+#else
+    uint32_t bits;
+    memcpy(&bits, &scale, sizeof(bits));
+    unsigned int d = 254u - (bits >> 23);
+#endif
+    if (d > 32) return 0;
+    return d == 0 || (uint64_t)n > (UINT64_C(1) << (2 * (d - 1)));
+}
+
+#if defined(__GNUC__)
+__attribute__((cold, noinline))
+#endif
+static FLOAT nrm2_exact(BLASLONG n, const FLOAT *x, BLASLONG inc_x)
+{
+#ifdef DOUBLE
+    uint64_t bits = range_bits(n, x, inc_x, 1, 0);
+#else
+    uint32_t bits = (uint32_t)range_bits(n, x, inc_x, 1, 1);
+#endif
+    FLOAT value;
+    memcpy(&value, &bits, sizeof(value));
+    return value;
+}
+
 #if !defined(DOUBLE)
 #define VSETVL(n)           __riscv_vsetvl_e32m4(n)
 #define VSETVL_MAX          __riscv_vsetvlmax_e32m4()
@@ -43,6 +79,8 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define VFREDMAXVS_FLOAT_TU __riscv_vfredmax_vs_f32m4_f32m1_tu
 #define VFMVFS_FLOAT        __riscv_vfmv_f_s_f32m1_f32
 #define VMFGTVF_FLOAT       __riscv_vmfgt_vf_f32m4_b8
+#define VMFLEVF_FLOAT       __riscv_vmfle_vf_f32m4_b8
+#define VCPOPM              __riscv_vcpop_m_b8
 #define VFDIVVF_FLOAT       __riscv_vfdiv_vf_f32m4
 #define VFABSV_FLOAT        __riscv_vfabs_v_f32m4
 #define ABS fabsf
@@ -62,15 +100,50 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define VFREDMAXVS_FLOAT_TU __riscv_vfredmax_vs_f64m4_f64m1_tu
 #define VFMVFS_FLOAT        __riscv_vfmv_f_s_f64m1_f64
 #define VMFGTVF_FLOAT       __riscv_vmfgt_vf_f64m4_b16
+#define VMFLEVF_FLOAT       __riscv_vmfle_vf_f64m4_b16
+#define VCPOPM              __riscv_vcpop_m_b16
 #define VFDIVVF_FLOAT       __riscv_vfdiv_vf_f64m4
 #define VFABSV_FLOAT        __riscv_vfabs_v_f64m4
 #define ABS fabs
 #endif
 
+/* Update one full block of magnitudes. An ordered <= comparison
+ * rejects NaNs as well as larger values. At zero scale we can skip
+ * accumulation only when every lane is an ordered zero. */
+static inline FLOAT_V_T nrm2_update_block(FLOAT_V_T vr, FLOAT_V_T mag,
+		FLOAT_V_T zero, FLOAT_V_T_M1 seed, unsigned int gvl,
+		FLOAT *scale, FLOAT *ssq)
+{
+	MASK_T ordered = VMFLEVF_FLOAT(mag, *scale, gvl);
+	if (VCPOPM(ordered, gvl) != gvl) {
+		FLOAT_V_T_M1 value = VFREDMAXVS_FLOAT_TU(seed, mag, seed, gvl);
+		FLOAT next_scale = VFMVFS_FLOAT(value);
+		if (next_scale > *scale) {
+			value = VFREDSUM_FLOAT(value, vr, seed, gvl);
+			*ssq += VFMVFS_FLOAT(value);
+			*ssq = *ssq * (*scale / next_scale) * (*scale / next_scale);
+			*scale = next_scale;
+			vr = zero;
+		} else if (*scale == 0.0) {
+			/* Only zeros and NaNs. Preserve NaNs without dividing by zero. */
+			return VFMACCVV_FLOAT_TU(vr, mag, mag, gvl);
+		}
+	}
+	if (*scale == 0.0) return vr;
+	mag = VFDIVVF_FLOAT(mag, *scale, gvl);
+	return VFMACCVV_FLOAT_TU(vr, mag, mag, gvl);
+}
+
 FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
 {
     if (n <= 0 || inc_x == 0) return(0.0);
     if ( n == 1 ) return( ABS(x[0]) );
+
+    /* Keep the caller's sticky exception flags. The scaled first pass
+     * can lose tiny terms or round an intermediate division. */
+    const BLASLONG count = n;
+    unsigned int incoming;
+    __asm__ volatile ("frflags %0" : "=r"(incoming) : : "memory");
 
     BLASLONG i = 0, j = 0;
 	FLOAT scale = 0.0, ssq = 0.0;
@@ -93,30 +166,7 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
 				v0 = VLEV_FLOAT(&x[j], gvl);
 				// fabs(vector)
 				v0 = VFABSV_FLOAT(v0, gvl);
-				// if scale change
-				mask = VMFGTVF_FLOAT(v0, scale, gvl);
-				index = VMFIRSTM(mask, gvl);
-				if (index == -1) {	// no elements greater than scale
-					if (scale != 0.0) {
-						v0 = VFDIVVF_FLOAT(v0, scale, gvl);
-						vr = VFMACCVV_FLOAT_TU(vr, v0, v0, gvl);
-					}
-				}
-				else {	// found greater element
-					// ssq in vector vr: vr[0]
-					v_res = VFREDSUM_FLOAT(v_res, vr, v_z0, gvl);
-					// total ssq before current vector
-					ssq += VFMVFS_FLOAT(v_res);
-					// find max
-					v_res = VFREDMAXVS_FLOAT_TU(v_res, v0, v_z0, gvl);
-					// update ssq before max_index
-					ssq = ssq * (scale / VFMVFS_FLOAT(v_res)) * (scale / VFMVFS_FLOAT(v_res));
-					// update scale
-					scale = VFMVFS_FLOAT(v_res);
-					// ssq in vector vr
-					v0 = VFDIVVF_FLOAT(v0, scale, gvl);
-					vr = VFMACCVV_FLOAT_TU(v_zero, v0, v0, gvl);
-				}
+				vr = nrm2_update_block(vr, v0, v_zero, v_z0, gvl, &scale, &ssq);
 				j += gvl;
 			}
 			// ssq in vector vr: vr[0]
@@ -156,36 +206,13 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
 			gvl = VSETVL(n);
 			vr = VFMVVF_FLOAT(0, gvl);
 			v_zero = VFMVVF_FLOAT(0, gvl);
-			unsigned int stride_x = inc_x * sizeof(FLOAT);
-			int idx = 0, inc_v = inc_x * gvl;
+			BLASLONG stride_x = inc_x * sizeof(FLOAT);
+			BLASLONG idx = 0, inc_v = inc_x * gvl;
 			for (i = 0, j = 0; i < n / gvl; i++) {
 				v0 = VLSEV_FLOAT(&x[idx], stride_x, gvl);
 				// fabs(vector)
 				v0 = VFABSV_FLOAT(v0, gvl);
-				// if scale change
-				mask = VMFGTVF_FLOAT(v0, scale, gvl);
-				index = VMFIRSTM(mask, gvl);
-				if (index == -1) {// no elements greater than scale
-					if(scale != 0.0){
-						v0 = VFDIVVF_FLOAT(v0, scale, gvl);
-						vr = VFMACCVV_FLOAT_TU(vr, v0, v0, gvl);
-					}
-				}
-				else {	// found greater element
-					// ssq in vector vr: vr[0]
-					v_res = VFREDSUM_FLOAT(v_res, vr, v_z0, gvl);
-					// total ssq before current vector
-					ssq += VFMVFS_FLOAT(v_res);
-					// find max
-					v_res = VFREDMAXVS_FLOAT_TU(v_res, v0, v_z0, gvl);
-					// update ssq before max_index
-					ssq = ssq * (scale / VFMVFS_FLOAT(v_res))*(scale / VFMVFS_FLOAT(v_res));
-					// update scale
-					scale = VFMVFS_FLOAT(v_res);
-					// ssq in vector vr
-					v0 = VFDIVVF_FLOAT(v0, scale, gvl);
-					vr = VFMACCVV_FLOAT_TU(v_zero, v0, v0, gvl);
-				}
+				vr = nrm2_update_block(vr, v0, v_zero, v_z0, gvl, &scale, &ssq);
 				j += gvl;
 				idx += inc_v;
 			}
@@ -204,10 +231,8 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
 				mask = VMFGTVF_FLOAT(v0, scale, gvl);
 				index = VMFIRSTM(mask, gvl);
 				if(index == -1) {	// no elements greater than scale
-					if(scale != 0.0) {
+					if (scale != 0.0)
 						v0 = VFDIVVF_FLOAT(v0, scale, gvl);
-						vr = VFMACCVV_FLOAT_TU(v_zero, v0, v0, gvl);
-					}
 				}
 				else {	// found greater element
 					// find max
@@ -217,8 +242,8 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
 					// update scale
 					scale = VFMVFS_FLOAT(v_res);
 					v0 = VFDIVVF_FLOAT(v0, scale, gvl);
-					vr = VFMACCVV_FLOAT_TU(v_zero, v0, v0, gvl);
 				}
+				vr = VFMACCVV_FLOAT_TU(v_zero, v0, v0, gvl);
 				// ssq in vector vr: vr[0]
 				v_res = VFREDSUM_FLOAT(v_res, vr, v_z0, gvl);
 				// total ssq now
@@ -228,8 +253,7 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
 	}
 	else{
         // using scalar ops when inc_x < 0
-        n *= inc_x;
-        while(abs(i) < abs(n)){
+        for (BLASLONG left = n; left > 0; --left) {
 			if ( x[i] != 0.0 ){
 				FLOAT absxi = ABS( x[i] );
 				if ( scale < absxi ){
@@ -244,6 +268,10 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
 			i += inc_x;
         }
 	}
+    if (nrm2_large_scale(scale, count) && isfinite(ssq)) {
+        __asm__ volatile ("fsflags %0" : : "r"(incoming) : "memory");
+        return nrm2_exact(count, x, inc_x);
+    }
 	FLOAT norm = scale * sqrt(ssq);
 	if (inc_x > 0 && isnan(norm)) {
 		// An infinite element makes the scaled update compute inf/inf = NaN. The norm is +Inf

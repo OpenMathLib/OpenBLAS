@@ -829,8 +829,13 @@
          INFOT = 10
          CALL SSYEVD_2STAGE( 'N', 'U', 1, A, 1, X, W, 1, IW, 0, INFO )
          CALL CHKXER( 'SSYEVD_2STAGE', INFOT, NOUT, LERR, OK )
+*        Query the thread-dependent LWORK before testing LIWORK.
+         CALL SSYEVD_2STAGE( 'N', 'U', 2, A, 2, X, W, -1, IW, 1,
+     $                        INFO )
+         LWE = INT( W( 1 ) )
          INFOT = 10
-         CALL SSYEVD_2STAGE('N', 'U', 2, A, 2, X, W, 25000, IW, 0, INFO)
+         CALL SSYEVD_2STAGE( 'N', 'U', 2, A, 2, X, W, LWE, IW, 0,
+     $                        INFO )
          CALL CHKXER( 'SSYEVD_2STAGE', INFOT, NOUT, LERR, OK )
 *         INFOT = 10
 *         CALL SSYEVD_2STAGE( 'V', 'U', 2, A, 2, X, W, 27, IW, 11, INFO )
@@ -997,7 +1002,7 @@
          CALL SSYEV_2STAGE( 'N', 'U', 2, A, 1, X, W, 3, INFO )
          CALL CHKXER( 'SSYEV_2STAGE ', INFOT, NOUT, LERR, OK )
          INFOT = 8
-         CALL SSYEV_2STAGE( 'N', 'U', 1, A, 1, X, W, 1, INFO )
+         CALL SSYEV_2STAGE( 'N', 'U', 2, A, 2, X, W, 2, INFO )
          CALL CHKXER( 'SSYEV_2STAGE ', INFOT, NOUT, LERR, OK )
          NT = NT + 6
 *

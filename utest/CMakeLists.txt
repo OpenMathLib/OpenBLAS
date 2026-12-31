@@ -22,10 +22,19 @@ else ()
     test_trmv.c
     test_gemm.c
     test_matrix_packing.c
+    test_hemv.c
     test_nested_thread.c
     test_syrk_thread.c
+  )
+  # Register before test_omp_thread_limit.c, which calls openblas_set_num_threads()
+  if (USE_GEMM3M AND NOT NO_CBLAS)
+    set(OpenBLAS_utest_src ${OpenBLAS_utest_src} test_gemm3m_thread.c)
+  endif ()
+  set(OpenBLAS_utest_src
+    ${OpenBLAS_utest_src}
     test_omp_dynamic.c
     test_omp_thread_limit.c
+    test_omp_callers.c
   )
   # test_syrk_thread_workarea.c calls the threaded SYRK driver directly, which a shared libopenblas does not export
   if (BUILD_STATIC_LIBS)
@@ -171,11 +180,19 @@ if (${CMAKE_SYSTEM_NAME} STREQUAL "WindowsStore")
 set_target_properties( ${OpenBLAS_utest_bin} PROPERTIES COMPILE_DEFINITIONS "_CRT_SECURE_NO_WARNINGS")
 endif()
 
+# a binary of its own, so that it runs before anything else has called BLAS
+if (WIN32 AND NOT (MSVC AND "${CMAKE_C_COMPILER_ID}" MATCHES Clang))
+  set(OpenBLAS_utest_startup_bin openblas_utest_startup)
+  add_executable(${OpenBLAS_utest_startup_bin} utest_main.c test_startup_buffers.c)
+  target_link_libraries(${OpenBLAS_utest_startup_bin} ${OpenBLAS_LIBNAME})
+  add_test(${OpenBLAS_utest_startup_bin} ${CMAKE_CURRENT_BINARY_DIR}/${OpenBLAS_utest_startup_bin})
+endif()
+
 #Set output for utest
-set_target_properties( ${OpenBLAS_utest_bin} ${OpenBLAS_utest_ext_bin} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+set_target_properties( ${OpenBLAS_utest_bin} ${OpenBLAS_utest_ext_bin} ${OpenBLAS_utest_startup_bin} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 foreach (OUTPUTCONFIG ${CMAKE_CONFIGURATION_TYPES})
   string( TOUPPER ${OUTPUTCONFIG} OUTPUTCONFIG )
-  set_target_properties( ${OpenBLAS_utest_bin} ${OpenBLAS_utest_ext_bin} PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${OUTPUTCONFIG} ${CMAKE_CURRENT_BINARY_DIR})
+  set_target_properties( ${OpenBLAS_utest_bin} ${OpenBLAS_utest_ext_bin} ${OpenBLAS_utest_startup_bin} PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${OUTPUTCONFIG} ${CMAKE_CURRENT_BINARY_DIR})
 endforeach()
 
 if (MSVC AND BUILD_SHARED_LIBS)

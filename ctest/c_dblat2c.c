@@ -417,7 +417,9 @@ static logical c_false = FALSE_;
     }
 /*     Read the flag that directs rewinding of the snapshot file. */
    fgets(line,80,stdin);
-   sscanf(line,"%d",&rewi);
+   sscanf(line,"%c",&tmpchar);
+   rewi=FALSE_;
+   if (tmpchar=='T')rewi=TRUE_;
    rewi = rewi && trace;
 /*     Read the flag that directs stopping on any failure. */
    fgets(line,80,stdin);
@@ -432,7 +434,7 @@ static logical c_false = FALSE_;
    if (tmpchar=='T')tsterr=TRUE_;
 /*     Read the flag that indicates whether row-major data layout to be tested. */
    fgets(line,80,stdin);
-   sscanf(line,"%d",&layout);
+   sscanf(line,BIFS,&layout);
 /*     Read the threshold value of the test ratio */
    fgets(line,80,stdin);
    sscanf(line,"%lf",&thresh);
@@ -500,7 +502,7 @@ static logical c_false = FALSE_;
     }
 /*     Values of ALPHA */
    fgets(line,80,stdin);
-   sscanf(line,"%d",&nalf);
+   sscanf(line,BIFS,&nalf);
     if (nalf < 1 || nalf > 7) {
         fprintf(stderr,"VALUE OF ALPHA IS LESS THAN 0 OR GREATER THAN 7\n");
         goto L230;
@@ -510,7 +512,7 @@ static logical c_false = FALSE_;
 
 /*     Values of BETA */
    fgets(line,80,stdin);
-   sscanf(line,"%d",&nbet);
+   sscanf(line,BIFS,&nbet);
     if (nbet < 1 || nbet > 7) {
         fprintf(stderr,"VALUE OF BETA IS LESS THAN 0 OR GREATER THAN 7\n");
         goto L230;
@@ -796,11 +798,13 @@ L200:
 
 L220:
     printf("\n****** FATAL ERROR - TESTS ABANDONED ******\n");
+    fatal = TRUE_;
     goto L240;
 
 L230:
     printf("AMEND DATA FILE OR INCREASE ARRAY SIZES IN PROGRAM\n");
     printf("****** TESTS ABANDONED ******\n");
+    fatal = TRUE_;
 
 L240:
     if (trace) {
@@ -814,7 +818,7 @@ L240:
     cl__1.csta = 0;
     f_clos(&cl__1);
     s_stop("", (ftnlen)0);*/
-    exit(0);
+    exit(fatal ? 1 : 0);
 
 
 /*     End of DBLAT2. */
@@ -3832,6 +3836,8 @@ doublereal ddiff_(doublereal* x, doublereal* y)
 {
     /* System generated locals */
     doublereal ret_val;
+    /* volatile, as the x87 FPU would compare in extended precision if this is inlined */
+    volatile doublereal x__ = *x, y__ = *y;
 
 
 /*  Auxiliary routine for test program for Level 2 Blas. */
@@ -3841,7 +3847,7 @@ doublereal ddiff_(doublereal* x, doublereal* y)
 
 /*     .. Scalar Arguments .. */
 /*     .. Executable Statements .. */
-    ret_val = *x - *y;
+    ret_val = x__ - y__;
     return ret_val;
 
 /*     End of DDIFF. */

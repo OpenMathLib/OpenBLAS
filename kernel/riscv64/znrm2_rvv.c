@@ -94,10 +94,10 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
             mask = VMFGTVF_FLOAT(v0, scale, gvl);
             index = VMFIRSTM(mask, gvl);
             if (index == -1) { //no elements greater than scale
-                if (scale != 0.0) {
+                //at zero scale they are all 0 or NaN: add them undivided to keep a NaN
+                if (scale != 0.0)
                     v0 = VFDIVVF_FLOAT(v0, scale, gvl);
-                    vr = VFMACCVV_FLOAT_TU(vr, v0, v0, gvl);
-                }
+                vr = VFMACCVV_FLOAT_TU(vr, v0, v0, gvl);
             } else { // found greater element
                 //ssq in vector vr: vr[0]
                 v_res = VFREDSUM_FLOAT(v_res, vr, v_z0, gvl);
@@ -151,7 +151,7 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
         gvl = VSETVL(n);
         vr = VFMVVF_FLOAT(0, gvl);
         v_zero = VFMVVF_FLOAT(0, gvl);
-        unsigned int stride_x = inc_x * sizeof(FLOAT) * 2;
+        BLASLONG stride_x = inc_x * sizeof(FLOAT) * 2;
         int idx = 0, inc_v = inc_x * gvl * 2;
         for (i=0,j=0; i<n/gvl; i++) {
             v0 = VLSEV_FLOAT(&x[idx], stride_x, gvl);
@@ -161,10 +161,9 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
             mask = VMFGTVF_FLOAT(v0, scale, gvl);
             index = VMFIRSTM(mask, gvl);
             if (index == -1) { // no elements greater than scale
-                if(scale != 0.0){
+                if(scale != 0.0)
                     v0 = VFDIVVF_FLOAT(v0, scale, gvl);
-                    vr = VFMACCVV_FLOAT_TU(vr, v0, v0, gvl);
-                }
+                vr = VFMACCVV_FLOAT_TU(vr, v0, v0, gvl);
             } else {//found greater element
                 //ssq in vector vr: vr[0]
                 v_res = VFREDSUM_FLOAT(v_res, vr, v_z0, gvl);
@@ -188,10 +187,9 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
             mask = VMFGTVF_FLOAT(v0, scale, gvl);
             index = VMFIRSTM(mask, gvl);
             if (index == -1) { // no elements greater than scale
-                if(scale != 0.0) {
+                if(scale != 0.0)
                     v0 = VFDIVVF_FLOAT(v0, scale, gvl);
-                    vr = VFMACCVV_FLOAT_TU(vr, v0, v0, gvl);
-                }
+                vr = VFMACCVV_FLOAT_TU(vr, v0, v0, gvl);
             } else { // found greater element
                 //ssq in vector vr: vr[0]
                 v_res = VFREDSUM_FLOAT(v_res, vr, v_z0, gvl);
@@ -225,10 +223,9 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
             mask = VMFGTVF_FLOAT(v0, scale, gvl);
             index = VMFIRSTM(mask, gvl);
             if(index == -1) { // no elements greater than scale
-                if(scale != 0.0) {
+                if(scale != 0.0)
                     v0 = VFDIVVF_FLOAT(v0, scale, gvl);
-                    vr = VFMACCVV_FLOAT_TU(v_zero, v0, v0, gvl);
-                }
+                vr = VFMACCVV_FLOAT_TU(v_zero, v0, v0, gvl);
             } else { // found greater element
                 //find max
                 v_res = VFREDMAXVS_FLOAT_TU(v_res, v0, v_z0, gvl);
@@ -247,10 +244,9 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
             mask = VMFGTVF_FLOAT(v0, scale, gvl);
             index = VMFIRSTM(mask, gvl);
             if (index == -1) {//no elements greater than scale
-                if(scale != 0.0) {
+                if(scale != 0.0)
                     v0 = VFDIVVF_FLOAT(v0, scale, gvl);
-                    vr = VFMACCVV_FLOAT_TU(vr, v0, v0, gvl);
-                }
+                vr = VFMACCVV_FLOAT_TU(vr, v0, v0, gvl);
             } else { // found greater element
                 //ssq in vector vr: vr[0]
                 v_res = VFREDSUM_FLOAT(v_res, vr, v_z0, gvl);
@@ -271,5 +267,13 @@ FLOAT CNAME(BLASLONG n, FLOAT *x, BLASLONG inc_x)
             ssq += VFMVFS_FLOAT(v_res);
         }
     }
-	return(scale * sqrt(ssq));
+	FLOAT norm = scale * sqrt(ssq);
+	if (isnan(norm)) {
+		// An infinite element makes the scaled update compute inf/inf = NaN. The norm is +Inf
+		// then, unless the input itself contains a NaN.
+		for (i = 0; i < n; i++)
+			if (isnan(x[i * inc_x * 2]) || isnan(x[i * inc_x * 2 + 1])) return norm;
+		return INFINITY;
+	}
+	return norm;
 }

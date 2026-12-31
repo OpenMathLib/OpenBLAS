@@ -273,8 +273,9 @@ static logical c_false = FALSE_;
 {
     /* Initialized data */
 
-    static char snames[9][13] = { "cblas_zgemm3m ", "cblas_zhemm ", "cblas_zsymm ", "cblas_ztrmm ",
-     "cblas_ztrsm ", "cblas_zherk ", "cblas_zsyrk ", "cblas_zher2k", "cblas_zsyr2k"};
+    static char snames[9][14] = {"cblas_zgemm3m", "cblas_zhemm  ", "cblas_zsymm  ",
+	    "cblas_ztrmm  ", "cblas_ztrsm  ", "cblas_zherk  ",
+	    "cblas_zsyrk  ", "cblas_zher2k ", "cblas_zsyr2k "};
 
     /* System generated locals */
     integer i__1, i__2, i__3, i__4, i__5;
@@ -310,7 +311,7 @@ static logical c_false = FALSE_;
     static doublecomplex aa[4225], ab[8450]	/* was [65][130] */, bb[4225],
 	     cc[4225], as[4225], bs[4225], cs[4225], ct[65];
     static logical sfatal, corder;
-    static char snamet[12], transa[1], transb[1];
+    static char snamet[14], transa[1], transb[1];
     static doublereal thresh;
     static logical rorder;
     static integer layout;
@@ -403,7 +404,9 @@ static logical c_false = FALSE_;
     }
 /*     Read the flag that directs rewinding of the snapshot file. */
    fgets(line,80,stdin);
-   sscanf(line,"%d",&rewi);
+   sscanf(line,"%c",&tmpchar);
+   rewi=FALSE_;
+   if (tmpchar=='T')rewi=TRUE_;
    rewi = rewi && trace;
 /*     Read the flag that directs stopping on any failure. */
    fgets(line,80,stdin);
@@ -417,7 +420,7 @@ static logical c_false = FALSE_;
    if (tmpchar=='T')tsterr=TRUE_;
 /*     Read the flag that indicates whether row-major data layout to be tested. */
    fgets(line,80,stdin);
-   sscanf(line,"%d",&layout);
+   sscanf(line,BIFS,&layout);
 /*     Read the threshold value of the test ratio */
    fgets(line,80,stdin);
    sscanf(line,"%lf",&thresh);
@@ -511,14 +514,15 @@ L30:
    if (! fgets(line,80,stdin)) {
         goto L60;
     }
-   i__1 = sscanf(line,"%12c %c",snamet,&tmpchar);
+   i__1 = sscanf(line,"%13c %c",snamet,&tmpchar);
+   snamet[13] = '\0';
    ltestt=FALSE_;
    if (tmpchar=='T')ltestt=TRUE_;
     if (i__1 < 2) {
         goto L60;
     }
     for (i__ = 1; i__ <= 9; ++i__) {
-        if (s_cmp(snamet, snames[i__ - 1] , (ftnlen)12, (ftnlen)12) == 
+        if (s_cmp(snamet, snames[i__ - 1] , (ftnlen)13, (ftnlen)13) == 
                 0) {
             goto L50;
         }
@@ -658,7 +662,7 @@ L80:
     for (isnum = 1; isnum <= 9; ++isnum) {
 	if (! ltest[isnum - 1]) {
 /*           Subprogram is not to be tested. */
-           printf("%12s WAS NOT TESTED\n",snames[isnum-1]);
+           printf("%13s WAS NOT TESTED\n",snames[isnum-1]);
 	} else {
 	    s_copy(srnamc_1.srnamt, snames[isnum - 1], (ftnlen)12, (
 		    ftnlen)12);
@@ -769,11 +773,13 @@ L190:
 
 L210:
     printf("\n****** FATAL ERROR - TESTS ABANDONED ******\n");
+    fatal = TRUE_;
     goto L230;
 
 L220:
     printf("AMEND DATA FILE OR INCREASE ARRAY SIZES IN PROGRAM\n");
     printf("****** TESTS ABANDONED ******\n");
+    fatal = TRUE_;
 
 L230:
     if (trace) {
@@ -786,7 +792,7 @@ L230:
     cl__1.cunit = 6;
     cl__1.csta = 0;
     f_clos(&cl__1);*/
-    exit(0);
+    exit(fatal ? 1 : 0);
 
 /*     End of ZBLAT3. */
 
