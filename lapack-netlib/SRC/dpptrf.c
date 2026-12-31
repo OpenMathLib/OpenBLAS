@@ -367,6 +367,7 @@ f"> */
     extern /* Subroutine */ void dscal_(integer *, doublereal *, doublereal *, 
 	    integer *);
     extern logical lsame_(char *, char *);
+    extern logical disnan_(doublereal *);
     logical upper;
     extern /* Subroutine */ void dtpsv_(char *, char *, char *, integer *, 
 	    doublereal *, doublereal *, integer *);
@@ -431,7 +432,7 @@ f"> */
 
 	    i__2 = j - 1;
 	    ajj = ap[jj] - ddot_(&i__2, &ap[jc], &c__1, &ap[jc], &c__1);
-	    if (ajj <= 0.) {
+	    if (ajj <= 0. || disnan_(&ajj)) {
 		ap[jj] = ajj;
 		goto L30;
 	    }
@@ -449,7 +450,7 @@ f"> */
 /*           Compute L(J,J) and test for non-positive-definiteness. */
 
 	    ajj = ap[jj];
-	    if (ajj <= 0.) {
+	    if (ajj <= 0. || disnan_(&ajj)) {
 		ap[jj] = ajj;
 		goto L30;
 	    }

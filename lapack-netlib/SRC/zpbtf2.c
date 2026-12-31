@@ -419,6 +419,7 @@ f"> */
 	    doublecomplex *, integer *, doublecomplex *, integer *);
     integer j;
     extern logical lsame_(char *, char *);
+    extern logical disnan_(doublereal *);
     logical upper;
     integer kn;
     extern /* Subroutine */ void xerbla_(char *, integer *, ftnlen);
@@ -484,7 +485,7 @@ f"> */
 
 	    i__2 = *kd + 1 + j * ab_dim1;
 	    ajj = ab[i__2].r;
-	    if (ajj <= 0.) {
+	    if (ajj <= 0. || disnan_(&ajj)) {
 		i__2 = *kd + 1 + j * ab_dim1;
 		ab[i__2].r = ajj, ab[i__2].i = 0.;
 		goto L30;
@@ -520,7 +521,7 @@ f"> */
 
 	    i__2 = j * ab_dim1 + 1;
 	    ajj = ab[i__2].r;
-	    if (ajj <= 0.) {
+	    if (ajj <= 0. || disnan_(&ajj)) {
 		i__2 = j * ab_dim1 + 1;
 		ab[i__2].r = ajj, ab[i__2].i = 0.;
 		goto L30;

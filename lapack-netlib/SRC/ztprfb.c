@@ -1020,7 +1020,7 @@ f"> */
 	    }
 	}
 	ztrmm_("L", "L", "N", "N", l, n, &c_b14, &v[mp * v_dim1 + 1], ldv, &
-		work[work_offset], ldb);
+		work[work_offset], ldwork);
 	i__1 = *m - *l;
 	zgemm_("N", "N", l, n, &i__1, &c_b14, &v[v_offset], ldv, &b[b_offset],
 		 ldb, &c_b14, &work[work_offset], ldwork);

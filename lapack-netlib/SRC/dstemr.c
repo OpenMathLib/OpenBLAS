@@ -523,10 +523,11 @@ f"> */
 /* >          = 0:  successful exit */
 /* >          < 0:  if INFO = -i, the i-th argument had an illegal value */
 /* >          > 0:  if INFO = 1X, internal error in DLARRE, */
-/* >                if INFO = 2X, internal error in DLARRV. */
+/* >                if INFO = 2X, internal error in DLARRV, */
+/* >                if INFO = 3X, internal error in DLARRJ. */
 /* >                Here, the digit X = ABS( IINFO ) < 10, where IINFO is */
-/* >                the nonzero error code returned by DLARRE or */
-/* >                DLARRV, respectively. */
+/* >                the nonzero error code returned by DLARRE, DLARRV */
+/* >                or DLARRJ, respectively. */
 /* > \endverbatim */
 
 /*  Authors: */
@@ -625,7 +626,7 @@ f"> */
     doublereal pivmin;
     integer nsplit;
     doublereal smlnum;
-    logical lquery, zquery;
+    logical lquery, zquery, laeswap;
     integer iil, iiu;
     doublereal eps, tmp;
 
@@ -660,6 +661,7 @@ f"> */
 
     lquery = *lwork == -1 || *liwork == -1;
     zquery = *nzc == -1;
+    laeswap = FALSE_;
 /*     DSTEMR needs WORK of size 6*N, IWORK of size 3*N. */
 /*     In addition, DLARRE needs WORK of size 6*N, IWORK of size 5*N. */
 /*     Furthermore, DLARRV needs WORK of size 12*N, IWORK of size 7*N. */
@@ -782,12 +784,26 @@ f"> */
 	} else if (wantz && ! zquery) {
 	    dlaev2_(&d__[1], &e[1], &d__[2], &r1, &r2, &cs, &sn);
 	}
+/*        D/S/LAE2 and D/S/LAEV2 outputs satisfy |R1| >= |R2|. However, */
+/*        the following code requires R1 >= R2. Hence, we correct */
+/*        the order of R1, R2, CS, SN if R1 < R2 before further processing. */
+	if (r1 < r2) {
+	    e[2] = r1;
+	    r1 = r2;
+	    r2 = e[2];
+	    laeswap = TRUE_;
+	}
 	if (alleig || (valeig && r2 > wl && r2 <= wu) || (indeig && iil == 1)) {
 	    ++(*m);
 	    w[*m] = r2;
 	    if (wantz && ! zquery) {
-		z__[*m * z_dim1 + 1] = -sn;
-		z__[*m * z_dim1 + 2] = cs;
+		if (laeswap) {
+		    z__[*m * z_dim1 + 1] = cs;
+		    z__[*m * z_dim1 + 2] = sn;
+		} else {
+		    z__[*m * z_dim1 + 1] = -sn;
+		    z__[*m * z_dim1 + 2] = cs;
+		}
 /*              Note: At most one of SN and CS can be zero. */
 		if (sn != 0.) {
 		    if (cs != 0.) {
@@ -807,8 +823,13 @@ f"> */
 	    ++(*m);
 	    w[*m] = r1;
 	    if (wantz && ! zquery) {
-		z__[*m * z_dim1 + 1] = cs;
-		z__[*m * z_dim1 + 2] = sn;
+		if (laeswap) {
+		    z__[*m * z_dim1 + 1] = -sn;
+		    z__[*m * z_dim1 + 2] = cs;
+		} else {
+		    z__[*m * z_dim1 + 1] = cs;
+		    z__[*m * z_dim1 + 2] = sn;
+		}
 /*              Note: At most one of SN and CS can be zero. */
 		if (sn != 0.) {
 		    if (cs != 0.) {
@@ -985,6 +1006,10 @@ L36:
 			1], &ifirst, &ilast, &rtol2, &offset, &w[wbegin], &
 			work[inderr + wbegin - 1], &work[indwrk], &iwork[
 			iindwk], &pivmin, &tnrm, &iinfo);
+		if (iinfo != 0) {
+		    *info = abs(iinfo) + 30;
+		    return;
+		}
 		ibegin = iend + 1;
 		wbegin = wend + 1;
 L39:

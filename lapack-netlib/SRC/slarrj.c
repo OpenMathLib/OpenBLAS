@@ -376,7 +376,11 @@ f"> */
 /* > \param[out] INFO */
 /* > \verbatim */
 /* >          INFO is INTEGER */
-/* >          Error flag. */
+/* >          = 0:  successful exit */
+/* >          = 1:  the interval around one of the eigenvalues could not */
+/* >                be widened to contain it: the Sturm counts of the */
+/* >                matrix are inconsistent, as they are when it contains */
+/* >                a NaN or an Inf. */
 /* > \endverbatim */
 
 /*  Authors: */
@@ -414,7 +418,7 @@ f"> */
     integer iter, nint, prev, next, savi1, i__, j, k, p;
     real s, right, width, dplus;
     integer i1, i2, ii, olnint, maxitr;
-    real fac, mid;
+    real back, mid;
     integer cnt;
     real tmp;
 
@@ -494,7 +498,7 @@ f"> */
 
 /*           Do while( CNT(LEFT).GT.I-1 ) */
 
-	    fac = 1.f;
+	    back = f2cmax(werr[ii],*pivmin * 2.f);
 L20:
 	    cnt = 0;
 	    s = left;
@@ -511,14 +515,18 @@ L20:
 /* L30: */
 	    }
 	    if (cnt > i__ - 1) {
-		left -= werr[ii] * fac;
-		fac *= 2.f;
+		if (! (back < back * 2.f)) {
+		    *info = 1;
+		    return;
+		}
+		left -= back;
+		back *= 2.f;
 		goto L20;
 	    }
 
 /*           Do while( CNT(RIGHT).LT.I ) */
 
-	    fac = 1.f;
+	    back = f2cmax(werr[ii],*pivmin * 2.f);
 L50:
 	    cnt = 0;
 	    s = right;
@@ -535,8 +543,12 @@ L50:
 /* L60: */
 	    }
 	    if (cnt < i__) {
-		right += werr[ii] * fac;
-		fac *= 2.f;
+		if (! (back < back * 2.f)) {
+		    *info = 1;
+		    return;
+		}
+		right += back;
+		back *= 2.f;
 		goto L50;
 	    }
 	    ++nint;

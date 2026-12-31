@@ -432,6 +432,7 @@ f"> */
     extern /* Complex */ VOID cdotc_(complex *, integer *, complex *, integer 
 	    *, complex *, integer *);
     extern logical lsame_(char *, char *);
+    extern logical sisnan_(real *);
     logical upper;
     extern /* Subroutine */ void ctpsv_(char *, char *, char *, integer *, 
 	    complex *, complex *, integer *);
@@ -502,7 +503,7 @@ f"> */
 	    cdotc_(&q__2, &i__3, &ap[jc], &c__1, &ap[jc], &c__1);
 	    q__1.r = r__1 - q__2.r, q__1.i = -q__2.i;
 	    ajj = q__1.r;
-	    if (ajj <= 0.f) {
+	    if (ajj <= 0.f || sisnan_(&ajj)) {
 		i__2 = jj;
 		ap[i__2].r = ajj, ap[i__2].i = 0.f;
 		goto L30;
@@ -524,7 +525,7 @@ f"> */
 
 	    i__2 = jj;
 	    ajj = ap[i__2].r;
-	    if (ajj <= 0.f) {
+	    if (ajj <= 0.f || sisnan_(&ajj)) {
 		i__2 = jj;
 		ap[i__2].r = ajj, ap[i__2].i = 0.f;
 		goto L30;

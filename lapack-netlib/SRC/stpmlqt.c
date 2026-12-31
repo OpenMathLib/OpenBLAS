@@ -560,7 +560,7 @@ typedef logical (*L_fp)();
 	    if (i__ >= *l) {
 		lb = 0;
 	    } else {
-		lb = 0;
+		lb = nb - *m + *l - i__ + 1;
 	    }
 	    stprfb_("L", "T", "F", "R", &nb, n, &ib, &lb, &v[i__ + v_dim1], 
 		    ldv, &t[i__ * t_dim1 + 1], ldt, &a[i__ + a_dim1], lda, &b[
@@ -602,7 +602,7 @@ typedef logical (*L_fp)();
 	    if (i__ >= *l) {
 		lb = 0;
 	    } else {
-		lb = 0;
+		lb = nb - *m + *l - i__ + 1;
 	    }
 	    stprfb_("L", "N", "F", "R", &nb, n, &ib, &lb, &v[i__ + v_dim1], 
 		    ldv, &t[i__ * t_dim1 + 1], ldt, &a[i__ + a_dim1], lda, &b[

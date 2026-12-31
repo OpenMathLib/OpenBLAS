@@ -327,6 +327,7 @@ f"> */
     /* Local variables */
     integer i__, i4;
     doublereal ei;
+    extern logical disnan_(doublereal *);
     extern /* Subroutine */ void xerbla_(char *, integer *, ftnlen);
 
 
@@ -365,7 +366,7 @@ f"> */
     i4 = (*n - 1) % 4;
     i__1 = i4;
     for (i__ = 1; i__ <= i__1; ++i__) {
-	if (d__[i__] <= 0.) {
+	if (d__[i__] <= 0. || disnan_(&d__[i__])) {
 	    *info = i__;
 	    goto L30;
 	}
@@ -381,7 +382,7 @@ f"> */
 /*        Drop out of the loop if d(i) <= 0: the matrix is not positive */
 /*        definite. */
 
-	if (d__[i__] <= 0.) {
+	if (d__[i__] <= 0. || disnan_(&d__[i__])) {
 	    *info = i__;
 	    goto L30;
 	}
@@ -392,7 +393,7 @@ f"> */
 	e[i__] = ei / d__[i__];
 	d__[i__ + 1] -= e[i__] * ei;
 
-	if (d__[i__ + 1] <= 0.) {
+	if (d__[i__ + 1] <= 0. || disnan_(&d__[i__ + 1])) {
 	    *info = i__ + 1;
 	    goto L30;
 	}
@@ -403,7 +404,7 @@ f"> */
 	e[i__ + 1] = ei / d__[i__ + 1];
 	d__[i__ + 2] -= e[i__ + 1] * ei;
 
-	if (d__[i__ + 2] <= 0.) {
+	if (d__[i__ + 2] <= 0. || disnan_(&d__[i__ + 2])) {
 	    *info = i__ + 2;
 	    goto L30;
 	}
@@ -414,7 +415,7 @@ f"> */
 	e[i__ + 2] = ei / d__[i__ + 2];
 	d__[i__ + 3] -= e[i__ + 2] * ei;
 
-	if (d__[i__ + 3] <= 0.) {
+	if (d__[i__ + 3] <= 0. || disnan_(&d__[i__ + 3])) {
 	    *info = i__ + 3;
 	    goto L30;
 	}
@@ -429,7 +430,7 @@ f"> */
 
 /*     Check d(n) for positive definiteness. */
 
-    if (d__[*n] <= 0.) {
+    if (d__[*n] <= 0. || disnan_(&d__[*n])) {
 	*info = *n;
     }
 

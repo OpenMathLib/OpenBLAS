@@ -531,10 +531,11 @@ f"> */
 /* >          = 0:  successful exit */
 /* >          < 0:  if INFO = -i, the i-th argument had an illegal value */
 /* >          > 0:  if INFO = 1X, internal error in SLARRE, */
-/* >                if INFO = 2X, internal error in SLARRV. */
+/* >                if INFO = 2X, internal error in SLARRV, */
+/* >                if INFO = 3X, internal error in SLARRJ. */
 /* >                Here, the digit X = ABS( IINFO ) < 10, where IINFO is */
-/* >                the nonzero error code returned by SLARRE or */
-/* >                SLARRV, respectively. */
+/* >                the nonzero error code returned by SLARRE, SLARRV */
+/* >                or SLARRJ, respectively. */
 /* > \endverbatim */
 
 /*  Authors: */
@@ -629,7 +630,7 @@ f"> */
 	    );
     real smlnum;
     extern /* Subroutine */ void slasrt_(char *, integer *, real *, integer *);
-    logical lquery, zquery;
+    logical lquery, zquery, laeswap;
     integer iil, iiu;
     real eps, tmp;
 
@@ -664,6 +665,7 @@ f"> */
 
     lquery = *lwork == -1 || *liwork == -1;
     zquery = *nzc == -1;
+    laeswap = FALSE_;
 /*     SSTEMR needs WORK of size 6*N, IWORK of size 3*N. */
 /*     In addition, SLARRE needs WORK of size 6*N, IWORK of size 5*N. */
 /*     Furthermore, SLARRV needs WORK of size 12*N, IWORK of size 7*N. */
@@ -786,12 +788,26 @@ f"> */
 	} else if (wantz && ! zquery) {
 	    slaev2_(&d__[1], &e[1], &d__[2], &r1, &r2, &cs, &sn);
 	}
+/*        D/S/LAE2 and D/S/LAEV2 outputs satisfy |R1| >= |R2|. However, */
+/*        the following code requires R1 >= R2. Hence, we correct */
+/*        the order of R1, R2, CS, SN if R1 < R2 before further processing. */
+	if (r1 < r2) {
+	    e[2] = r1;
+	    r1 = r2;
+	    r2 = e[2];
+	    laeswap = TRUE_;
+	}
 	if (alleig || (valeig && r2 > wl && r2 <= wu) || (indeig && iil == 1)) {
 	    ++(*m);
 	    w[*m] = r2;
 	    if (wantz && ! zquery) {
-		z__[*m * z_dim1 + 1] = -sn;
-		z__[*m * z_dim1 + 2] = cs;
+		if (laeswap) {
+		    z__[*m * z_dim1 + 1] = cs;
+		    z__[*m * z_dim1 + 2] = sn;
+		} else {
+		    z__[*m * z_dim1 + 1] = -sn;
+		    z__[*m * z_dim1 + 2] = cs;
+		}
 /*              Note: At most one of SN and CS can be zero. */
 		if (sn != 0.f) {
 		    if (cs != 0.f) {
@@ -811,8 +827,13 @@ f"> */
 	    ++(*m);
 	    w[*m] = r1;
 	    if (wantz && ! zquery) {
-		z__[*m * z_dim1 + 1] = cs;
-		z__[*m * z_dim1 + 2] = sn;
+		if (laeswap) {
+		    z__[*m * z_dim1 + 1] = -sn;
+		    z__[*m * z_dim1 + 2] = cs;
+		} else {
+		    z__[*m * z_dim1 + 1] = cs;
+		    z__[*m * z_dim1 + 2] = sn;
+		}
 /*              Note: At most one of SN and CS can be zero. */
 		if (sn != 0.f) {
 		    if (cs != 0.f) {
@@ -854,7 +875,7 @@ f"> */
 	    scale = rmin / tnrm;
 	} else if (tnrm > rmax) {
 	    scale = rmax / tnrm;
-	    if (scale = 0.0) scale = 1.;
+	    if (scale == 0.0) scale = 1.;
 	}
 	if (scale != 1.f) {
 	    sscal_(n, &scale, &d__[1], &c__1);
@@ -991,6 +1012,10 @@ L36:
 			1], &ifirst, &ilast, &rtol2, &offset, &w[wbegin], &
 			work[inderr + wbegin - 1], &work[indwrk], &iwork[
 			iindwk], &pivmin, &tnrm, &iinfo);
+		if (iinfo != 0) {
+		    *info = abs(iinfo) + 30;
+		    return;
+		}
 		ibegin = iend + 1;
 		wbegin = wend + 1;
 L39:

@@ -979,6 +979,10 @@ L40:
 				    work[wbegin], &wgap[wbegin], &werr[wbegin]
 				    , &work[indwrk], &iwork[iindwk], pivmin, &
 				    spdiam, &in, &iinfo);
+			    if (iinfo != 0) {
+				*info = -1;
+				return;
+			    }
 /* L55: */
 			}
 
