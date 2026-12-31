@@ -24,6 +24,7 @@ extern void SME1_PREPROCESS(uint64_t nbr, uint64_t nbc,\
                                   const float * restrict a, float *  a_mod);
 
 #if defined(HAVE_SME)
+#include "sme_fpsr.h"
 #include "sme_abi.h"
 
 /* Not with GCC on macOS: its libgcc lacks the SME support routines (__arm_tpidr2_save) */
@@ -171,6 +172,7 @@ void SME1_KERNEL2X2(uint64_t m, uint64_t k, uint64_t n, const float* alpha,\
 void CNAME (BLASLONG M, BLASLONG N, BLASLONG K, float alpha, float * __restrict A,\
             BLASLONG strideA, float * __restrict B, BLASLONG strideB ,\
             float beta, float * __restrict R, BLASLONG strideR){
+        SME_KEEP_FPSR;
         if (alpha == 0.0f || K == 0) {
                 if (beta == 1.0f)
                         return;

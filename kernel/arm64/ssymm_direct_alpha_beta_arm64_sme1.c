@@ -8,6 +8,7 @@
 #include <inttypes.h>
 // #include "sme_abi.h"
 #if defined(HAVE_SME)
+#include "sme_fpsr.h"
 
 /* Not with GCC on macOS: its libgcc lacks the SME support routines (__arm_tpidr2_save) */
 #if defined(__ARM_FEATURE_SME) && ((defined(__clang__) && __clang_major__ >= 16) || (!defined(__clang__) && !defined(__APPLE__) && defined(__GNUC__) && __GNUC__ >= 14))
@@ -221,6 +222,7 @@ void CNAME(BLASLONG M, BLASLONG N, float alpha, float *__restrict A,
            BLASLONG strideA, float *__restrict B, BLASLONG strideB,
            float beta, float *__restrict R, BLASLONG strideR)
 {
+  SME_KEEP_FPSR;
   if (alpha == 0.0f) {
     if (beta == 1.0f)
       return;

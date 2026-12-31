@@ -8,6 +8,7 @@
 #include <inttypes.h>
 #include <stdbool.h>
 #if defined(HAVE_SME)
+#include "sme_fpsr.h"
 
 #if defined(DYNAMIC_ARCH)
 #define COMBINE(a,b) a ## b
@@ -233,6 +234,7 @@ static void ssyrk_direct_sme1_2VLx2VL(uint64_t n, uint64_t k, const float* alpha
 
 void CNAME (BLASLONG N, BLASLONG K, float alpha, float * __restrict A,\
             BLASLONG strideA, float beta, float * __restrict C, BLASLONG strideC){
+        SME_KEEP_FPSR;
         if (alpha == 0.0f || K == 0) {
                 if (beta == 1.0f)
                         return;

@@ -166,6 +166,7 @@ static void s2t_block(int sme, BLASLONG ku, const FLOAT *au, const FLOAT *bu, co
   if (ku < 0) ku = 0;
 #ifdef HAVE_SME2_GEMM
   if (sme) {
+    SME_KEEP_FPSR;
     s2t_blk[(wm + S2_VL - 1) / S2_VL - 1](ku, au, bu, t, x, wm, wn, c, ldc);
     return;
   }

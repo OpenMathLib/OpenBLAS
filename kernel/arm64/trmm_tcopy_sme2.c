@@ -70,6 +70,7 @@ __arm_locally_streaming static __attribute__((noinline)) void panels_sme(BLASLON
 int CNAME(BLASLONG m, BLASLONG n, FLOAT *a, BLASLONG lda, BLASLONG posX, BLASLONG posY, FLOAT *b) {
 #ifdef HAVE_SME2_GEMM
   if (m * n >= S2C_SME && s2_usable()) {
+    SME_KEEP_FPSR;
     panels_sme(m, n, a, lda, posX, posY, b);
     return 0;
   }

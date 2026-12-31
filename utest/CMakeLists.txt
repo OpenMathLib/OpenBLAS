@@ -35,6 +35,7 @@ else ()
     test_omp_dynamic.c
     test_omp_thread_limit.c
     test_omp_callers.c
+    test_fpe_flags.c
   )
   # test_syrk_thread_workarea.c calls the threaded SYRK driver directly, which a shared libopenblas does not export
   if (BUILD_STATIC_LIBS)

@@ -15,7 +15,7 @@ UTESTSTARTUPBIN=openblas_utest_startup$(EXE)
 include $(TOPDIR)/Makefile.system
 
 OBJS=utest_main.o test_min.o test_amax.o test_ismin.o test_rotmg.o test_axpy.o test_dotu.o test_dsdot.o test_swap.o test_rot.o test_dnrm2.o test_zscal.o \
-     test_amin.o test_axpby.o test_gemv.o test_trmv.o test_gemm.o test_matrix_packing.o test_nested_thread.o test_hemv.o test_syrk_thread.o test_syrk_thread_workarea.o test_omp_dynamic.o test_omp_thread_limit.o test_omp_callers.o
+     test_amin.o test_axpby.o test_gemv.o test_trmv.o test_gemm.o test_matrix_packing.o test_nested_thread.o test_hemv.o test_syrk_thread.o test_syrk_thread_workarea.o test_fpe_flags.o test_omp_dynamic.o test_omp_thread_limit.o test_omp_callers.o
 # Register before test_omp_thread_limit.o, which calls openblas_set_num_threads()
 ifneq ($(NO_CBLAS), 1)
 ifneq ($(filter $(ARCH),x86 x86_64 ia64 MIPS),)

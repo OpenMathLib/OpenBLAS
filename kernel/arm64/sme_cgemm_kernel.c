@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include "common.h"
 #include "sme_gemm_buffer.h"
+#include "sme_fpsr.h"
 #ifndef stdmin
 #define stdmin(a,b)   (a>b? b:a)
 #endif
@@ -616,6 +617,7 @@ cfloat alpha=cfloat_make(alpha_r,alpha_i);
 cfloat beta=cfloat_make(beta_r,beta_i);
     bool trans_a = (*transa == 'T' || *transa == 't' || *transa == 'C' || *transa == 'c');
     bool trans_b = (*transb == 'T' || *transb == 't' || *transb == 'C' || *transb == 'c');
+    SME_KEEP_FPSR;
     if (!trans_a && !trans_b) {
     bool conja=(*transa == 'R' || *transa == 'r');
     bool conjb=(*transb == 'R' || *transb == 'r');
