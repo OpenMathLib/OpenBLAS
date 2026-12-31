@@ -792,18 +792,19 @@ L40:
     return 0;
 } /* stest1_ */
 
-#pragma GCC optimize ("O1")
 doublereal sdiff_(doublereal* sa, doublereal* sb)
 {
     /* System generated locals */
     doublereal ret_val;
+    /* volatile, as the x87 FPU would compare in extended precision if this is inlined */
+    volatile doublereal x__ = *sa, y__ = *sb;
 
 /*     ********************************* SDIFF ************************** */
 /*     COMPUTES DIFFERENCE OF TWO NUMBERS.  C. L. LAWSON, JPL 1974 FEB 15 */
 
 /*     .. Scalar Arguments .. */
 /*     .. Executable Statements .. */
-    ret_val = *sa - *sb;
+    ret_val = x__ - y__;
     return ret_val;
 } /* sdiff_ */
 
