@@ -89,6 +89,7 @@ size_t length64=sizeof(value64);
 #define CPU_VORTEXM4     26 
 // Fujitsu
 #define CPU_A64FX	 15
+#define CPU_FUJITSU_MONAKA	 27
 // Phytium
 #define CPU_FT2000       22
 
@@ -120,6 +121,7 @@ static char *cpuname[] = {
   "NEOVERSEV2",
   "AMPERE1",
   "VORTEXM4",
+  "FUJITSU_MONAKA"
 };
 
 static char *cpuname_lower[] = {
@@ -149,7 +151,8 @@ static char *cpuname_lower[] = {
   "cortexa76",
   "neoversev2",
   "ampere1",
-  "vortexm4"
+  "vortexm4",
+  "fujitsu_monaka"
 };
 
 static int cpulowperf=0;
@@ -361,6 +364,8 @@ int detect(void)
     // Fujitsu
     else if (strstr(cpu_implementer, "0x46") && strstr(cpu_part, "0x001"))
                         return CPU_A64FX;
+    else if (strstr(cpu_implementer, "0x46") && strstr(cpu_part, "0x003"))
+                        return CPU_FUJITSU_MONAKA;
     // Apple
     else if (strstr(cpu_implementer, "0x61") /* && strstr(cpu_part, "0x022")*/)
 	    		return support_sme1() ? CPU_VORTEXM4 : CPU_VORTEX; /* M4 and later have SME, as in dynamic_arm64.c */
@@ -820,6 +825,17 @@ void get_cpuconfig(void)
     		printf("#define L2_SIZE 8388608\n");
     		printf("#define L2_LINESIZE 256\n");
 	    	printf("#define DTB_DEFAULT_ENTRIES 64\n");
+	    	printf("#define DTB_SIZE 4096\n");
+		break;
+		case CPU_FUJITSU_MONAKA:
+			printf("#define FUJITSU_MONAKA\n");
+			printf("#define HAVE_SVE 1\n");
+			printf("#define L1_CODE_LINESIZE 64\n");
+			printf("#define L1_DATA_LINESIZE 64\n");
+			printf("#define L2_SIZE 999\n");
+			printf("#define L2_LINESIZE 64\n");
+			printf("#define L3_LINESIZE 64\n");
+	    	printf("#define DTB_DEFAULT_ENTRIES 999\n");
 	    	printf("#define DTB_SIZE 4096\n");
 		break;
 	    case CPU_FT2000:

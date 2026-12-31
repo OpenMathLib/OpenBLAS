@@ -357,6 +357,21 @@ endif
 endif
 endif
 
+ifeq ($(CORE), FUJITSU_MONAKA)
+ifeq (1, $(filter 1,$(GCCVERSIONGTEQ12) $(ISCLANG)))
+CCOMMON_OPT += -march=armv9-a+sve2
+FCOMMON_OPT += -march=armv9-a+sve2
+else
+ifeq (1, $(filter 1,$(GCCVERSIONGTEQ10)))
+CCOMMON_OPT += -march=armv8.5-a+sve2
+FCOMMON_OPT += -march=armv8.5-a+sve2
+else
+CCOMMON_OPT += -march=armv8.2-a+sve
+FCOMMON_OPT += -march=armv8.2-a+sve
+endif
+endif
+endif
+
 ifeq (1, $(filter 1,$(GCCVERSIONGTEQ11) $(ISCLANG)))
 ifeq ($(CORE), CORTEXX1)
 CCOMMON_OPT += -march=armv8.2-a
