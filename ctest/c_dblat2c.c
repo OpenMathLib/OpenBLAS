@@ -3832,11 +3832,12 @@ L10:
 
 } /* dbeg_ */
 
-#pragma GCC optimize("O1")
 doublereal ddiff_(doublereal* x, doublereal* y)
 {
     /* System generated locals */
     doublereal ret_val;
+    /* volatile, as the x87 FPU would compare in extended precision if this is inlined */
+    volatile doublereal x__ = *x, y__ = *y;
 
 
 /*  Auxiliary routine for test program for Level 2 Blas. */
@@ -3846,7 +3847,7 @@ doublereal ddiff_(doublereal* x, doublereal* y)
 
 /*     .. Scalar Arguments .. */
 /*     .. Executable Statements .. */
-    ret_val = *x - *y;
+    ret_val = x__ - y__;
     return ret_val;
 
 /*     End of DDIFF. */

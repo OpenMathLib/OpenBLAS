@@ -1687,7 +1687,8 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define ARCHITECTURE    "ARM64"
 #define SUBARCHITECTURE "VORTEXM4"
 #define SUBDIRNAME      "arm64"
-#ifdef __clang__
+/* SME without SVE needs clang, or GCC 16 and later (not on macOS, see VORTEXM4_SME_KERNELS in common_arm64.h) */
+#if defined(__clang__) || (defined(__GNUC__) && __GNUC__ >= 16 && !defined(__APPLE__))
 #define ARCHCONFIG   "-DVORTEXM4 " \
        "-DL1_DATA_SIZE=32768 -DL1_DATA_LINESIZE=64 " \
        "-DL2_SIZE=262144 -DL2_LINESIZE=64 " \

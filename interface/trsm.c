@@ -368,7 +368,7 @@ void CNAME(enum CBLAS_ORDER order,
 #if defined(ARCH_ARM64) && (defined(USE_STRMM_KERNEL_DIRECT)||defined(DYNAMIC_ARCH))
 #if defined(DYNAMIC_ARCH)
 if (strcmp(gotoblas_corename(), "armv9sme") == 0
-#if defined(__clang__)
+#if defined(VORTEXM4_SME_KERNELS)
  || strcmp(gotoblas_corename(), "vortexm4") == 0
 #endif
 )

@@ -127,7 +127,7 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     beq       $r0,    M,    .L03
 
 .L02:  /* i<m */
-    vldx        U1,    X,    IX
+    fldx.s      $f12,  X,    IX
     fldx.s      $f2,   AO1,   II
     fldx.s      $f3,   AO2,   II
     fldx.s      $f4,   AO3,   II

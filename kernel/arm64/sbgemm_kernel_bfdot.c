@@ -45,6 +45,11 @@ THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <string.h>
 #if defined(__APPLE__)
 #include <sys/sysctl.h>
+#elif defined(__linux__)
+#include <sys/auxv.h>
+#ifndef HWCAP2_BF16
+#define HWCAP2_BF16 (1UL << 14)
+#endif
 #endif
 
 #define S2BD_UM GEMM_DEFAULT_UNROLL_M
@@ -72,7 +77,7 @@ static inline FLOAT s2bd_cvt(IFLOAT h) {
   return f;
 }
 
-/* FEAT_BF16 at run time; VORTEX is the Apple target, so sysctl decides. */
+/* FEAT_BF16 at run time: sysctl on macOS, the hardware capabilities on Linux (M2 and M3 have it, M1 not). */
 static inline int s2bd_usable(void) {
   static int ok = -1;
   if (ok < 0) {
@@ -80,6 +85,8 @@ static inline int s2bd_usable(void) {
     int v = 0;
     size_t len = sizeof(v);
     ok = sysctlbyname("hw.optional.arm.FEAT_BF16", &v, &len, NULL, 0) == 0 && v;
+#elif defined(__linux__)
+    ok = (getauxval(AT_HWCAP2) & HWCAP2_BF16) != 0;
 #else
     ok = 0;
 #endif
@@ -101,9 +108,18 @@ static void s2bd_block(BLASLONG k, const IFLOAT *a, BLASLONG wm, const IFLOAT *b
     }
 }
 
+/* The file is built with the NEON flags of its target; the functions here add FEAT_BF16. GCC has the BF16
+   intrinsics from GCC 10; older compilers keep only the plain loops below, on the same packed layout. */
 #if defined(__clang__)
-/* The file is built with the NEON flags of its target; the functions here add FEAT_BF16. */
+#define S2BD_BF16 1
 #pragma clang attribute push(__attribute__((target("bf16"))), apply_to = function)
+#elif defined(__GNUC__) && __GNUC__ >= 10
+#define S2BD_BF16 1
+#pragma GCC push_options
+#pragma GCC target("+bf16")
+#endif
+
+#ifdef S2BD_BF16
 
 /* Full 8x8 block of C in sixteen quad accumulators, one quad per (column, row group). */
 static void s2bd_mac(BLASLONG k, const IFLOAT *a, const IFLOAT *b, FLOAT *C, BLASLONG ldc, FLOAT alpha) {
@@ -112,13 +128,13 @@ static void s2bd_mac(BLASLONG k, const IFLOAT *a, const IFLOAT *b, FLOAT *C, BLA
   const BLASLONG pairs = (k + 1) >> 1;
   for (BLASLONG l = 0; l < pairs; ++l) {
     const uint16_t *ap = (const uint16_t *)a + l * 2 * S2BD_UM, *bp = (const uint16_t *)b + l * 2 * S2BD_UN;
-    const uint16x8_t az0 = vld1q_u16(ap);      /* rows 0-3 pairs */
-    const uint16x8_t az1 = vld1q_u16(ap + 8);  /* rows 4-7 pairs */
+    const bfloat16x8_t az0 = vreinterpretq_bf16_u16(vld1q_u16(ap));      /* rows 0-3 pairs */
+    const bfloat16x8_t az1 = vreinterpretq_bf16_u16(vld1q_u16(ap + 8));  /* rows 4-7 pairs */
     const uint32x4_t bp0 = vreinterpretq_u32_u16(vld1q_u16(bp));      /* columns 0-3 pairs */
     const uint32x4_t bp1 = vreinterpretq_u32_u16(vld1q_u16(bp + 8));  /* columns 4-7 pairs */
 #define S2BD_PAIR(N, BP, L)                                                                    \
   do {                                                                                         \
-    const uint16x8_t bn = vreinterpretq_u16_u32(vdupq_n_u32(vgetq_lane_u32(BP, L)));          \
+    const bfloat16x8_t bn = vreinterpretq_bf16_u32(vdupq_n_u32(vgetq_lane_u32(BP, L)));       \
     acc[N][0] = vbfdotq_f32(acc[N][0], az0, bn);                                               \
     acc[N][1] = vbfdotq_f32(acc[N][1], az1, bn);                                               \
   } while (0);
@@ -152,12 +168,17 @@ static void s2bd_drive(BLASLONG m, BLASLONG n, BLASLONG k, FLOAT alpha, const IF
   }
 }
 
+#endif /* S2BD_BF16 */
+
+#if defined(__clang__)
 #pragma clang attribute pop
+#elif defined(S2BD_BF16)
+#pragma GCC pop_options
 #endif
 
 int CNAME(BLASLONG m, BLASLONG n, BLASLONG k, FLOAT alpha, IFLOAT *ba, IFLOAT *bb, FLOAT *C, BLASLONG ldc) {
   if (m <= 0 || n <= 0 || k <= 0) return 0;
-#if defined(__clang__)
+#ifdef S2BD_BF16
   if (s2bd_usable()) {
     s2bd_drive(m, n, k, alpha, ba, bb, C, ldc);
     return 0;

@@ -3765,11 +3765,13 @@ L10:
 /*     End of CBEG. */
 
 } /* cbeg_ */
-#pragma GCC optimize("O1")
+
 doublereal sdiff_(real* x, real* y)
 {
     /* System generated locals */
     real ret_val;
+    /* volatile, as the x87 FPU would compare in extended precision if this is inlined */
+    volatile real x__ = *x, y__ = *y;
 
 
 /*  Auxiliary routine for test program for Level 2 Blas. */
@@ -3779,13 +3781,13 @@ doublereal sdiff_(real* x, real* y)
 
 /*     .. Scalar Arguments .. */
 /*     .. Executable Statements .. */
-    ret_val = *x - *y;
+    ret_val = x__ - y__;
     return ret_val;
 
 /*     End of SDIFF. */
 
 } /* sdiff_ */
-#pragma GCC reset_options
+
 /* Subroutine */ int cmake_(char* type__, char* uplo, char* diag, integer* m, integer* n, complex* a, integer* nmax, complex* aa, integer* lda, integer* kl, integer* ku, logical* reset, complex* transl, ftnlen type_len, ftnlen uplo_len, ftnlen diag_len)
 {
     /* System generated locals */
