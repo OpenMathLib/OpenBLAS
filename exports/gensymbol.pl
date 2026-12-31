@@ -898,13 +898,12 @@ zpotri,
     crscl,
     ctrsyl3,
     cgecxx,
-    cgesvdmr3
+    cgesvdmr3,
+    claqz0,
+    claqz1,
+    claqz2,
+    claqz3,
     );
-#    claqz0
-#    claqz1
-#    claqz2
-#    claqz3
-#    clatrs3
 
 @lapackobjs2d = (@lapackobjs2d,
     dgelst,
@@ -923,14 +922,19 @@ zpotri,
     dlarrb_tgk,
     dlarrf_tgk,
     dlarrv_tgk,
-	dlaed0_br,
+    dlaed0_br,
     dlaed0_merge_pair,
     dlaed4_br,
     dlaed7_br,
     dlaed8_br,
     dlaed9_br,
     dstebr,
-    dsteqr_boundary_br
+    dsteqr_boundary_br,
+    dlaqz0,
+    dlaqz1,
+    dlaqz2,
+    dlaqz3,
+    dlaqz4
     );
 
 @lapackobjs2s = (@lapackobjs2s,
@@ -957,7 +961,12 @@ zpotri,
     slaed8_br,
     slaed9_br,
     sstebr,
-    ssteqr_boundary_br
+    ssteqr_boundary_br,
+    slaqz0,
+    slaqz1,
+    slaqz2,
+    slaqz3,
+    slaqz4
     );
 
 @lapackobjs2z = (@lapackobjs2z,
@@ -965,16 +974,16 @@ zpotri,
     zgeqp3rk,
     zlaqp2rk,
     zlaqp3rk,
-    zlatrs3,
     zrscl,
     ztrsyl3,
     zgecxx,
-    zgesvdmr3
+    zgesvdmr3,
+    zlaqz0,
+    zlaqz1,
+    zlaqz2,
+    zlaqz3,
+    zlatrs3
     );
-#    zlaqz0
-#    zlaqz1
-#    zlaqz2
-#    zlaqz3
 
 @lapack_extendedprecision_objs = (
     zposvxx, clagge, clatms, chesvxx, cposvxx, cgesvxx, ssyrfssx, csyrfsx,
