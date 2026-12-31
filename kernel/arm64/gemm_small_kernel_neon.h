@@ -55,6 +55,16 @@ typedef float32x4_t sk_v;
 #define SK_NR 4
 
 #define SK_INL static inline __attribute__((always_inline))
+/* Unroll a loop of sk_blk() or sk_dot() completely (each has at most four trips), so that the lane index of sk_fmal() is a
+   constant and the blocks of C stay in registers. GCC ignores the clang pragma and, at -O2, unrolls few of these
+   loops by itself: then the switch below runs on every trip and the accumulators live on the stack. */
+#if defined(__clang__)
+#define SK_UNROLL _Pragma("clang loop unroll(full)")
+#elif defined(__GNUC__)
+#define SK_UNROLL _Pragma("GCC unroll 4")
+#else
+#define SK_UNROLL
+#endif
 
 SK_INL sk_v sk_fmal(sk_v acc, sk_v a, sk_v b, const int t) {
   switch (t) {
@@ -73,42 +83,55 @@ SK_INL void sk_blk(const int TB, const int MV, const int NR, int skip, BLASLONG 
                    const FLOAT *b, BLASLONG ldb, FLOAT alpha, FLOAT beta, FLOAT *c, BLASLONG ldc) {
   const sk_v va = SK_DUP(alpha), vb = SK_DUP(beta);
   sk_v acc[4][2];
+  SK_UNROLL
   for (int j = 0; j < NR; ++j)
+    SK_UNROLL
     for (int h = 0; h < MV; ++h) acc[j][h] = SK_DUP(0);
   BLASLONG l = 0;
   if (!TB) /* B(l, j) at b[l + j * ldb]: SK_NV depth steps per load of each column */
     for (; l + SK_NV <= k; l += SK_NV) {
       sk_v bv[4];
+      SK_UNROLL
       for (int j = 0; j < NR; ++j) bv[j] = SK_MUL(SK_LD(b + l + j * ldb), va);
-#pragma clang loop unroll(full)
+      SK_UNROLL
       for (int t = 0; t < SK_NV; ++t) {
         sk_v av[2];
+        SK_UNROLL
         for (int h = 0; h < MV; ++h) av[h] = SK_LD(a + (l + t) * lda + h * SK_NV);
-#pragma clang loop unroll(full)
+        SK_UNROLL
         for (int j = 0; j < NR; ++j)
+          SK_UNROLL
           for (int h = 0; h < MV; ++h) acc[j][h] = sk_fmal(acc[j][h], av[h], bv[j], t);
       }
     }
   else if (NR == 4) /* B(l, j) at b[j + l * ldb]: the four columns of one depth step in 4 / SK_NV loads */
     for (; l < k; ++l) {
       sk_v av[2], bv[4 / SK_NV];
+      SK_UNROLL
       for (int h = 0; h < MV; ++h) av[h] = SK_LD(a + l * lda + h * SK_NV);
+      SK_UNROLL
       for (int q = 0; q < 4 / SK_NV; ++q) bv[q] = SK_MUL(SK_LD(b + l * ldb + q * SK_NV), va);
-#pragma clang loop unroll(full)
+      SK_UNROLL
       for (int j = 0; j < 4; ++j)
+        SK_UNROLL
         for (int h = 0; h < MV; ++h) acc[j][h] = sk_fmal(acc[j][h], av[h], bv[j / SK_NV], j % SK_NV);
     }
   const BLASLONG sl = TB ? ldb : 1, sj = TB ? 1 : ldb;
   for (; l < k; ++l) {
     sk_v av[2];
+    SK_UNROLL
     for (int h = 0; h < MV; ++h) av[h] = SK_LD(a + l * lda + h * SK_NV);
+    SK_UNROLL
     for (int j = 0; j < NR; ++j) {
       const sk_v bj = SK_DUP(alpha * b[l * sl + j * sj]);
+      SK_UNROLL
       for (int h = 0; h < MV; ++h) acc[j][h] = SK_FMA(acc[j][h], av[h], bj);
     }
   }
+  SK_UNROLL
   for (int j = 0; j < NR; ++j) {
     FLOAT *cj = c + j * ldc;
+    SK_UNROLL
     for (int h = 0; h < MV; ++h) {
       FLOAT *ch = cj + h * SK_NV;
       const sk_v r = beta == (FLOAT)0 ? acc[j][h] : SK_FMA(acc[j][h], SK_LD(ch), vb);
@@ -181,17 +204,25 @@ static inline void sk_gemm_n(int tb, BLASLONG m, BLASLONG n, BLASLONG k, FLOAT a
 SK_INL void sk_dot(const int R, const int NR, BLASLONG k, const FLOAT *a, BLASLONG lda, const FLOAT *b, BLASLONG ldb,
                    FLOAT alpha, FLOAT beta, FLOAT *c, BLASLONG ldc) {
   sk_v acc[4][4];
+  SK_UNROLL
   for (int r = 0; r < R; ++r)
+    SK_UNROLL
     for (int j = 0; j < NR; ++j) acc[r][j] = SK_DUP(0);
   BLASLONG l = 0;
   for (; l + SK_NV <= k; l += SK_NV) {
     sk_v av[4], bv[4];
+    SK_UNROLL
     for (int r = 0; r < R; ++r) av[r] = SK_LD(a + r * lda + l);
+    SK_UNROLL
     for (int j = 0; j < NR; ++j) bv[j] = SK_LD(b + j * ldb + l);
+    SK_UNROLL
     for (int r = 0; r < R; ++r)
+      SK_UNROLL
       for (int j = 0; j < NR; ++j) acc[r][j] = SK_FMA(acc[r][j], av[r], bv[j]);
   }
+  SK_UNROLL
   for (int r = 0; r < R; ++r)
+    SK_UNROLL
     for (int j = 0; j < NR; ++j) {
       FLOAT s = SK_ADDV(acc[r][j]);
       for (BLASLONG q = l; q < k; ++q) s += a[r * lda + q] * b[j * ldb + q];
