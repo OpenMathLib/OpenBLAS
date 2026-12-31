@@ -34,34 +34,37 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define VSSEV_FLOAT             RISCV_RVV(vsse32_v_f32m8)
 #define VFMULVF_FLOAT           RISCV_RVV(vfmul_vf_f32m8)
 #define VFMVVF_FLOAT            RISCV_RVV(vfmv_v_f_f32m8)
+#define VFMACCVF_FLOAT          RISCV_RVV(vfmacc_vf_f32m8)
 
 #define VSETVL(n)               RISCV_RVV(vsetvl_e16m4)(n)
 
 #if defined(HFLOAT16)
 #define IFLOAT_V_T              vfloat16m4_t
 #define VLEV_IFLOAT             RISCV_RVV(vle16_v_f16m4)
-#define VFMACCVF_FLOAT          RISCV_RVV(vfwmacc_vf_f32m8)
+#define VFWMACCVF_FLOAT         RISCV_RVV(vfwmacc_vf_f32m8)
 #else
 #define IFLOAT_V_T              vbfloat16m4_t
 #define VLEV_IFLOAT             RISCV_RVV(vle16_v_bf16m4)
-#define VFMACCVF_FLOAT          RISCV_RVV(vfwmaccbf16_vf_f32m8)
+#define VFWMACCVF_FLOAT         RISCV_RVV(vfwmaccbf16_vf_f32m8)
 #endif
+
+#define NCOL                    8       // columns per load and store of y, as in the ARM64 kernel
 
 int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, IFLOAT *a, BLASLONG lda, IFLOAT *x, BLASLONG inc_x, FLOAT beta, FLOAT *y, BLASLONG inc_y)
 {
     if (n < 0) return(0);
 
 #if defined(HFLOAT16)
-    _Float16 *a_ptr, *x_ptr, temp;
-    x_ptr = (_Float16 *)(x);
+    _Float16 *a_ptr = (_Float16 *)(a);
+    _Float16 *x_ptr = (_Float16 *)(x);
 #else
-    __bf16 *a_ptr, *x_ptr, temp;
-    x_ptr = (__bf16 *)(x);
+    __bf16 *a_ptr = (__bf16 *)(a);
+    __bf16 *x_ptr = (__bf16 *)(x);
 #endif
     FLOAT *y_ptr;
-    BLASLONG i, j, vl;
+    BLASLONG i, j, k, nc, vl;
     IFLOAT_V_T va;
-    FLOAT_V_T vy;
+    FLOAT_V_T vy, vsum;
 
     y_ptr = y;
     if (inc_y == 1) {
@@ -81,26 +84,23 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, IFLOAT *a, BLASLONG lda, IFLOAT *
                 y_ptr += vl;
             }
         }
-        for (j = 0; j < n; j++) {
-#if defined(HFLOAT16)
-            temp = (_Float16)(alpha * (FLOAT)(x_ptr[0]));
-            a_ptr = (_Float16 *)(a);
-#else
-            temp = (__bf16)(alpha * (FLOAT)(x_ptr[0]));
-            a_ptr = (__bf16 *)(a);
-#endif
+        for (j = 0; j < n; j += nc) {
+            nc = MIN(n - j, NCOL);
             y_ptr = y;
-            for (i = m; i > 0; i -= vl) {
-                vl = VSETVL(i);
+            for (i = 0; i < m; i += vl) {
+                vl = VSETVL(m - i);
+                vsum = VFMVVF_FLOAT(0.0, vl);
+                for (k = 0; k < nc; k++) {
+                    va = VLEV_IFLOAT(&a_ptr[i + k * lda], vl);
+                    vsum = VFWMACCVF_FLOAT(vsum, x_ptr[k * inc_x], va, vl);
+                }
                 vy = VLEV_FLOAT(y_ptr, vl);
-                va = VLEV_IFLOAT(a_ptr, vl);
-                vy = VFMACCVF_FLOAT(vy, temp, va, vl);
+                vy = VFMACCVF_FLOAT(vy, alpha, vsum, vl);
                 VSEV_FLOAT(y_ptr, vy, vl);
                 y_ptr += vl;
-                a_ptr += vl;
             }
-            x_ptr += inc_x;
-            a += lda;
+            x_ptr += nc * inc_x;
+            a_ptr += nc * lda;
         }
     } else {
         BLASLONG stride_y = inc_y * sizeof(FLOAT);
@@ -120,26 +120,23 @@ int CNAME(BLASLONG m, BLASLONG n, FLOAT alpha, IFLOAT *a, BLASLONG lda, IFLOAT *
                 y_ptr += vl * inc_y;
             }
         }
-        for (j = 0; j < n; j++) {
-#if defined(HFLOAT16)
-            temp = (_Float16)(alpha * (FLOAT)(x_ptr[0]));
-            a_ptr = (_Float16 *)(a);
-#else
-            temp = (__bf16)(alpha * (FLOAT)(x_ptr[0]));
-            a_ptr = (__bf16 *)(a);
-#endif
+        for (j = 0; j < n; j += nc) {
+            nc = MIN(n - j, NCOL);
             y_ptr = y;
-            for (i = m; i > 0; i -= vl) {
-                vl = VSETVL(i);
+            for (i = 0; i < m; i += vl) {
+                vl = VSETVL(m - i);
+                vsum = VFMVVF_FLOAT(0.0, vl);
+                for (k = 0; k < nc; k++) {
+                    va = VLEV_IFLOAT(&a_ptr[i + k * lda], vl);
+                    vsum = VFWMACCVF_FLOAT(vsum, x_ptr[k * inc_x], va, vl);
+                }
                 vy = VLSEV_FLOAT(y_ptr, stride_y, vl);
-                va = VLEV_IFLOAT(a_ptr, vl);
-                vy = VFMACCVF_FLOAT(vy, temp, va, vl);
+                vy = VFMACCVF_FLOAT(vy, alpha, vsum, vl);
                 VSSEV_FLOAT(y_ptr, stride_y, vy, vl);
                 y_ptr += vl * inc_y;
-                a_ptr += vl;
             }
-            x_ptr += inc_x;
-            a += lda;
+            x_ptr += nc * inc_x;
+            a_ptr += nc * lda;
         }
     }
     return(0);
