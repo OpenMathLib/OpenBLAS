@@ -478,7 +478,7 @@ SLAPACKOBJS	= \
 	sgetrf.$(SUFFIX) sgetrs.$(SUFFIX) spotrf.$(SUFFIX) sgetf2.$(SUFFIX) \
 	spotf2.$(SUFFIX) slaswp.$(SUFFIX) sgesv.$(SUFFIX) slauu2.$(SUFFIX)  \
 	slauum.$(SUFFIX) strti2.$(SUFFIX) strtri.$(SUFFIX) strtrs.$(SUFFIX) \
-	slaed3.$(SUFFIX)
+	slaed3.$(SUFFIX) ssteqr.$(SUFFIX)
 
 #DLAPACKOBJS	= \
 #	dgetrf.$(SUFFIX) dgetrs.$(SUFFIX) dpotrf.$(SUFFIX) dgetf2.$(SUFFIX) \
@@ -489,7 +489,7 @@ DLAPACKOBJS	= \
 	dgetrf.$(SUFFIX) dgetrs.$(SUFFIX) dpotrf.$(SUFFIX) dgetf2.$(SUFFIX) \
 	dpotf2.$(SUFFIX) dlaswp.$(SUFFIX) dgesv.$(SUFFIX) dlauu2.$(SUFFIX)  \
 	dlauum.$(SUFFIX) dtrti2.$(SUFFIX) dtrtri.$(SUFFIX) dtrtrs.$(SUFFIX) \
-	dlaed3.$(SUFFIX)
+	dlaed3.$(SUFFIX) dsteqr.$(SUFFIX)
 
 QLAPACKOBJS	= \
 	qgetf2.$(SUFFIX) qgetrf.$(SUFFIX) qlauu2.$(SUFFIX) qlauum.$(SUFFIX) \
@@ -506,7 +506,8 @@ CLAPACKOBJS	= \
 	cgetrf.$(SUFFIX) cgetrs.$(SUFFIX) cpotrf.$(SUFFIX) cgetf2.$(SUFFIX) \
 	cpotf2.$(SUFFIX) claswp.$(SUFFIX) cgesv.$(SUFFIX) clauu2.$(SUFFIX) \
 	clauum.$(SUFFIX) ctrti2.$(SUFFIX) ctrtri.$(SUFFIX) ctrtrs.$(SUFFIX) \
-	cspr.$(SUFFIX) cspmv.$(SUFFIX) csymv.$(SUFFIX) csyr.$(SUFFIX)
+	cspr.$(SUFFIX) cspmv.$(SUFFIX) csymv.$(SUFFIX) csyr.$(SUFFIX) \
+	csteqr.$(SUFFIX)
 
 #ZLAPACKOBJS	= \
 #	zgetrf.$(SUFFIX) zgetrs.$(SUFFIX) zpotrf.$(SUFFIX) zgetf2.$(SUFFIX) \
@@ -518,7 +519,8 @@ ZLAPACKOBJS	= \
 	zgetrf.$(SUFFIX) zgetrs.$(SUFFIX) zpotrf.$(SUFFIX) zgetf2.$(SUFFIX) \
 	zpotf2.$(SUFFIX) zlaswp.$(SUFFIX) zgesv.$(SUFFIX)  zlauu2.$(SUFFIX) \
 	zlauum.$(SUFFIX) ztrti2.$(SUFFIX) ztrtri.$(SUFFIX) ztrtrs.$(SUFFIX) \
-	zspr.$(SUFFIX) zspmv.$(SUFFIX) zsymv.$(SUFFIX) zsyr.$(SUFFIX)
+	zspr.$(SUFFIX) zspmv.$(SUFFIX) zsymv.$(SUFFIX) zsyr.$(SUFFIX) \
+	zsteqr.$(SUFFIX)
 
 XLAPACKOBJS	= \
 	xgetf2.$(SUFFIX) xgetrf.$(SUFFIX) xlauu2.$(SUFFIX) xlauum.$(SUFFIX) \
@@ -530,8 +532,8 @@ ifneq ($(NO_LAPACK), 1)
 SBLASOBJS += $(SLAPACKOBJS)
 DBLASOBJS += $(DLAPACKOBJS)
 #QBLASOBJS += $(QLAPACKOBJS)
-CBLASOBJS += $(CLAPACKOBJS) slaed3.$(SUFFIX)
-ZBLASOBJS += $(ZLAPACKOBJS) dlaed3.$(SUFFIX)
+CBLASOBJS += $(CLAPACKOBJS) slaed3.$(SUFFIX) ssteqr.$(SUFFIX)
+ZBLASOBJS += $(ZLAPACKOBJS) dlaed3.$(SUFFIX) dsteqr.$(SUFFIX)
 #XBLASOBJS += $(XLAPACKOBJS)
 
 endif
@@ -2431,6 +2433,18 @@ slaed3.$(SUFFIX) slaed3.$(PSUFFIX) : lapack/laed3.c
 	$(CC) -c $(CFLAGS) $< -o $(@F)
 
 dlaed3.$(SUFFIX) dlaed3.$(PSUFFIX) : lapack/laed3.c
+	$(CC) -c $(CFLAGS) $< -o $(@F)
+
+ssteqr.$(SUFFIX) ssteqr.$(PSUFFIX) : lapack/steqr.c
+	$(CC) -c $(CFLAGS) -UCOMPLEX $< -o $(@F)
+
+dsteqr.$(SUFFIX) dsteqr.$(PSUFFIX) : lapack/steqr.c
+	$(CC) -c $(CFLAGS) -UCOMPLEX $< -o $(@F)
+
+csteqr.$(SUFFIX) csteqr.$(PSUFFIX) : lapack/steqr.c
+	$(CC) -c $(CFLAGS) $< -o $(@F)
+
+zsteqr.$(SUFFIX) zsteqr.$(PSUFFIX) : lapack/steqr.c
 	$(CC) -c $(CFLAGS) $< -o $(@F)
 
 ############# BLAS EXTENSIONS #####################################

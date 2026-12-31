@@ -50,6 +50,14 @@ endif()
 
 GenerateNamedObjects("laswp/generic/laswp_k_4.c" "" "laswp_plus" false "" ""  false 3)
 GenerateNamedObjects("laswp/generic/laswp_k_4.c" "MINUS" "laswp_minus" false "" ""  false 3)
+GenerateNamedObjects("lasrk/lasrk.c" "" "" false "" "" false 1)
+# the complex versions of xSTEQR use the real LASRK
+if (BUILD_COMPLEX AND NOT BUILD_SINGLE)
+  GenerateNamedObjects("lasrk/lasrk.c" "" "" false "" "" false "SINGLE")
+endif ()
+if (BUILD_COMPLEX16 AND NOT BUILD_DOUBLE)
+  GenerateNamedObjects("lasrk/lasrk.c" "" "" false "" "" false "DOUBLE")
+endif ()
 
 foreach (float_type ${FLOAT_TYPES})
 if (${float_type} STREQUAL "BFLOAT16")

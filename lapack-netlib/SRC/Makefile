@@ -612,8 +612,8 @@ endif
 
 # filter out optimized codes from OpenBLAS
 ALL_AUX_OBJS = xerbla.o ../INSTALL/lsame.o
-SCL_AUX_OBJS = slaed3.o
-DZL_AUX_OBJS = dlaed3.o
+SCL_AUX_OBJS = slaed3.o ssteqr.o
+DZL_AUX_OBJS = dlaed3.o dsteqr.o
 
 SLAPACKOBJS     = \
         sgetrf.o sgetrs.o spotrf.o sgetf2.o \
@@ -634,14 +634,14 @@ CLAPACKOBJS     = \
         cpotf2.o claswp.o cgesv.o clauu2.o \
         clauum.o clauum_blocked.o clauum_recursive.o \
         ctrti2.o ctrtri.o ctrtrs.o \
-        csymv.o csyr.o cspmv.o cspr.o
+        csymv.o csyr.o cspmv.o cspr.o csteqr.o
 
 ZLAPACKOBJS     = \
         zgetrf.o zgetrs.o zpotrf.o zgetf2.o \
         zpotf2.o zlaswp.o zgesv.o  zlauu2.o \
         zlauum.o zlauum_blocked.o zlauum_recursive.o \
         ztrti2.o ztrtri.o ztrtrs.o \
-        zsymv.o zsyr.o zspmv.o zspr.o
+        zsymv.o zsyr.o zspmv.o zspr.o zsteqr.o
 
 ALLAUX = $(filter-out $(ALL_AUX_OBJS),$(ALLAUX_O))
 SCLAUX = $(filter-out $(SCL_AUX_OBJS),$(SCLAUX_O))
