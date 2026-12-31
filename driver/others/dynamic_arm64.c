@@ -212,7 +212,8 @@ extern gotoblas_t  gotoblas_A64FX;
 #endif
 #ifndef NO_SME
 extern gotoblas_t  gotoblas_ARMV9SME;
-#if defined (__clang__) && defined(OS_DARWIN)
+/* DYN_VORTEXM4: set by the build system where the VORTEXM4 kernels are built on other systems */
+#if (defined (__clang__) && defined(OS_DARWIN)) || defined(DYN_VORTEXM4)
 extern gotoblas_t  gotoblas_VORTEXM4;
 #else
 #define gotoblas_VORTEXM4 gotoblas_NEOVERSEN1

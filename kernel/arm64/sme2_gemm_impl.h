@@ -51,7 +51,7 @@ THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #endif
 
 /* The file is built with the SME flags of its target (no SME2); the functions here enable SME2 themselves. */
-#pragma clang attribute push(__attribute__((target("sme2"))), apply_to = function)
+S2_TARGET_PUSH
 
 #define S2_CH (S2_NT * S2_VL) /* columns of A moved through ZA per transposition pass */
 #define S2_TN2 (S2_NT / 2)    /* tiles along N of the half-width tail kernel */
@@ -304,11 +304,19 @@ S2_INL void s2_pack_a_cols_t(int mb, int kb, const FLOAT *A, BLASLONG ld, FLOAT 
       s2_v4 x2 = S2_LD4(pc, s + (BLASLONG)(k + 2) * ld), x3 = S2_LD4(pc, s + (BLASLONG)(k + 3) * ld);
       S2_UNROLL for (int q = 0; q < 4; ++q) {
         if (q >= np) break;
+#if S2_X4_REGROUP
         s2_v4 v = S2_CREATE4(s2_get4(x0, q), s2_get4(x1, q), s2_get4(x2, q), s2_get4(x3, q));
         if (scale)
           v = S2_CREATE4(S2_MUL(S2_GET4(v, 0), alpha), S2_MUL(S2_GET4(v, 1), alpha), S2_MUL(S2_GET4(v, 2), alpha),
                          S2_MUL(S2_GET4(v, 3), alpha));
         s2_st4(d + (BLASLONG)q * S2_VL * kb + (BLASLONG)k * S2_VL, v);
+#else
+        S2_UNROLL for (int u = 0; u < 4; ++u) {
+          s2_v v = s2_get4(u == 0 ? x0 : u == 1 ? x1 : u == 2 ? x2 : x3, q);
+          if (scale) v = S2_MUL(v, alpha);
+          S2_ST1(pt, d + (BLASLONG)q * S2_VL * kb + (BLASLONG)(k + u) * S2_VL, v);
+        }
+#endif
       }
     }
     for (; k < kb; ++k) {
@@ -740,4 +748,4 @@ static void s2_gemm(int trans_a, int trans_b, BLASLONG m, BLASLONG n, BLASLONG k
   s2_run(&jb, NULL);
 }
 
-#pragma clang attribute pop
+S2_TARGET_POP

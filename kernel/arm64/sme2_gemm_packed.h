@@ -55,7 +55,7 @@ static inline int s2p_wn(BLASLONG n, BLASLONG j0) S2P_SC {
 #error "the SME2 packed kernels need GEMM_UNROLL_M 64 and GEMM_UNROLL_N of one streaming vector"
 #endif
 
-#pragma clang attribute push(__attribute__((target("sme2"))), apply_to = function)
+S2_TARGET_PUSH
 
 S2_INL void s2p_op(const int SUB, int t, svbool_t p, s2_v a, s2_v b) S2_S S2_ZA {
   if (SUB) s2_mops(t, p, p, a, b);
@@ -87,7 +87,7 @@ S2_INL void s2p_mac(const int TN, const int BFULL, const int SUB, BLASLONG kb, c
   }
 }
 
-#pragma clang attribute pop
+S2_TARGET_POP
 
 #endif
 #endif

@@ -3564,7 +3564,7 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define CGEMM_DEFAULT_R 4096
 #define ZGEMM_DEFAULT_R 2048
 
-#elif defined(VORTEXM4) && defined(__clang__)
+#elif defined(VORTEXM4) && (defined(__clang__) || (defined(__GNUC__) && __GNUC__ >= 16 && !defined(__APPLE__)))
 
 /* SME2 kernels (kernel/arm64/gemm_kernel_sme2.c): 64 rows of C per ZA row of tiles, one streaming vector of columns */
 #define SGEMM_DEFAULT_UNROLL_M  64
@@ -4128,7 +4128,7 @@ Until then, just keep it different than DGEMM_DEFAULT_UNROLL_N to keep copy rout
 
 #endif /* ARMv8 */
 
-#if defined(ARMV9SME) || (defined(VORTEXM4)&&defined(__clang__))  /* ARMv9 SME */
+#if defined(ARMV9SME) || (defined(VORTEXM4) && (defined(__clang__) || (defined(__GNUC__) && __GNUC__ >= 16 && !defined(__APPLE__))))  /* ARMv9 SME */
 #define USE_SGEMM_KERNEL_DIRECT 1
 #define USE_SSYMM_KERNEL_DIRECT 1
 #define USE_STRMM_KERNEL_DIRECT 1

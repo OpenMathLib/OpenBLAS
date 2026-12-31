@@ -94,7 +94,7 @@ static inline void s2z_krange(BLASLONG i0, BLASLONG j0, int wm, int wn, BLASLONG
 #error "the SME2 complex kernel needs GEMM_UNROLL_N of one streaming vector and UNROLL_M x UNROLL_N to fill ZA"
 #endif
 
-#pragma clang attribute push(__attribute__((target("sme2"))), apply_to = function)
+S2_TARGET_PUSH
 
 #ifdef DOUBLE
 #define S2Z_CADD(x, y, r) svcadd_f64_x(svptrue_b64(), x, y, r)
@@ -238,7 +238,7 @@ __arm_new("za") __arm_locally_streaming static void s2z_drive(BLASLONG m, BLASLO
   }
 }
 
-#pragma clang attribute pop
+S2_TARGET_POP
 #endif
 
 static void s2z_loops(BLASLONG m, BLASLONG n, BLASLONG k, FLOAT alr, FLOAT ali, const FLOAT *sa, const FLOAT *sb,

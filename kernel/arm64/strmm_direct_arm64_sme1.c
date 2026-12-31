@@ -9,7 +9,8 @@
 //#include "sme_abi.h"
 #if defined(HAVE_SME)
 
-#if defined(__ARM_FEATURE_SME) && defined(__clang__) && __clang_major__ >= 16
+/* Not with GCC on macOS: its libgcc lacks the SME support routines (__arm_tpidr2_save) */
+#if defined(__ARM_FEATURE_SME) && ((defined(__clang__) && __clang_major__ >= 16) || (!defined(__clang__) && !defined(__APPLE__) && defined(__GNUC__) && __GNUC__ >= 14))
 #include <arm_sme.h>
 #endif
 
@@ -26,7 +27,7 @@ static uint64_t sve_cntw() {
 }
 #endif
 
-#if defined(__ARM_FEATURE_SME) && (defined(__ARM_FEATURE_LOCALLY_STREAMING) || defined(__apple_build_version__)) && defined(__clang__) && __clang_major__ >= 16
+#if defined(__ARM_FEATURE_SME) && (((defined(__ARM_FEATURE_LOCALLY_STREAMING) || defined(__apple_build_version__)) && defined(__clang__) && __clang_major__ >= 16) || (!defined(__clang__) && !defined(__APPLE__) && defined(__GNUC__) && __GNUC__ >= 14))
 
 #if !defined(TRANSA)
 // Transpose 1SVL x N panel of A
