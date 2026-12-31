@@ -45,6 +45,11 @@ THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <string.h>
 #if defined(__APPLE__)
 #include <sys/sysctl.h>
+#elif defined(__linux__)
+#include <sys/auxv.h>
+#ifndef HWCAP2_BF16
+#define HWCAP2_BF16 (1UL << 14)
+#endif
 #endif
 
 #define S2BD_UM GEMM_DEFAULT_UNROLL_M
@@ -72,7 +77,7 @@ static inline FLOAT s2bd_cvt(IFLOAT h) {
   return f;
 }
 
-/* FEAT_BF16 at run time; VORTEX is the Apple target, so sysctl decides. */
+/* FEAT_BF16 at run time: sysctl on macOS, the hardware capabilities on Linux (M2 and M3 have it, M1 not). */
 static inline int s2bd_usable(void) {
   static int ok = -1;
   if (ok < 0) {
@@ -80,6 +85,8 @@ static inline int s2bd_usable(void) {
     int v = 0;
     size_t len = sizeof(v);
     ok = sysctlbyname("hw.optional.arm.FEAT_BF16", &v, &len, NULL, 0) == 0 && v;
+#elif defined(__linux__)
+    ok = (getauxval(AT_HWCAP2) & HWCAP2_BF16) != 0;
 #else
     ok = 0;
 #endif
