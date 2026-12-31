@@ -617,6 +617,7 @@ list (APPEND lapackobjs2z "zgedmd" "zgedmdq")
 
 list (APPEND lapackobjs2c "cgelst" "cgeqp3rk" "claqp2rk" "claqp3rk" "clatrs3") 
 list (APPEND lapackobjs2c "crscl" "ctrsyl3" "cgecxx" "cgesvdmr3") 
+list (APPEND lapackobjs2c "claqz0" "claqz1" "claqz2" "claqz3") 
     
 
 list (APPEND lapackobjs2d "dgelst" "dgeqp3rk" "dlaqp2rk" "dlaqp3rk" "dlarmm") 
@@ -625,17 +626,20 @@ list (APPEND lapackobjs2d "dbdtgk" "dgesvdmr3" "dlar1v_tgk" "dlarrb_tgk" "dlarrf
 list (APPEND lapackobjs2d "dlarrv_tgk" "dlaed0_br" "dlaed0_merge_pair" "dlaed4_br") 
 list (APPEND lapackobjs2d "dlaed7_br" "dlaed8_br" "dlaed9_br" "dstebr" "dsteqr_boundary_br") 
 list (APPEND lapackobjs2d "dsteds" "dlaes0" "dlaes1" "dlaes2")
+list (APPEND lapackobjs2d "dlaqz0" "dlaqz1" "dlaqz2" "dlaqz3" "dlaqz4") 
+
 
 list (APPEND lapackobjs2s "sgelst" "sgeqp3rk" "slaqp2rk" "slaqp3rk" "slarmm" "slatrs3") 
 list (APPEND lapackobjs2s "strsyl3" "sgecxx" "sbdsvdmr3" "sbdsvdmr3_work" "sbdtgk") 
 list (APPEND lapackobjs2s "sgesvdmr3" "slar1v_tgk" "slarrb_tgk" "slarrf_tgk" "slarrv_tgk") 
 list (APPEND lapackobjs2s "slaed0_br" "slaed0_merge_pair" "slaed4_br" "slaed7_br") 
 list (APPEND lapackobjs2s "slaed8_br" "slaed9_br" "sstebr" "ssteqr_boundary_br") 
-list (APPEND lapackobjs2d "ssteds" "slaes0" "slaes1" "slaes2")
+list (APPEND lapackobjs2s "ssteds" "slaes0" "slaes1" "slaes2")
+list (APPEND lapackobjs2s "slaqz0" "slaqz1" "slaqz2" "slaqz3" "slaqz4") 
 
 list (APPEND lapackobjs2z "zgelst" "zgeqp3rk" "zlaqp2rk" "zlaqp3rk" "zlatrs3") 
 list (APPEND lapackobjs2z "zrscl" "ztrsyl3" "zgecxx" "zgesvdmr3") 
-
+list (APPEND lapackobjs2z "zlaqz0" "zlaqz1" "zlaqz2" "zlaqz3") 
 
 list (APPEND lapack_extendedprecision_objs "zposvxx" "clagge" "clatms" "chesvxx" "cposvxx") 
 list (APPEND lapack_extendedprecision_objs "cgesvxx" "ssyrfsx" "csyrfsx" "dlagsy" "dsysvxx") 
