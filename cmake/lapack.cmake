@@ -34,6 +34,9 @@ set(SCLAUX
    slaset.f slasq1.f slasq2.f slasq3.f slasq4.f slasq5.f slasq6.f
    slasr.f  slasrt.f slassq.f90 slasv2.f spttrf.f sstebz.f sstedc.f
    ssterf.f slaisnan.f sisnan.f slarmm.f
+   slange.f slaed4_br.f slaed8_br.f slaed9_br.f
+   sbdsvdmr3.f sbdsvdmr3_work.f sbdtgk.f slar1v_tgk.f
+   slarrb_tgk.f slarrf_tgk.f slarrv_tgk.f
    slartgp.f slartgs.f ../INSTALL/sroundup_lwork.f
    ../INSTALL/second_${TIMER}.f)
 
@@ -55,6 +58,9 @@ set(DZLAUX
    dlasq1.f dlasq2.f dlasq3.f dlasq4.f dlasq5.f dlasq6.f
    dlasr.f  dlasrt.f dlassq.f90 dlasv2.f dpttrf.f dstebz.f dstedc.f
    dsterf.f dlaisnan.f disnan.f dlarmm.f
+   dlange.f dlaed4_br.f dlaed8_br.f dlaed9_br.f
+   dbdsvdmr3.f dbdsvdmr3_work.f dbdtgk.f dlar1v_tgk.f
+   dlarrb_tgk.f dlarrf_tgk.f dlarrv_tgk.f
    dlartgp.f dlartgs.f ../INSTALL/droundup_lwork.f
    ../INSTALL/dlamch.f ../INSTALL/dsecnd_${TIMER}.f)
 
@@ -76,7 +82,7 @@ set(SLASRC
    slaqz0.f slaqz1.f slaqz2.f slaqz3.f slaqz4.f
    slaein.f slaexc.f slag2.f  slags2.f slagtm.f slagv2.f slahqr.f
    slahr2.f slaic1.f slaln2.f slals0.f slalsa.f slalsd.f
-   slangb.f slange.f slangt.f slanhs.f slansb.f slansp.f
+   slangb.f slangt.f slanhs.f slansb.f slansp.f
    slansy.f slantb.f slantp.f slantr.f slanv2.f
    slapll.f slapmt.f
    slaqgb.f slaqge.f slaqp2.f slaqps.f slaqp2rk.f slaqp3rk.f slaqsb.f slaqsp.f slaqsy.f
@@ -137,9 +143,7 @@ set(SLASRC
    sgesvdq.f slaorhr_col_getrfnp.f
    slaorhr_col_getrfnp2.f sorgtsqr.f sorgtsqr_row.f sorhr_col.f 
    slatrs3.f strsyl3.f sgelst.f sgedmd.f90 sgedmdq.f90 sgecxx.f
-   sbdsvdmr3.f sbdsvdmr3_work.f sgesvdmr3.f sbdtgk.f slar1v_tgk.f
-   slarrf_tgk.f slarrb_tgk.f slarrv_tgk.f slaed0_br.f slaed0_merge_pair.f
-   slaed4_br.f slaed7_br.f slaed8_br.f slaed9_br.f sstebr.f ssteqr_boundary_br.f
+   sgesvdmr3.f slaed0_br.f slaed0_merge_pair.f slaed7_br.f sstebr.f ssteqr_boundary_br.f
    slall2.f slallm.f slallm_blocked.f slallm_recursive.f)
 
 set(SXLASRC sgesvxx.f sgerfsx.f sla_gerfsx_extended.f sla_geamv.f
@@ -273,7 +277,7 @@ set(DLASRC
    dhsein.f dhseqr.f dlabrd.f dlacon.f dlacn2.f
    dlaein.f dlaexc.f dlag2.f  dlags2.f dlagtm.f dlagv2.f dlahqr.f
    dlahr2.f dlaic1.f dlaln2.f dlals0.f dlalsa.f dlalsd.f
-   dlangb.f dlange.f dlangt.f dlanhs.f dlansb.f dlansp.f
+   dlangb.f dlangt.f dlanhs.f dlansb.f dlansp.f
    dlansy.f dlantb.f dlantp.f dlantr.f dlanv2.f
    dlapll.f dlapmt.f
    dlaqgb.f dlaqge.f dlaqp2.f dlaqp2rk.f dlaqp3rk.f dlaqps.f dlaqsb.f dlaqsp.f dlaqsy.f
@@ -335,9 +339,7 @@ set(DLASRC
    dcombssq.f dgesvdq.f dlaorhr_col_getrfnp.f
    dlaorhr_col_getrfnp2.f dorgtsqr.f dorgtsqr_row.f dorhr_col.f 
    dlatrs3.f dtrsyl3.f dgelst.f dgedmd.f90 dgedmdq.f90 dgecxx.f
-   dbdsvdmr3.f dbdsvdmr3_work.f dgesvdmr3.f dbdtgk.f dlar1v_tgk.f
-   dlarrf_tgk.f dlarrb_tgk.f dlarrv_tgk.f dlaed0_br.f dlaed0_merge_pair.f
-   dlaed4_br.f dlaed7_br.f dlaed8_br.f dlaed9_br.f dstebr.f dsteqr_boundary_br.f
+   dgesvdmr3.f dlaed0_br.f dlaed0_merge_pair.f dlaed7_br.f dstebr.f dsteqr_boundary_br.f
    dlall2.f dlallm.f dlallm_blocked.f dlallm_recursive.f)
 
 set(DXLASRC dgesvxx.f dgerfsx.f dla_gerfsx_extended.f dla_geamv.f
@@ -553,6 +555,9 @@ set(SCLAUX
    slaset.c slasq1.c slasq2.c slasq3.c slasq4.c slasq5.c slasq6.c
    slasr.c  slasrt.c slassq.c slasv2.c spttrf.c sstebz.c sstedc.c
    ssterf.c slaisnan.c sisnan.c
+   slange.c slaed4_br.c slaed8_br.c slaed9_br.c
+   sbdsvdmr3.c sbdsvdmr3_work.c sbdtgk.c slar1v_tgk.c
+   slarrb_tgk.c slarrf_tgk.c slarrv_tgk.c
    slartgp.c slartgs.c slarmm.c ../INSTALL/sroundup_lwork.c
    ../INSTALL/second_${TIMER}.c)
 
@@ -573,6 +578,9 @@ set(DZLAUX
    dlasq1.c dlasq2.c dlasq3.c dlasq4.c dlasq5.c dlasq6.c
    dlasr.c  dlasrt.c dlassq.c dlasv2.c dpttrf.c dstebz.c dstedc.c
    dsterf.c dlaisnan.c disnan.c
+   dlange.c dlaed4_br.c dlaed8_br.c dlaed9_br.c
+   dbdsvdmr3.c dbdsvdmr3_work.c dbdtgk.c dlar1v_tgk.c
+   dlarrb_tgk.c dlarrf_tgk.c dlarrv_tgk.c
    dlartgp.c dlartgs.c dlarmm.c ../INSTALL/droundup_lwork.c
    ../INSTALL/dlamch.c ../INSTALL/dsecnd_${TIMER}.c)
 
@@ -593,7 +601,7 @@ set(SLASRC
    shsein.c shseqr.c slabrd.c slacon.c slacn2.c
    slaein.c slaexc.c slag2.c  slags2.c slagtm.c slagv2.c slahqr.c
    slahr2.c slaic1.c slaln2.c slals0.c slalsa.c slalsd.c
-   slangb.c slange.c slangt.c slanhs.c slansb.c slansp.c
+   slangb.c slangt.c slanhs.c slansb.c slansp.c
    slansy.c slantb.c slantp.c slantr.c slanv2.c
    slapll.c slapmt.c
    slaqgb.c slaqge.c slaqp2.c slaqp2rk.c slaqp3rk.c slaqps.c slaqsb.c slaqsp.c slaqsy.c
@@ -654,9 +662,7 @@ set(SLASRC
    sgesvdq.c slaorhr_col_getrfnp.c
    slaorhr_col_getrfnp2.c sorgtsqr.c sorgtsqr_row.c sorhr_col.c 
    slatrs3.c strsyl3.c sgelst.c sgedmd.c sgedmdq.c sgecxx.c
-   sbdsvdmr3.c sbdsvdmr3_work.c sgesvdmr3.c sbdtgk.c slar1v_tgk.c
-   slarrf_tgk.c slarrb_tgk.c slarrv_tgk.c slaed0_br.c slaed0_merge_pair.c
-   slaed4_br.c slaed7_br.c slaed8_br.c slaed9_br.c sstebr.c ssteqr_boundary_br.c
+   sgesvdmr3.c slaed0_br.c slaed0_merge_pair.c slaed7_br.c sstebr.c ssteqr_boundary_br.c
    slall2.c slallm.c slallm_blocked.c slallm_recursive.c)
 
 set(SXLASRC sgesvxx.c sgerfsx.c sla_gerfsx_extended.c sla_geamv.c
@@ -788,7 +794,7 @@ set(DLASRC
    dhsein.c dhseqr.c dlabrd.c dlacon.c dlacn2.c
    dlaein.c dlaexc.c dlag2.c  dlags2.c dlagtm.c dlagv2.c dlahqr.c
    dlahr2.c dlaic1.c dlaln2.c dlals0.c dlalsa.c dlalsd.c
-   dlangb.c dlange.c dlangt.c dlanhs.c dlansb.c dlansp.c
+   dlangb.c dlangt.c dlanhs.c dlansb.c dlansp.c
    dlansy.c dlantb.c dlantp.c dlantr.c dlanv2.c
    dlapll.c dlapmt.c
    dlaqgb.c dlaqge.c dlaqp2.c dlaqp2rk.c dlaqp3rk.c dlaqps.c dlaqsb.c dlaqsp.c dlaqsy.c
@@ -850,9 +856,7 @@ set(DLASRC
    dcombssq.c dgesvdq.c dlaorhr_col_getrfnp.c
    dlaorhr_col_getrfnp2.c dorgtsqr.c dorgtsqr_row.c dorhr_col.c 
    dlatrs3.c dtrsyl3.c dgelst.c dgedmd.c dgedmdq.c dgecxx.c
-   dbdsvdmr3.c dbdsvdmr3_work.c dgesvdmr3.c dbdtgk.c dlar1v_tgk.c
-   dlarrf_tgk.c dlarrb_tgk.c dlarrv_tgk.c dlaed0_br.c dlaed0_merge_pair.c
-   dlaed4_br.c dlaed7_br.c dlaed8_br.c dlaed9_br.c dstebr.c dsteqr_boundary_br.c
+   dgesvdmr3.c dlaed0_br.c dlaed0_merge_pair.c dlaed7_br.c dstebr.c dsteqr_boundary_br.c
    dlall2.c dlallm.c dlallm_blocked.c dlallm_recursive.c)
 
 set(DXLASRC dgesvxx.c dgerfsx.c dla_gerfsx_extended.c dla_geamv.c

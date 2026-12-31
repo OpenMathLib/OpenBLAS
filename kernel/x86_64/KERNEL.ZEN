@@ -85,15 +85,15 @@ DTRSMKERNEL_LT	= ../generic/trsm_kernel_LT.c
 DTRSMKERNEL_RN	= dtrsm_kernel_RN_haswell.c
 DTRSMKERNEL_RT	= ../generic/trsm_kernel_RT.c
 
-CTRSMKERNEL_LN	= ../generic/trsm_kernel_LN.c
-CTRSMKERNEL_LT	= ../generic/trsm_kernel_LT.c
-CTRSMKERNEL_RN	= ../generic/trsm_kernel_RN.c
-CTRSMKERNEL_RT	= ../generic/trsm_kernel_RT.c
+CTRSMKERNEL_LN	= ztrsm_kernel_Mx2_haswell.c
+CTRSMKERNEL_LT	= ztrsm_kernel_Mx2_haswell.c
+CTRSMKERNEL_RN	= ztrsm_kernel_Mx2_haswell.c
+CTRSMKERNEL_RT	= ztrsm_kernel_Mx2_haswell.c
 
-ZTRSMKERNEL_LN	= ../generic/trsm_kernel_LN.c
-ZTRSMKERNEL_LT	= ../generic/trsm_kernel_LT.c
-ZTRSMKERNEL_RN	= ../generic/trsm_kernel_RN.c
-ZTRSMKERNEL_RT	= ../generic/trsm_kernel_RT.c
+ZTRSMKERNEL_LN	= ztrsm_kernel_Mx2_haswell.c
+ZTRSMKERNEL_LT	= ztrsm_kernel_Mx2_haswell.c
+ZTRSMKERNEL_RN	= ztrsm_kernel_Mx2_haswell.c
+ZTRSMKERNEL_RT	= ztrsm_kernel_Mx2_haswell.c
 
 CGEMM3MKERNEL    =  cgemm3m_kernel_8x4_haswell.c
 ZGEMM3MKERNEL    =  zgemm3m_kernel_4x4_haswell.c
