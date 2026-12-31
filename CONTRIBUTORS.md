@@ -326,6 +326,9 @@ hheei <hheei@users.noreply.github.com>
   * [2026-08-13] Make the AVX-512 asum/sum kernels independent of buffer alignment
   * [2026-12-03] Fix core name reported for Prescott with DYNAMIC_LIST
 
+* DigitalKnightLab <https://github.com/DigitalKnightLab>
+  * [2026-12-17] Use all three SME units of Apple M5 Pro and M5 Max in the SME2 GEMM kernel
+
 * Kevin Ushey <https://github.com/kevinushey>
   * [2026-12-18] On Windows, allocate the OpenMP thread server's work buffers on first use instead of at startup
   * [2026-12-18] Fix wrong results and hangs when threads call an OpenMP build at the same time with different OpenMP thread counts
