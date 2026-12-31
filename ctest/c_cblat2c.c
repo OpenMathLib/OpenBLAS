@@ -813,11 +813,13 @@ L200:
 
 L220:
     printf("\n****** FATAL ERROR - TESTS ABANDONED ******\n");
+    fatal = TRUE_;
     goto L240;
 
 L230:
     printf("AMEND DATA FILE OR INCREASE ARRAY SIZES IN PROGRAM\n");
     printf("****** TESTS ABANDONED ******\n");
+    fatal = TRUE_;
 
 L240:
     if (trace) {
@@ -830,7 +832,7 @@ L240:
     cl__1.cunit = 6;
     cl__1.csta = 0;
     f_clos(&cl__1);*/
-    exit(0);
+    exit(fatal ? 1 : 0);
 
 
 /*     End of CBLAT2. */
@@ -3763,7 +3765,7 @@ L10:
 /*     End of CBEG. */
 
 } /* cbeg_ */
-
+#pragma GCC optimize("O1")
 doublereal sdiff_(real* x, real* y)
 {
     /* System generated locals */
@@ -3783,7 +3785,7 @@ doublereal sdiff_(real* x, real* y)
 /*     End of SDIFF. */
 
 } /* sdiff_ */
-
+#pragma GCC reset_options
 /* Subroutine */ int cmake_(char* type__, char* uplo, char* diag, integer* m, integer* n, complex* a, integer* nmax, complex* aa, integer* lda, integer* kl, integer* ku, logical* reset, complex* transl, ftnlen type_len, ftnlen uplo_len, ftnlen diag_len)
 {
     /* System generated locals */
