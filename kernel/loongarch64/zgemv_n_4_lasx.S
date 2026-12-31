@@ -119,7 +119,7 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #endif
 
 .macro ZLOAD_X_4
-    GLD xv, , X0, X, 0x00, X1, X, 0x10, X2, X, 0x20, X3, X, 0x30
+    GLD v, , $vr2, X, 0x00, $vr3, X, 0x10, $vr4, X, 0x20, $vr5, X, 0x30
     GPERMI xv, q, X0, X0, 0, X1, X1, 0, X2, X2, 0, X3, X3, 0
     GCOMPLEXMUL GXCONJ, \
     xvf, d, X0, VALPHA, X0, TMP0, TMP1, TMP2, \
@@ -129,19 +129,19 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 .endm
 
 .macro ZLOAD_X_4_GAP
-    xvld        X0,     X,      0
+    vld         $vr2,   X,      0
     xvpermi.q   X0,     X0,     0
 
     PTR_ADD     T0,     X,      INC_X
-    xvld        X1,     T0,     0
+    vld         $vr3,   T0,     0
     xvpermi.q   X1,     X1,     0
 
     PTR_ADD     T0,     T0,     INC_X
-    xvld        X2,     T0,     0
+    vld         $vr4,   T0,     0
     xvpermi.q   X2,     X2,     0
 
     PTR_ADD     T0,     T0,     INC_X
-    xvld        X3,     T0,     0
+    vld         $vr5,   T0,     0
     xvpermi.q   X3,     X3,     0
 
     GCOMPLEXMUL GXCONJ, \
@@ -213,7 +213,7 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 .endm
 
 .macro ZLOAD_X_1
-    GLD xv, , X0, X, 0x00
+    GLD v, , $vr2, X, 0x00
     GPERMI xv, q, X0, X0, 0
     GCOMPLEXMUL GXCONJ, \
     xvf, d, X0, VALPHA, X0, TMP0, TMP1, TMP2

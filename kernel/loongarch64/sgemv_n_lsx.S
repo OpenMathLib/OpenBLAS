@@ -116,7 +116,7 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     beq    J,      M,     .L999
 
 .L01:
-    vldx        U0,    XX,    IX
+    fldx.s      $f11,  XX,    IX
     vpermi.w    U0,    U0,    0x00
 
     vfmul.s     U1,    VALPHA,  U0  //temp1
