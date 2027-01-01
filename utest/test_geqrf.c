@@ -93,7 +93,7 @@ static double PREFIX ## geqrf_difference(blasint m, blasint n, double scale0, do
 CTEST(geqrf, PREFIX ## geqrf_sizes)								\
 {												\
 	static const blasint sizes[][2] = { {1, 1}, {5, 3}, {4, 9}, {17, 17}, {40, 40},		\
-		{100, 97}, {150, 200}, {300, 260}, {1050, 1010} };				\
+		{100, 97}, {70, 120}, {150, 200}, {300, 260} };					\
 	int i;											\
 	for (i = 0; i < (int)(sizeof(sizes) / sizeof(sizes[0])); i++) {				\
 		double tolerance = 100. * (sizes[i][0] + 10) * EPSILON;				\

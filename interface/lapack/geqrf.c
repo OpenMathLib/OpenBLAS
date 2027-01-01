@@ -222,8 +222,10 @@ static void multiply_triangle(worker_t *p, int (*trmm)(blas_arg_t *, BLASLONG *,
   args.b = b; args.ldb = ldb;
   args.alpha = NULL;
   args.beta = NULL;
+#ifdef SMP
   args.nthreads = 1;
   args.common = NULL;
+#endif
   trmm(&args, NULL, NULL, p -> sa, p -> sb, 0);
 }
 
