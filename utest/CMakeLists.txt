@@ -148,6 +148,7 @@ if (NOT NO_LAPACK)
 set(OpenBLAS_utest_src
   ${OpenBLAS_utest_src}
   test_potrs.c
+  test_geqrf.c
   )
 set(OpenBLAS_utest_ext_src
   ${OpenBLAS_utest_ext_src}
