@@ -600,9 +600,10 @@ f"> */
     if (! rotate) {
 	dlasq1_(n, &d__[1], &e[1], &rwork[1], info);
 
-/*     If INFO equals 2, dqds didn't finish, try to finish */
+/*     If the dqds algorithm failed, try to finish with */
+/*     the standard QR algorithm */
 
-	if (*info != 2) {
+	if (*info == 0) {
 	    return;
 	}
 	*info = 0;

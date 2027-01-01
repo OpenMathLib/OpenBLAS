@@ -432,10 +432,10 @@ L20:
 /*           the statistically correct thing to do in this situation is */
 /*           simply to iterate again. */
 /*           N.B. the case X( I ) = 0.0 should not be possible. */
-	    i1 += 2;
-	    i2 += 2;
-	    i3 += 2;
-	    i4 += 2;
+	    i1 = it1;
+	    i2 = it2;
+	    i3 = it3;
+	    i4 = it4;
 	    goto L20;
 	}
 
