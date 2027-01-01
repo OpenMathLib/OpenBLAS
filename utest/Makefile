@@ -43,6 +43,7 @@ OBJS_EXT+=$(DIR_EXT)/test_bgemm.o
 ifneq ($(NO_LAPACK), 1)
 OBJS += test_potrs.o
 OBJS_EXT += $(DIR_EXT)/test_zspmv.o $(DIR_EXT)/test_cspmv.o $(DIR_EXT)/test_zsbmv.o $(DIR_EXT)/test_csbmv.o
+OBJS += test_orgqr.o
 ifneq ($(NO_CBLAS), 1)
 ifneq ($(NO_LAPACKE), 1)
 OBJS += test_kernel_regress.o

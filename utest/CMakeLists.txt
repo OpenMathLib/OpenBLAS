@@ -147,6 +147,7 @@ endif()
 if (NOT NO_LAPACK)
 set(OpenBLAS_utest_src
   ${OpenBLAS_utest_src}
+  test_orgqr.c
   test_potrs.c
   )
 set(OpenBLAS_utest_ext_src

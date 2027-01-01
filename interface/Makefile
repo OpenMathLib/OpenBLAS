@@ -475,6 +475,7 @@ XBLASOBJS    = $(XBLAS1OBJS) $(XBLAS2OBJS) $(XBLAS3OBJS)
 #	slauum.$(SUFFIX) strti2.$(SUFFIX) strtri.$(SUFFIX) spotri.$(SUFFIX)
 
 SLAPACKOBJS	= \
+	sorgqr.$(SUFFIX) \
 	sgetrf.$(SUFFIX) sgetrs.$(SUFFIX) spotrf.$(SUFFIX) sgetf2.$(SUFFIX) \
 	spotf2.$(SUFFIX) slaswp.$(SUFFIX) sgesv.$(SUFFIX) slauu2.$(SUFFIX)  \
 	slauum.$(SUFFIX) strti2.$(SUFFIX) strtri.$(SUFFIX) strtrs.$(SUFFIX) \
@@ -486,6 +487,7 @@ SLAPACKOBJS	= \
 #	dlauum.$(SUFFIX) dtrti2.$(SUFFIX) dtrtri.$(SUFFIX) dpotri.$(SUFFIX)
 
 DLAPACKOBJS	= \
+	dorgqr.$(SUFFIX) \
 	dgetrf.$(SUFFIX) dgetrs.$(SUFFIX) dpotrf.$(SUFFIX) dgetf2.$(SUFFIX) \
 	dpotf2.$(SUFFIX) dlaswp.$(SUFFIX) dgesv.$(SUFFIX) dlauu2.$(SUFFIX)  \
 	dlauum.$(SUFFIX) dtrti2.$(SUFFIX) dtrtri.$(SUFFIX) dtrtrs.$(SUFFIX) \
@@ -503,6 +505,7 @@ QLAPACKOBJS	= \
 #	clauum.$(SUFFIX) ctrti2.$(SUFFIX) ctrtri.$(SUFFIX) cpotri.$(SUFFIX)
 
 CLAPACKOBJS	= \
+	cungqr.$(SUFFIX) \
 	cgetrf.$(SUFFIX) cgetrs.$(SUFFIX) cpotrf.$(SUFFIX) cgetf2.$(SUFFIX) \
 	cpotf2.$(SUFFIX) claswp.$(SUFFIX) cgesv.$(SUFFIX) clauu2.$(SUFFIX) \
 	clauum.$(SUFFIX) ctrti2.$(SUFFIX) ctrtri.$(SUFFIX) ctrtrs.$(SUFFIX) \
@@ -515,6 +518,7 @@ CLAPACKOBJS	= \
 
 
 ZLAPACKOBJS	= \
+	zungqr.$(SUFFIX) \
 	zgetrf.$(SUFFIX) zgetrs.$(SUFFIX) zpotrf.$(SUFFIX) zgetf2.$(SUFFIX) \
 	zpotf2.$(SUFFIX) zlaswp.$(SUFFIX) zgesv.$(SUFFIX)  zlauu2.$(SUFFIX) \
 	zlauum.$(SUFFIX) ztrti2.$(SUFFIX) ztrtri.$(SUFFIX) ztrtrs.$(SUFFIX) \
@@ -2425,6 +2429,18 @@ zlarf.$(SUFFIX) zlarf.$(PSUFFIX) : larf.c
 	$(CC) -c $(CFLAGS) $< -o $(@F)
 
 xlarf.$(SUFFIX) xlarf.$(PSUFFIX) : larf.c
+	$(CC) -c $(CFLAGS) $< -o $(@F)
+
+sorgqr.$(SUFFIX) sorgqr.$(PSUFFIX) : lapack/orgqr.c
+	$(CC) -c $(CFLAGS) $< -o $(@F)
+
+dorgqr.$(SUFFIX) dorgqr.$(PSUFFIX) : lapack/orgqr.c
+	$(CC) -c $(CFLAGS) $< -o $(@F)
+
+cungqr.$(SUFFIX) cungqr.$(PSUFFIX) : lapack/orgqr.c
+	$(CC) -c $(CFLAGS) $< -o $(@F)
+
+zungqr.$(SUFFIX) zungqr.$(PSUFFIX) : lapack/orgqr.c
 	$(CC) -c $(CFLAGS) $< -o $(@F)
 
 slaed3.$(SUFFIX) slaed3.$(PSUFFIX) : lapack/laed3.c

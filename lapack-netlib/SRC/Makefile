@@ -616,6 +616,7 @@ SCL_AUX_OBJS = slaed3.o
 DZL_AUX_OBJS = dlaed3.o
 
 SLAPACKOBJS     = \
+        sorgqr.o \
         sgetrf.o sgetrs.o spotrf.o sgetf2.o \
         spotf2.o slaswp.o sgesv.o slauu2.o  \
         slauum.o slauum_blocked.o slauum_recursive.o \
@@ -623,6 +624,7 @@ SLAPACKOBJS     = \
         ssymv.o ssyr.o sspmv.o sspr.o
 
 DLAPACKOBJS     = \
+        dorgqr.o \
         dgetrf.o dgetrs.o dpotrf.o dgetf2.o \
         dpotf2.o dlaswp.o dgesv.o dlauu2.o  \
         dlauum.o dlauum_blocked.o dlauum_recursive.o \
@@ -630,6 +632,7 @@ DLAPACKOBJS     = \
         dsymv.o dsyr.o dspmv.o dspr.o
 
 CLAPACKOBJS     = \
+        cungqr.o \
         cgetrf.o cgetrs.o cpotrf.o cgetf2.o \
         cpotf2.o claswp.o cgesv.o clauu2.o \
         clauum.o clauum_blocked.o clauum_recursive.o \
@@ -637,6 +640,7 @@ CLAPACKOBJS     = \
         csymv.o csyr.o cspmv.o cspr.o
 
 ZLAPACKOBJS     = \
+        zungqr.o \
         zgetrf.o zgetrs.o zpotrf.o zgetf2.o \
         zpotf2.o zlaswp.o zgesv.o  zlauu2.o \
         zlauum.o zlauum_blocked.o zlauum_recursive.o \
