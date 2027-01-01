@@ -60,7 +60,7 @@ static inline void s2p_krange(BLASLONG i0, BLASLONG j0, int wm, int wn, BLASLONG
 }
 
 #ifdef HAVE_SME2_GEMM
-#pragma clang attribute push(__attribute__((target("sme2"))), apply_to = function)
+S2_TARGET_PUSH
 
 typedef void (*s2p_bfn)(BLASLONG, const FLOAT *, int, const FLOAT *, int, FLOAT *, BLASLONG, FLOAT, int,
                         BLASLONG) S2_S S2_ZA;
@@ -147,7 +147,7 @@ __arm_new("za") __arm_locally_streaming static void s2p_drive(BLASLONG m, BLASLO
   }
 }
 
-#pragma clang attribute pop
+S2_TARGET_POP
 #endif
 
 static void s2p_loops(BLASLONG m, BLASLONG n, BLASLONG k, FLOAT alpha, const FLOAT *sa, const FLOAT *sb, FLOAT *C,
@@ -186,6 +186,7 @@ int CNAME(BLASLONG bm, BLASLONG bn, BLASLONG bk, FLOAT alpha, FLOAT *ba, FLOAT *
   if (bm <= 0 || bn <= 0) return 0;
 #ifdef HAVE_SME2_GEMM
   if (s2_usable()) {
+    SME_KEEP_FPSR;
     s2p_drive(bm, bn, bk, alpha, ba, bb, C, ldc, offset);
     return 0;
   }

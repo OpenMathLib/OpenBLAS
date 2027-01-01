@@ -413,6 +413,7 @@ GCCVERSIONGTEQ11 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 11)
 GCCVERSIONGTEQ12 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 12)
 GCCVERSIONGTEQ13 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 13)
 GCCVERSIONGTEQ14 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 14)
+GCCVERSIONGTEQ16 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 16)
 # Note that the behavior of -dumpversion is compile-time-configurable for
 # gcc-7.x and newer. Use -dumpfullversion there
 ifeq ($(GCCVERSIONGTEQ7),1)
@@ -426,9 +427,22 @@ GCCMINORVERSIONGTEQ4 := $(shell expr `$(CC) $(GCCDUMPVERSION_PARAM) | cut -f2 -d
 GCCMINORVERSIONGTEQ7 := $(shell expr `$(CC) $(GCCDUMPVERSION_PARAM) | cut -f2 -d.` \>= 7)
 endif
 
+# The SME kernels of VORTEXM4 are built without SVE, which needs clang, or GCC 16 and later
+# (not on macOS, where the libgcc of GCC lacks the SME support routines such as __arm_tpidr2_save)
+VORTEXM4_SME = 1
+ifeq ($(C_COMPILER), GCC)
+ifneq ($(GCCVERSIONGTEQ16), 1)
+VORTEXM4_SME = 0
+endif
+ifeq ($(OSNAME), Darwin)
+VORTEXM4_SME = 0
+endif
+endif
+
 ifeq ($(C_COMPILER), CLANG)
 CLANGVERSIONGTEQ9 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 9)
 CLANGVERSIONGTEQ12 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 12)
+CLANGVERSIONGTEQ19 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 19)
 ifeq ($(F_COMPILER), GFORTRAN)
 GCCVERSIONGT4 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \> 4)
 endif
@@ -738,12 +752,24 @@ DYNAMIC_CORE += NEOVERSEV1
 DYNAMIC_CORE += NEOVERSEN2
 DYNAMIC_CORE += ARMV8SVE
 DYNAMIC_CORE += A64FX
+DYNAMIC_CORE += FUJITSU_MONAKA
 endif
 ifneq ($(NO_SME), 1)
 DYNAMIC_CORE += ARMV9SME
 ifeq ($(OSNAME), Darwin)
 ifneq ($(C_COMPILER), GCC)
 DYNAMIC_CORE += VORTEXM4
+endif
+endif
+# SME without SVE, as on Apple cores in a virtual machine (LLVM supports this from version 19)
+ifeq ($(OSNAME), Linux)
+ifeq ($(VORTEXM4_SME), 1)
+ifneq ($(C_COMPILER)$(CLANGVERSIONGTEQ19), CLANG0)
+DYNAMIC_CORE += VORTEXM4
+ifndef DYNAMIC_LIST
+CCOMMON_OPT += -DDYN_VORTEXM4
+endif
+endif
 endif
 endif
 endif
@@ -1583,6 +1609,10 @@ endif
 
 CCOMMON_OPT	+= -DMAX_CPU_NUMBER=$(NUM_THREADS)
 
+ifdef THREAD_TIMEOUT
+CCOMMON_OPT	+= -DTHREAD_TIMEOUT=$(THREAD_TIMEOUT)
+endif
+
 CCOMMON_OPT	+= -DMAX_PARALLEL_NUMBER=$(NUM_PARALLEL)
 
 ifdef USE_SIMPLE_THREADED_LEVEL3
@@ -1910,6 +1940,7 @@ export FU
 export NEED2UNDERSCORES
 export USE_THREAD
 export NUM_THREADS
+export THREAD_TIMEOUT
 export NUM_CORES
 export SMP
 export MAKEFILE_RULE

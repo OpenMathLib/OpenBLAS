@@ -123,47 +123,23 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #endif
 
 #if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
-/* At process exit any cleanup here can only deadlock or crash, and the OS
-   reclaims the threads and the memory anyway. There are two cases:
-
-   In a DLL, Windows has already killed every other thread, possibly while one
-   held alloc_lock or a blas server lock. Nothing in the SDK reports this from a
-   destructor. DllMain's lpReserved distinguishes it from FreeLibrary, but
-   outside MSVC gotoblas_quit runs from the CRT's fini array via
-   __attribute__((destructor)) and never sees it. RtlDllShutdownInProgress is
-   documented under Win32 Dev Notes but deliberately absent from the SDK
-   headers, so callers declare it themselves. If it cannot be resolved we fall
-   back to the previous behaviour.
-
-   In a program that OpenBLAS is linked into statically, exit() runs
-   gotoblas_quit before ExitProcess, so the other threads are still running and
-   RtlDllShutdownInProgress is still false. blas_thread_shutdown would then
-   TerminateThread a busy pool thread, and if that thread owns the heap or
-   loader lock, exit() hangs or crashes. The program itself is never unloaded, so
-   there gotoblas_quit always means process exit. */
-typedef BOOLEAN (WINAPI *rtl_dll_shutdown_in_progress_t)(VOID);
-static rtl_dll_shutdown_in_progress_t rtl_dll_shutdown_in_progress = NULL;
+/* In a program that OpenBLAS is linked into statically, exit() runs
+   gotoblas_quit before ExitProcess, while the pool threads are still running.
+   blas_thread_shutdown would TerminateThread a busy one, and if that thread owns
+   the heap or loader lock, exit() hangs or crashes. A program is never unloaded,
+   so there gotoblas_quit always means process exit and can leave everything to
+   the OS. */
 static int linked_into_program = 0;
 
-/* Resolved at init, not on the way out: GetModuleHandle takes LdrpSnapsLock,
-   which ExitProcess does not release before it kills the other threads. */
-static void blas_shutdown_check_init(void) {
-  HMODULE ntdll, self;
+static void check_linked_into_program(void) {
+#ifndef OS_WINDOWSSTORE
+  HMODULE self;
 
   if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
                          GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                          (LPCSTR)&linked_into_program, &self))
     linked_into_program = (self == GetModuleHandleA(NULL));
-
-  ntdll = GetModuleHandleA("ntdll.dll");
-  if (!ntdll) return;
-  rtl_dll_shutdown_in_progress = (rtl_dll_shutdown_in_progress_t)(void *)
-      GetProcAddress(ntdll, "RtlDllShutdownInProgress");
-}
-
-static int blas_process_is_terminating(void) {
-  return linked_into_program ||
-      (rtl_dll_shutdown_in_progress && rtl_dll_shutdown_in_progress());
+#endif
 }
 #endif
 
@@ -530,7 +506,8 @@ void openblas_fork_handler(void)
   // implementation of OpenMP.
 #if !((defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)) || defined(OS_ANDROID)) && defined(SMP_SERVER)
   int err;
-  err = pthread_atfork ((void (*)(void)) BLASFUNC(blas_thread_shutdown), NULL, blas_memory_init);
+  err = pthread_atfork (blas_thread_fork_prepare, blas_thread_fork_parent, blas_thread_fork_child);
+  if(err == 0) err = pthread_atfork (NULL, NULL, blas_memory_init);
   if(err != 0)
     openblas_warning(0, "OpenBLAS Warning ... cannot install fork handler. You may meet hang after fork.\n");
 #endif
@@ -1469,9 +1446,10 @@ void blas_thread_memory_cleanup(void) {
 #endif
 
 
-void blas_shutdown(void){
+/* Returns 1 and releases nothing if other threads are still using the library */
+int blas_shutdown(void){
 #ifdef SMP
-  BLASFUNC(blas_thread_shutdown)();
+  if (BLASFUNC(blas_thread_shutdown)()) return 1;
 #endif
 
 #ifdef SMP
@@ -1486,7 +1464,7 @@ void blas_shutdown(void){
   base_address      = BASE_ADDRESS;
 #endif
 
-  return;
+  return 0;
 }
 
 #if defined(OS_LINUX) && !defined(NO_WARMUP)
@@ -1606,7 +1584,7 @@ void CONSTRUCTOR gotoblas_init(void) {
   if (gotoblas_initialized) return;
 
 #if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
-  blas_shutdown_check_init();
+  check_linked_into_program();
 #endif
 
 #ifdef SMP
@@ -1668,7 +1646,7 @@ void DESTRUCTOR gotoblas_quit(void) {
   if (gotoblas_initialized == 0) return;
 
 #if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
-  if (blas_process_is_terminating()) {
+  if (linked_into_program) {
 #ifdef FUNCTION_PROFILE
     gotoblas_profile_quit();
 #endif
@@ -1677,7 +1655,7 @@ void DESTRUCTOR gotoblas_quit(void) {
   }
 #endif
 
-  blas_shutdown();
+  if (blas_shutdown()) return;
 
 #if defined(SMP)
 #if defined(OS_WINDOWS)
@@ -2166,7 +2144,7 @@ void openblas_fork_handler(void)
   // implementation of OpenMP.
 #if !((defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)) || defined(OS_ANDROID)) && defined(SMP_SERVER)
   int err;
-  err = pthread_atfork ((void (*)(void)) BLASFUNC(blas_thread_shutdown), NULL, NULL);
+  err = pthread_atfork (blas_thread_fork_prepare, blas_thread_fork_parent, blas_thread_fork_child);
   if(err != 0)
     openblas_warning(0, "OpenBLAS Warning ... cannot install fork handler. You may meet hang after fork.\n");
 #endif
@@ -2959,7 +2937,9 @@ void *blas_memory_alloc(int procpos){
   void *(**func)(void *address);
 
   if (!memory_initialized) {
-#if defined(SMP) && !defined(USE_OPENMP)
+    /* OpenMP builds lock this too: on Windows the OpenMP server allocates nothing at
+       startup, so several of its workers can make the first allocation at once */
+#ifdef SMP
     LOCK_COMMAND(&alloc_lock);
     if (!memory_initialized) {
 #endif
@@ -2993,7 +2973,7 @@ void *blas_memory_alloc(int procpos){
 
     memory_initialized = 1;
     WMB;
-#if defined(SMP) && !defined(USE_OPENMP)
+#ifdef SMP
   }
   UNLOCK_COMMAND(&alloc_lock);
 #endif
@@ -3385,12 +3365,45 @@ void blas_memory_free_nolock(void * map_address) {
   free(map_address);
 }
 
-void blas_shutdown(void){
+#if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
+/* During process termination Windows has already killed every other thread,
+   possibly while one held alloc_lock or a blas server lock, so any cleanup
+   here can only deadlock or crash; the OS reclaims the memory anyway.
+
+   Nothing in the SDK reports this from a destructor. DllMain's lpReserved
+   distinguishes the two cases, but outside MSVC gotoblas_quit runs from the
+   CRT's fini array via __attribute__((destructor)) and never sees
+   it. RtlDllShutdownInProgress is documented under Win32 Dev Notes but
+   deliberately absent from the SDK headers, so callers declare it themselves
+   If it cannot be resolved we fall back to the previous behaviour. */
+typedef BOOLEAN (WINAPI *rtl_dll_shutdown_in_progress_t)(VOID);
+static rtl_dll_shutdown_in_progress_t rtl_dll_shutdown_in_progress = NULL;
+
+/* Resolved at init, not on the way out: GetModuleHandle takes LdrpSnapsLock,
+   which ExitProcess does not release before it kills the other threads. */
+static void blas_shutdown_check_init(void) {
+  HMODULE ntdll = GetModuleHandleA("ntdll.dll");
+  if (!ntdll) return;
+  rtl_dll_shutdown_in_progress = (rtl_dll_shutdown_in_progress_t)(void *)
+      GetProcAddress(ntdll, "RtlDllShutdownInProgress");
+}
+
+static int blas_process_is_terminating(void) {
+  return rtl_dll_shutdown_in_progress && rtl_dll_shutdown_in_progress();
+}
+#endif
+
+/* Returns 1 and releases nothing if other threads are still using the library */
+int blas_shutdown(void){
 
   int pos, release_count;
 
+#if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
+  if (blas_process_is_terminating()) return 0;
+#endif
+
 #ifdef SMP
-  BLASFUNC(blas_thread_shutdown)();
+  if (BLASFUNC(blas_thread_shutdown)()) return 1;
 #endif
 
   LOCK_COMMAND(&alloc_lock);
@@ -3440,7 +3453,7 @@ void blas_shutdown(void){
 
   UNLOCK_COMMAND(&alloc_lock);
 
-  return;
+  return 0;
 }
 
 #if defined(OS_LINUX) && !defined(NO_WARMUP)
@@ -3560,6 +3573,7 @@ void CONSTRUCTOR gotoblas_init(void) {
   if (gotoblas_initialized) return;
 
 #if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
+  check_linked_into_program();
   blas_shutdown_check_init();
 #endif
 
@@ -3622,7 +3636,7 @@ void DESTRUCTOR gotoblas_quit(void) {
   if (gotoblas_initialized == 0) return;
 
 #if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
-  if (blas_process_is_terminating()) {
+  if (linked_into_program) {
 #ifdef FUNCTION_PROFILE
     gotoblas_profile_quit();
 #endif
@@ -3631,7 +3645,7 @@ void DESTRUCTOR gotoblas_quit(void) {
   }
 #endif
 
-  blas_shutdown();
+  if (blas_shutdown()) return;
 
 #ifdef PROFILE
    moncontrol (0);

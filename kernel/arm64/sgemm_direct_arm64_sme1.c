@@ -18,6 +18,7 @@
 #define SME1_DIRECT2X2 sgemm_direct_sme1_2VLx2VL
 #endif
 #if defined(HAVE_SME)
+#include "sme_fpsr.h"
 /* Function prototypes */
 extern void SME1_PREPROCESS(uint64_t nbr, uint64_t nbc,\
                                   const float * restrict a, float *  a_mod) ;
@@ -45,6 +46,7 @@ static uint64_t sve_cntw() {
 void CNAME (BLASLONG M, BLASLONG N, BLASLONG K, float * __restrict A,\
             BLASLONG strideA, float * __restrict B, BLASLONG strideB ,\
             float * __restrict R, BLASLONG strideR){
+        SME_KEEP_FPSR;
 
         uint64_t m_mod, vl_elms;
 

@@ -58,6 +58,7 @@ extern int blas_omp_linked;
 #define BLAS_LEGACY	0x8000U
 #define BLAS_PTHREAD	0x4000U
 #define BLAS_NODE	0x2000U
+#define BLAS_SHORT_SPIN	0x40000U
 
 #define BLAS_PREC       0x000FU
 #define BLAS_INT8       0x0000U
@@ -153,6 +154,8 @@ typedef struct blas_queue {
 
 extern int blas_server_avail;
 extern int blas_omp_number_max;
+int blas_omp_set_num_threads(int);
+int openblas_omp_adaptive_env(void);
 extern int blas_omp_threads_local;
 extern int blas_is_num_threads_set_explicitly;
 
@@ -217,7 +220,16 @@ static __inline int num_cpu_avail(int level) {
      in case the user hasn't made an explicit choice). */
   if (blas_is_num_threads_set_explicitly) {
 	  if (omp_in_parallel()) return 1;
-    return level >= 3 ? sme_level3_threads(blas_cpu_number) : blas_cpu_number;
+    /* but no more threads than the team of this thread gets: the jobs of a level-3
+       driver wait for each other, and those that no thread runs leave the others
+       waiting forever. Not when the jobs run on something else: with OMP_ADAPTIVE the
+       team is asked to have as many threads as there are jobs, and a threading callback
+       brings its own */
+    int explicit_nthreads = blas_cpu_number;
+    if (explicit_nthreads > omp_get_max_threads()
+        && !openblas_omp_adaptive_env() && !openblas_threads_callback_)
+      explicit_nthreads = omp_get_max_threads();
+    return level >= 3 ? sme_level3_threads(explicit_nthreads) : explicit_nthreads;
   }
 
 int openmp_nthreads;
@@ -240,11 +252,15 @@ int openmp_nthreads;
      openmp_nthreads = blas_omp_number_max;
      }
      if (blas_cpu_number != openmp_nthreads) {
-	  goto_set_num_threads(openmp_nthreads);
+	  openmp_nthreads = blas_omp_set_num_threads(openmp_nthreads);
   }
-#endif
+  /* not blas_cpu_number: a thread that calls at the same time can have set it to more
+     threads than the team of this one has */
+  return level >= 3 ? sme_level3_threads(openmp_nthreads) : openmp_nthreads;
+#else
 
   return level >= 3 ? sme_level3_threads(blas_cpu_number) : blas_cpu_number;
+#endif
 
 }
 
@@ -258,6 +274,9 @@ static __inline void blas_queue_init(blas_queue_t *queue){
 
 int blas_thread_init(void);
 int BLASFUNC(blas_thread_shutdown)(void);
+void blas_thread_fork_prepare(void);
+void blas_thread_fork_parent(void);
+void blas_thread_fork_child(void);
 int exec_blas(BLASLONG, blas_queue_t *);
 int exec_blas_async(BLASLONG, blas_queue_t *);
 int exec_blas_async_wait(BLASLONG, blas_queue_t *);
@@ -272,6 +291,7 @@ int exec_blas(BLASLONG num_cpu, blas_param_t *param, void *buffer);
 
 void blas_level3_thread_enter(void);
 void blas_level3_thread_leave(void);
+void blas_level3_thread_fork_child(void);
 
 int blas_level1_thread(int mode, BLASLONG m, BLASLONG n, BLASLONG k, void *alpha,
 		       void *a, BLASLONG lda,

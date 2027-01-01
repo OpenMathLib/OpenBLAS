@@ -62,6 +62,7 @@ CTEST(omp_thread_limit, dgemm)
 {
   int limit = omp_get_thread_limit();
   int procs = openblas_get_num_procs();
+  int saved = omp_get_max_threads();
   double *a, *b, *c;
 
   if (limit >= procs || limit >= omp_get_max_threads()) {
@@ -86,6 +87,11 @@ CTEST(omp_thread_limit, dgemm)
   openblas_set_num_threads(procs);
   tl_dgemm(a, b, c);
   ASSERT_TRUE(openblas_get_num_threads() <= limit);
+
+  /* and an OpenMP thread count below that explicit one */
+  omp_set_num_threads(1);
+  tl_dgemm(a, b, c);
+  omp_set_num_threads(saved);
 
   free(a); free(b); free(c);
 }

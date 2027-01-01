@@ -733,11 +733,13 @@ L190:
 
 L210:
     printf("\n****** FATAL ERROR - TESTS ABANDONED ******\n");
+    fatal = TRUE_;
     goto L230;
 
 L220:
     printf("AMEND DATA FILE OR INCREASE ARRAY SIZES IN PROGRAM\n");
     printf("****** TESTS ABANDONED ******\n");
+    fatal = TRUE_;
 
 L230:
     if (trace) {
@@ -750,7 +752,7 @@ L230:
     cl__1.cunit = 6;
     cl__1.csta = 0;
     f_clos(&cl__1);*/
-    exit(0);
+    exit(fatal ? 1 : 0);
 
 /*     End of DBLAT3. */
 
@@ -3285,6 +3287,8 @@ doublereal ddiff_(doublereal* x, doublereal* y)
 {
     /* System generated locals */
     doublereal ret_val;
+    /* volatile, as the x87 FPU would compare in extended precision if this is inlined */
+    volatile doublereal x__ = *x, y__ = *y;
 
 
 /*  Auxiliary routine for test program for Level 3 Blas. */
@@ -3297,7 +3301,7 @@ doublereal ddiff_(doublereal* x, doublereal* y)
 
 /*     .. Scalar Arguments .. */
 /*     .. Executable Statements .. */
-    ret_val = *x - *y;
+    ret_val = x__ - y__;
     return ret_val;
 
 /*     End of DDIFF. */

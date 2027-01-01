@@ -43,10 +43,13 @@ main (int argc, char *argv[])
   int ret = 0;
   int loop = SBGEMV_LARGEST;
   char transA = 'N';
+  const float alphas[] = {0.0, 1.0, 2.0, 0.7};  // 0.7 * x is not exact in bfloat16
   float alpha = 1.0, beta = 0.0;
+  int ialpha;
 
   for (beta = 0; beta < 3; beta += 1) {
-  for (alpha = 0; alpha < 3; alpha += 1) {
+  for (ialpha = 0; ialpha < 4; ialpha++) {
+  alpha = alphas[ialpha];
   for (l = 0; l < 2; l++) {  // l = 1 to test inc_x & inc_y not equal to one.
   for (x = 1; x <= loop; x++)
   {

@@ -309,7 +309,7 @@ endif
 endif
 
 ifeq ($(CORE), VORTEXM4)
-ifneq ($(C_COMPILER), GCC)
+ifeq ($(VORTEXM4_SME), 1)
 CCOMMON_OPT += -march=armv8.4-a+sme+sme-f64f64
 #ifneq ($(APPLECLANG),1)
 #override LDFLAGS += -lclang_rt_builtins-aarch64
@@ -353,6 +353,21 @@ CCOMMON_OPT += -march=armv8.4-a+sve -mtune=neoverse-n1
 ifneq ($(F_COMPILER), NAG)
 FCOMMON_OPT += -march=armv8.4-a -mtune=neoverse-n1
 endif
+endif
+endif
+endif
+
+ifeq ($(CORE), FUJITSU_MONAKA)
+ifeq (1, $(filter 1,$(GCCVERSIONGTEQ12) $(ISCLANG)))
+CCOMMON_OPT += -march=armv9-a+sve2
+FCOMMON_OPT += -march=armv9-a+sve2
+else
+ifeq (1, $(filter 1,$(GCCVERSIONGTEQ10)))
+CCOMMON_OPT += -march=armv8.5-a+sve2
+FCOMMON_OPT += -march=armv8.5-a+sve2
+else
+CCOMMON_OPT += -march=armv8.2-a+sve
+FCOMMON_OPT += -march=armv8.2-a+sve
 endif
 endif
 endif

@@ -35,7 +35,7 @@ ifeq ($(TARGET_CORE), ARMV9SME)
  endif
 endif
 ifeq ($(TARGET_CORE), VORTEXM4)
-  ifeq ($(C_COMPILER), GCC)
+  ifneq ($(VORTEXM4_SME), 1)
     override CFLAGS += -DBUILD_KERNEL -DTABLE_NAME=gotoblas_$(TARGET_CORE) -UHAVE_SME -march=armv8.4-a
   else
     override CFLAGS += -DBUILD_KERNEL -DTABLE_NAME=gotoblas_$(TARGET_CORE) -march=armv8.4-a+sme+sme-f64f64

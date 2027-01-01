@@ -250,8 +250,6 @@ typedef struct Namelist Namelist;
 */
 
 
-
-
 /* Table of constant values */
 
 static doublecomplex c_b1 = {0.,0.};
@@ -268,7 +266,6 @@ for GE matrices (blocked algorithm)</b> */
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download ZGGES3 + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/zgges3.
 f"> */
@@ -279,7 +276,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/zgges3.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -475,7 +471,8 @@ f"> */
 /* > \param[in] LWORK */
 /* > \verbatim */
 /* >          LWORK is INTEGER */
-/* >          The dimension of the array WORK. */
+/* >          The dimension of the array WORK. LWORK >= MAX(1,2*N) */
+/* >          For good performance, LWORK must generally be larger. */
 /* > */
 /* >          If LWORK = -1, then a workspace query is assumed; the routine */
 /* >          only calculates the optimal size of the WORK array, returns */
@@ -503,7 +500,7 @@ f"> */
 /* >                The QZ iteration failed.  (A,B) are not in Schur */
 /* >                form, but ALPHA(j) and BETA(j) should be correct for */
 /* >                j=INFO+1,...,N. */
-/* >          > N:  =N+1: other than QZ iteration failed in ZHGEQZ */
+/* >          > N:  =N+1: other than QZ iteration failed in ZLAQZ0 */
 /* >                =N+2: after reordering, roundoff changed values of */
 /* >                      some complex eigenvalues so that leading */
 /* >                      eigenvalues in the Generalized Schur form no */
@@ -520,14 +517,11 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date January 2015 */
-
-/* > \ingroup complex16GEeigen */
+/* > \ingroup gges3 */
 
 /*  ===================================================================== */
-/* Subroutine */ void zgges3_(char *jobvsl, char *jobvsr, char *sort, logical 
-	(*selctg)(doublecomplex*,doublecomplex*), integer *n, doublecomplex *a,
-       	integer *lda, doublecomplex *b, 
+/* Subroutine */ void zgges3_(char *jobvsl, char *jobvsr, char *sort, logical  
+	(*selctg)(doublecomplex*, doublecomplex*), integer *n, doublecomplex *a, integer *lda, doublecomplex *b, 
 	integer *ldb, integer *sdim, doublecomplex *alpha, doublecomplex *
 	beta, doublecomplex *vsl, integer *ldvsl, doublecomplex *vsr, integer 
 	*ldvsr, doublecomplex *work, integer *lwork, doublereal *rwork, 
@@ -539,10 +533,12 @@ f"> */
     doublecomplex z__1;
 
     /* Local variables */
-    doublereal anrm, bnrm;
+    integer i__;
+    doublereal dif[2];
+    integer ihi, ilo;
+    doublereal eps, anrm, bnrm;
     integer idum[1], ierr, itau, iwrk;
     doublereal pvsl, pvsr;
-    integer i__;
     extern logical lsame_(char *, char *);
     integer ileft, icols;
     logical cursl, ilvsl, ilvsr;
@@ -550,8 +546,12 @@ f"> */
     extern /* Subroutine */ void zgghd3_(char *, char *, integer *, integer *, 
 	    integer *, doublecomplex *, integer *, doublecomplex *, integer *,
 	     doublecomplex *, integer *, doublecomplex *, integer *, 
-	    doublecomplex *, integer *, integer *), dlabad_(
-	    doublereal *, doublereal *);
+	    doublecomplex *, integer *, integer *), zlaqz0_(
+	    char *, char *, char *, integer *, integer *, integer *, 
+	    doublecomplex *, integer *, doublecomplex *, integer *, 
+	    doublecomplex *, doublecomplex *, doublecomplex *, integer *, 
+	    doublecomplex *, integer *, doublecomplex *, integer *, 
+	    doublereal *, integer *, integer *);
     extern doublereal dlamch_(char *);
     extern /* Subroutine */ void zggbak_(char *, char *, integer *, integer *, 
 	    integer *, doublereal *, doublereal *, integer *, doublecomplex *,
@@ -567,26 +567,20 @@ f"> */
     extern /* Subroutine */ void zlascl_(char *, integer *, integer *, 
 	    doublereal *, doublereal *, integer *, integer *, doublecomplex *,
 	     integer *, integer *);
-    integer ijobvr;
+    integer ijobvr, ifirst, lwkmin;
+    logical lastsl;
+    doublereal anrmto, bnrmto;
     extern /* Subroutine */ void zgeqrf_(integer *, integer *, doublecomplex *,
 	     integer *, doublecomplex *, doublecomplex *, integer *, integer *
-	    );
-    doublereal anrmto, bnrmto;
-    logical lastsl;
-    extern /* Subroutine */ void zlacpy_(char *, integer *, integer *, 
-	    doublecomplex *, integer *, doublecomplex *, integer *), 
-	    zlaset_(char *, integer *, integer *, doublecomplex *, 
-	    doublecomplex *, doublecomplex *, integer *), zhgeqz_(
-	    char *, char *, char *, integer *, integer *, integer *, 
-	    doublecomplex *, integer *, doublecomplex *, integer *, 
-	    doublecomplex *, doublecomplex *, doublecomplex *, integer *, 
-	    doublecomplex *, integer *, doublecomplex *, integer *, 
-	    doublereal *, integer *), ztgsen_(integer 
-	    *, logical *, logical *, logical *, integer *, doublecomplex *, 
-	    integer *, doublecomplex *, integer *, doublecomplex *, 
-	    doublecomplex *, doublecomplex *, integer *, doublecomplex *, 
-	    integer *, integer *, doublereal *, doublereal *, doublereal *, 
-	    doublecomplex *, integer *, integer *, integer *, integer *);
+	    ), zlacpy_(char *, integer *, integer *, doublecomplex *, integer 
+	    *, doublecomplex *, integer *), zlaset_(char *, integer *,
+	     integer *, doublecomplex *, doublecomplex *, doublecomplex *, 
+	    integer *), ztgsen_(integer *, logical *, logical *, 
+	    logical *, integer *, doublecomplex *, integer *, doublecomplex *,
+	     integer *, doublecomplex *, doublecomplex *, doublecomplex *, 
+	    integer *, doublecomplex *, integer *, integer *, doublereal *, 
+	    doublereal *, doublereal *, doublecomplex *, integer *, integer *,
+	     integer *, integer *);
     doublereal smlnum;
     logical wantst, lquery;
     integer lwkopt;
@@ -595,15 +589,11 @@ f"> */
 	    integer *, integer *), zunmqr_(char *, char *, integer *, integer 
 	    *, integer *, doublecomplex *, integer *, doublecomplex *, 
 	    doublecomplex *, integer *, doublecomplex *, integer *, integer *);
-    doublereal dif[2];
-    integer ihi, ilo;
-    doublereal eps;
 
 
-/*  -- LAPACK driver routine (version 3.6.1) -- */
+/*  -- LAPACK driver routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     January 2015 */
 
 
 /*  ===================================================================== */
@@ -613,18 +603,18 @@ f"> */
 
     /* Parameter adjustments */
     a_dim1 = *lda;
-    a_offset = 1 + a_dim1 * 1;
+    a_offset = 1 + a_dim1;
     a -= a_offset;
     b_dim1 = *ldb;
-    b_offset = 1 + b_dim1 * 1;
+    b_offset = 1 + b_dim1;
     b -= b_offset;
     --alpha;
     --beta;
     vsl_dim1 = *ldvsl;
-    vsl_offset = 1 + vsl_dim1 * 1;
+    vsl_offset = 1 + vsl_dim1;
     vsl -= vsl_offset;
     vsr_dim1 = *ldvsr;
-    vsr_offset = 1 + vsr_dim1 * 1;
+    vsr_offset = 1 + vsr_dim1;
     vsr -= vsr_offset;
     --work;
     --rwork;
@@ -659,6 +649,10 @@ f"> */
 
     *info = 0;
     lquery = *lwork == -1;
+/* Computing MAX */
+    i__1 = 1, i__2 = *n << 1;
+    lwkmin = f2cmax(i__1,i__2);
+
     if (ijobvl <= 0) {
 	*info = -1;
     } else if (ijobvr <= 0) {
@@ -671,16 +665,12 @@ f"> */
 	*info = -7;
     } else if (*ldb < f2cmax(1,*n)) {
 	*info = -9;
-    } else if (*ldvsl < 1 || (ilvsl && *ldvsl < *n)) {
+    } else if (*ldvsl < 1 || ilvsl && *ldvsl < *n) {
 	*info = -14;
-    } else if (*ldvsr < 1 || (ilvsr && *ldvsr < *n)) {
+    } else if (*ldvsr < 1 || ilvsr && *ldvsr < *n) {
 	*info = -16;
-    } else /* if(complicated condition) */ {
-/* Computing MAX */
-	i__1 = 1, i__2 = *n << 1;
-	if (*lwork < f2cmax(i__1,i__2) && ! lquery) {
-	    *info = -18;
-	}
+    } else if (*lwork < lwkmin && ! lquery) {
+	*info = -18;
     }
 
 /*     Compute workspace */
@@ -688,7 +678,7 @@ f"> */
     if (*info == 0) {
 	zgeqrf_(n, n, &b[b_offset], ldb, &work[1], &work[1], &c_n1, &ierr);
 /* Computing MAX */
-	i__1 = 1, i__2 = *n + (integer) work[1].r;
+	i__1 = lwkmin, i__2 = *n + (integer) work[1].r;
 	lwkopt = f2cmax(i__1,i__2);
 	zunmqr_("L", "C", n, n, n, &b[b_offset], ldb, &work[1], &a[a_offset], 
 		lda, &work[1], &c_n1, &ierr);
@@ -708,9 +698,10 @@ f"> */
 /* Computing MAX */
 	i__1 = lwkopt, i__2 = *n + (integer) work[1].r;
 	lwkopt = f2cmax(i__1,i__2);
-	zhgeqz_("S", jobvsl, jobvsr, n, &c__1, n, &a[a_offset], lda, &b[
+	zlaqz0_("S", jobvsl, jobvsr, n, &c__1, n, &a[a_offset], lda, &b[
 		b_offset], ldb, &alpha[1], &beta[1], &vsl[vsl_offset], ldvsl, 
-		&vsr[vsr_offset], ldvsr, &work[1], &c_n1, &rwork[1], &ierr);
+		&vsr[vsr_offset], ldvsr, &work[1], &c_n1, &rwork[1], &c__0, &
+		ierr);
 /* Computing MAX */
 	i__1 = lwkopt, i__2 = (integer) work[1].r;
 	lwkopt = f2cmax(i__1,i__2);
@@ -723,8 +714,12 @@ f"> */
 	    i__1 = lwkopt, i__2 = (integer) work[1].r;
 	    lwkopt = f2cmax(i__1,i__2);
 	}
-	z__1.r = (doublereal) lwkopt, z__1.i = 0.;
-	work[1].r = z__1.r, work[1].i = z__1.i;
+	if (*n == 0) {
+	    work[1].r = 1., work[1].i = 0.;
+	} else {
+	    z__1.r = (doublereal) lwkopt, z__1.i = 0.;
+	    work[1].r = z__1.r, work[1].i = z__1.i;
+	}
     }
 
     if (*info != 0) {
@@ -747,7 +742,6 @@ f"> */
     eps = dlamch_("P");
     smlnum = dlamch_("S");
     bignum = 1. / smlnum;
-    dlabad_(&smlnum, &bignum);
     smlnum = sqrt(smlnum) / eps;
     bignum = 1. / smlnum;
 
@@ -842,11 +836,13 @@ f"> */
 
 /*     Perform QZ algorithm, computing Schur vectors if desired */
 
+    ifirst = 1;
     iwrk = itau;
     i__1 = *lwork + 1 - iwrk;
-    zhgeqz_("S", jobvsl, jobvsr, n, &ilo, &ihi, &a[a_offset], lda, &b[
+    zlaqz0_("S", jobvsl, jobvsr, n, &ilo, &ihi, &a[a_offset], lda, &b[
 	    b_offset], ldb, &alpha[1], &beta[1], &vsl[vsl_offset], ldvsl, &
-	    vsr[vsr_offset], ldvsr, &work[iwrk], &i__1, &rwork[irwrk], &ierr);
+	    vsr[vsr_offset], ldvsr, &work[iwrk], &i__1, &rwork[irwrk], &c__0, 
+	    &ierr);
     if (ierr != 0) {
 	if (ierr > 0 && ierr <= *n) {
 	    *info = ierr;
@@ -855,7 +851,11 @@ f"> */
 	} else {
 	    *info = *n + 1;
 	}
-	goto L30;
+	if (*info >= *n) {
+	    goto L30;
+	}
+	ifirst = *info + 1;
+	goto L15;
     }
 
 /*     Sort eigenvalues ALPHA/BETA if desired */
@@ -903,20 +903,34 @@ f"> */
 		vsr[vsr_offset], ldvsr, &ierr);
     }
 
+L15:
+
 /*     Undo scaling */
 
     if (ilascl) {
-	zlascl_("U", &c__0, &c__0, &anrmto, &anrm, n, n, &a[a_offset], lda, &
-		ierr);
-	zlascl_("G", &c__0, &c__0, &anrmto, &anrm, n, &c__1, &alpha[1], n, &
-		ierr);
+	if (ifirst == 1) {
+	    zlascl_("U", &c__0, &c__0, &anrmto, &anrm, n, n, &a[a_offset], 
+		    lda, &ierr);
+	}
+	i__1 = *n - ifirst + 1;
+	zlascl_("G", &c__0, &c__0, &anrmto, &anrm, &i__1, &c__1, &alpha[
+		ifirst], n, &ierr);
     }
 
     if (ilbscl) {
-	zlascl_("U", &c__0, &c__0, &bnrmto, &bnrm, n, n, &b[b_offset], ldb, &
-		ierr);
-	zlascl_("G", &c__0, &c__0, &bnrmto, &bnrm, n, &c__1, &beta[1], n, &
-		ierr);
+	if (ifirst == 1) {
+	    zlascl_("U", &c__0, &c__0, &bnrmto, &bnrm, n, n, &b[b_offset], 
+		    ldb, &ierr);
+	}
+	i__1 = *n - ifirst + 1;
+	zlascl_("G", &c__0, &c__0, &bnrmto, &bnrm, &i__1, &c__1, &beta[ifirst]
+		, n, &ierr);
+    }
+
+/*     If the QZ iteration failed, nothing was reordered or selected. */
+
+    if (*info >= 1 && *info <= *n + 1) {
+	goto L30;
     }
 
     if (wantst) {

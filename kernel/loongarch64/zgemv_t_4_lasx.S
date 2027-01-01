@@ -139,17 +139,17 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 .endm
 
 .macro ZLOAD_X4_GAP
-    xvld        X0,     X,      0
+    vld         $vr1,   X,      0
 
     PTR_ADD     T0,     X,      INC_X
-    xvld        A0,     T0,     0
+    vld         $vr3,   T0,     0
     xvpermi.q   X0,     A0,     0x02
 
     PTR_ADD     T0,     T0,     INC_X
-    xvld        X1,     T0,     0
+    vld         $vr2,   T0,     0
 
     PTR_ADD     T0,     T0,     INC_X
-    xvld        A0,     T0,     0
+    vld         $vr3,   T0,     0
     xvpermi.q   X1,     A0,     0x02
 .endm
 
@@ -190,7 +190,7 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     beqz        I,      .L_\XW\()_M_END
 .align 5
 .L_\XW\()_M_L1:
-    GLD xv, , X0, X, 0x00, A8, PA0, 0x00, A9, PA1, 0x00, A10, PA2, 0x00, A11, PA3, 0x00
+    GLD v, , $vr1, X, 0x00, $vr11, PA0, 0x00, $vr12, PA1, 0x00, $vr13, PA2, 0x00, $vr14, PA3, 0x00
 #if __loongarch_grlen == 64
     GADDI , d, PA0, PA0, 0x10, PA1, PA1, 0x10, PA2, PA2, 0x10, PA3, PA3, 0x10
 #elif __loongarch_grlen == 32
@@ -207,11 +207,11 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     PTR_ADD   X,      X,      INC_X
     bnez      I,      .L_\XW\()_M_L1
 .L_\XW\()_M_END:
-    xvld  A8, Y, 0x00
-    xvldx A9, Y, INC_Y
+    vld  $vr11, Y, 0x00
+    vldx $vr12, Y, INC_Y
     PTR_ALSL    PY0, INC_Y,  Y,  1
-    xvld  A10, PY0, 0x00
-    xvldx A11, PY0, INC_Y
+    vld  $vr13, PY0, 0x00
+    vldx $vr14, PY0, INC_Y
 
     GCOMPLEXMADD GXCONJ2, GCONJ2, \
     xvf, d, A8,  VALPHA, A0, A8,  TMP0, TMP1, TMP2, A9,  VALPHA, A1, A9,  TMP0, TMP1, TMP2,\
@@ -242,7 +242,7 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     beqz    I,      .L_END
 .align 5
 .L_\XW\()_N_1_M_L1:
-    GLD xv, , A0, PA0, 0x00, X0, X, 0x00
+    GLD v, , $vr3, PA0, 0x00, $vr1, X, 0x00
     GCOMPLEXMADD GXCONJ1, GCONJ1, \
     xvf, d, TP0, A0, X0, TP0, TMP0, TMP1, TMP2
     PTR_ADDI  I,      I,      -1
@@ -251,7 +251,7 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     bnez      I,      .L_\XW\()_N_1_M_L1
 .L_\XW\()_N_1_M_END:
     PTR_ADDI  J,      J,      -1
-    xvld      A0,     Y,      0x00
+    vld       $vr3,   Y,      0x00
     GCOMPLEXMADD GXCONJ2, GCONJ2, \
     xvf, d, A0, VALPHA, TP0, A0, TMP0, TMP1, TMP2
     vst       $vr3,   Y,      0x00

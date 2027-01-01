@@ -216,21 +216,11 @@ typedef struct Namelist Namelist;
 //#define mymaxloc_(w,s,e,n) {if (sizeof(*(w)) == sizeof(double)) dmaxloc_((w),*(s),*(e),n); else dmaxloc_((w),*(s),*(e),n);}
 #define mymaxloc(w,s,e,n) {dmaxloc_(w,*(s),*(e),n)}
 
-/* procedure parameter types for -A and -C++ */
-
-
-#ifdef __cplusplus
-typedef logical (*L_fp)(...);
-#else
-typedef logical (*L_fp)();
-#endif
 
 /*  -- translated by f2c (version 20000121).
    You must link the resulting object file with the libraries:
 	-lf2c -lm   (in that order)
 */
-
-
 
 
 /* Table of constant values */
@@ -249,7 +239,6 @@ or GE matrices</b> */
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download SGGES + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/sgges.f
 "> */
@@ -260,7 +249,6 @@ or GE matrices</b> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/sgges.f
 "> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -516,13 +504,11 @@ or GE matrices</b> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date December 2016 */
-
-/* > \ingroup realGEeigen */
+/* > \ingroup gges */
 
 /*  ===================================================================== */
 /* Subroutine */ void sgges_(char *jobvsl, char *jobvsr, char *sort, logical 
-	(*selctg)(real*,real*,real*), integer *n, real *a, integer *lda, real *b, integer *ldb, 
+	(*selctg)(real*, real*, real*), integer *n, real *a, integer *lda, real *b, integer *ldb, 
 	integer *sdim, real *alphar, real *alphai, real *beta, real *vsl, 
 	integer *ldvsl, real *vsr, integer *ldvsr, real *work, integer *lwork,
 	 logical *bwork, integer *info)
@@ -533,17 +519,17 @@ or GE matrices</b> */
     real r__1;
 
     /* Local variables */
-    real anrm, bnrm;
+    integer i__, ip;
+    real dif[2];
+    integer ihi, ilo;
+    real eps, anrm, bnrm;
     integer idum[1], ierr, itau, iwrk;
     real pvsl, pvsr;
-    integer i__;
     extern logical lsame_(char *, char *);
     integer ileft, icols;
     logical cursl, ilvsl, ilvsr;
     integer irows;
     logical lst2sl;
-    extern /* Subroutine */ void slabad_(real *, real *);
-    integer ip;
     extern /* Subroutine */ void sggbak_(char *, char *, integer *, integer *, 
 	    integer *, real *, real *, integer *, real *, integer *, integer *
 	    ), sggbal_(char *, integer *, real *, integer *, 
@@ -570,8 +556,10 @@ or GE matrices</b> */
     extern /* Subroutine */ void slacpy_(char *, integer *, integer *, real *, 
 	    integer *, real *, integer *), slaset_(char *, integer *, 
 	    integer *, real *, real *, real *, integer *);
-    real anrmto, bnrmto;
+    integer ifirst;
+    real anrmto;
     logical lastsl;
+    real bnrmto;
     extern /* Subroutine */ void shgeqz_(char *, char *, char *, integer *, 
 	    integer *, integer *, real *, integer *, real *, integer *, real *
 	    , real *, real *, real *, integer *, real *, integer *, real *, 
@@ -588,15 +576,12 @@ or GE matrices</b> */
     extern /* Subroutine */ void sormqr_(char *, char *, integer *, integer *, 
 	    integer *, real *, integer *, real *, real *, integer *, real *, 
 	    integer *, integer *);
-    real dif[2];
-    integer ihi, ilo;
-    real eps;
+    extern real sroundup_lwork__(integer *);
 
 
-/*  -- LAPACK driver routine (version 3.7.0) -- */
+/*  -- LAPACK driver routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     December 2016 */
 
 
 /*  ===================================================================== */
@@ -606,19 +591,19 @@ or GE matrices</b> */
 
     /* Parameter adjustments */
     a_dim1 = *lda;
-    a_offset = 1 + a_dim1 * 1;
+    a_offset = 1 + a_dim1;
     a -= a_offset;
     b_dim1 = *ldb;
-    b_offset = 1 + b_dim1 * 1;
+    b_offset = 1 + b_dim1;
     b -= b_offset;
     --alphar;
     --alphai;
     --beta;
     vsl_dim1 = *ldvsl;
-    vsl_offset = 1 + vsl_dim1 * 1;
+    vsl_offset = 1 + vsl_dim1;
     vsl -= vsl_offset;
     vsr_dim1 = *ldvsr;
-    vsr_offset = 1 + vsr_dim1 * 1;
+    vsr_offset = 1 + vsr_dim1;
     vsr -= vsr_offset;
     --work;
     --bwork;
@@ -664,9 +649,9 @@ or GE matrices</b> */
 	*info = -7;
     } else if (*ldb < f2cmax(1,*n)) {
 	*info = -9;
-    } else if (*ldvsl < 1 || (ilvsl && *ldvsl < *n)) {
+    } else if (*ldvsl < 1 || ilvsl && *ldvsl < *n) {
 	*info = -15;
-    } else if (*ldvsr < 1 || (ilvsr && *ldvsr < *n)) {
+    } else if (*ldvsr < 1 || ilvsr && *ldvsr < *n) {
 	*info = -17;
     }
 
@@ -698,7 +683,7 @@ or GE matrices</b> */
 	    minwrk = 1;
 	    maxwrk = 1;
 	}
-	work[1] = (real) maxwrk;
+	work[1] = sroundup_lwork__(&maxwrk);
 
 	if (*lwork < minwrk && ! lquery) {
 	    *info = -19;
@@ -707,7 +692,7 @@ or GE matrices</b> */
 
     if (*info != 0) {
 	i__1 = -(*info);
-	xerbla_("SGGES ", &i__1, (ftnlen)5);
+	xerbla_("SGGES ", &i__1, (ftnlen)6);
 	return;
     } else if (lquery) {
 	return;
@@ -725,7 +710,6 @@ or GE matrices</b> */
     eps = slamch_("P");
     safmin = slamch_("S");
     safmax = 1.f / safmin;
-    slabad_(&safmin, &safmax);
     smlnum = sqrt(safmin) / eps;
     bignum = 1.f / smlnum;
 
@@ -820,6 +804,7 @@ or GE matrices</b> */
 /*     Perform QZ algorithm, computing Schur vectors if desired */
 /*     (Workspace: need N) */
 
+    ifirst = 1;
     iwrk = itau;
     i__1 = *lwork + 1 - iwrk;
     shgeqz_("S", jobvsl, jobvsr, n, &ilo, &ihi, &a[a_offset], lda, &b[
@@ -833,7 +818,11 @@ or GE matrices</b> */
 	} else {
 	    *info = *n + 1;
 	}
-	goto L40;
+	if (*info >= *n) {
+	    goto L40;
+	}
+	ifirst = *info + 1;
+	goto L15;
     }
 
 /*     Sort eigenvalues ALPHA/BETA if desired */
@@ -887,13 +876,15 @@ or GE matrices</b> */
 		vsr_offset], ldvsr, &ierr);
     }
 
+L15:
+
 /*     Check if unscaling would cause over/underflow, if so, rescale */
 /*     (ALPHAR(I),ALPHAI(I),BETA(I)) so BETA(I) is on the order of */
 /*     B(I,I) and ALPHAR(I) and ALPHAI(I) are on the order of A(I,I) */
 
     if (ilascl) {
 	i__1 = *n;
-	for (i__ = 1; i__ <= i__1; ++i__) {
+	for (i__ = ifirst; i__ <= i__1; ++i__) {
 	    if (alphai[i__] != 0.f) {
 		if (alphar[i__] / safmax > anrmto / anrm || safmin / alphar[
 			i__] > anrm / anrmto) {
@@ -917,7 +908,7 @@ or GE matrices</b> */
 
     if (ilbscl) {
 	i__1 = *n;
-	for (i__ = 1; i__ <= i__1; ++i__) {
+	for (i__ = ifirst; i__ <= i__1; ++i__) {
 	    if (alphai[i__] != 0.f) {
 		if (beta[i__] / safmax > bnrmto / bnrm || safmin / beta[i__] 
 			> bnrm / bnrmto) {
@@ -935,19 +926,32 @@ or GE matrices</b> */
 /*     Undo scaling */
 
     if (ilascl) {
-	slascl_("H", &c__0, &c__0, &anrmto, &anrm, n, n, &a[a_offset], lda, &
-		ierr);
-	slascl_("G", &c__0, &c__0, &anrmto, &anrm, n, &c__1, &alphar[1], n, &
-		ierr);
-	slascl_("G", &c__0, &c__0, &anrmto, &anrm, n, &c__1, &alphai[1], n, &
-		ierr);
+	if (ifirst == 1) {
+	    slascl_("H", &c__0, &c__0, &anrmto, &anrm, n, n, &a[a_offset], 
+		    lda, &ierr);
+	}
+	i__1 = *n - ifirst + 1;
+	slascl_("G", &c__0, &c__0, &anrmto, &anrm, &i__1, &c__1, &alphar[
+		ifirst], n, &ierr);
+	i__1 = *n - ifirst + 1;
+	slascl_("G", &c__0, &c__0, &anrmto, &anrm, &i__1, &c__1, &alphai[
+		ifirst], n, &ierr);
     }
 
     if (ilbscl) {
-	slascl_("U", &c__0, &c__0, &bnrmto, &bnrm, n, n, &b[b_offset], ldb, &
-		ierr);
-	slascl_("G", &c__0, &c__0, &bnrmto, &bnrm, n, &c__1, &beta[1], n, &
-		ierr);
+	if (ifirst == 1) {
+	    slascl_("U", &c__0, &c__0, &bnrmto, &bnrm, n, n, &b[b_offset], 
+		    ldb, &ierr);
+	}
+	i__1 = *n - ifirst + 1;
+	slascl_("G", &c__0, &c__0, &bnrmto, &bnrm, &i__1, &c__1, &beta[ifirst]
+		, n, &ierr);
+    }
+
+/*     If the QZ iteration failed, nothing was reordered or selected. */
+
+    if (*info >= 1 && *info <= *n + 1) {
+	goto L40;
     }
 
     if (wantst) {
@@ -999,7 +1003,7 @@ or GE matrices</b> */
 
 L40:
 
-    work[1] = (real) maxwrk;
+    work[1] = sroundup_lwork__(&maxwrk);
 
     return;
 

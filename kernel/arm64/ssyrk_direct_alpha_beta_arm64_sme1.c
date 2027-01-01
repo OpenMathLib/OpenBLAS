@@ -6,7 +6,9 @@
 #include "common.h"
 #include <stdlib.h>
 #include <inttypes.h>
+#include <stdbool.h>
 #if defined(HAVE_SME)
+#include "sme_fpsr.h"
 
 #if defined(DYNAMIC_ARCH)
 #define COMBINE(a,b) a ## b
@@ -20,8 +22,16 @@
 #define SGEMM_DIRECT2X2 sgemm_direct_alpha_beta_sme1_2VLx2VL
 #endif
 
-#if defined(__ARM_FEATURE_SME) && defined(__clang__) && __clang_major__ >= 16
+/* Not with GCC on macOS: its libgcc lacks the SME support routines (__arm_tpidr2_save) */
+#if defined(__ARM_FEATURE_SME) && ((defined(__clang__) && __clang_major__ >= 16) || (!defined(__clang__) && !defined(__APPLE__) && defined(__GNUC__) && __GNUC__ >= 14))
 #include <arm_sme.h>
+#endif
+
+/* GCC 14 and later: loop unswitching reads a loop bound that depends on the streaming vector length as an
+   integer constant (GCC PR129572), an internal compiler error with checking enabled and a meaningless range
+   otherwise. */
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize("no-unswitch-loops")
 #endif
 
 /* Function prototypes */
@@ -42,7 +52,7 @@ static uint64_t sve_cntw() {
 }
 #endif
 
-#if defined(__ARM_FEATURE_SME) && (defined(__ARM_FEATURE_LOCALLY_STREAMING) || defined(__apple_build_version__)) && defined(__clang__) && __clang_major__ >= 16
+#if defined(__ARM_FEATURE_SME) && (((defined(__ARM_FEATURE_LOCALLY_STREAMING) || defined(__apple_build_version__)) && defined(__clang__) && __clang_major__ >= 16) || (!defined(__clang__) && !defined(__APPLE__) && defined(__GNUC__) && __GNUC__ >= 14))
 // Outer product kernel.
 // Computes a 2SVL x 2SVL block of C, utilizing all four FP32 tiles of ZA.
 __attribute__((always_inline)) inline void
@@ -224,6 +234,7 @@ static void ssyrk_direct_sme1_2VLx2VL(uint64_t n, uint64_t k, const float* alpha
 
 void CNAME (BLASLONG N, BLASLONG K, float alpha, float * __restrict A,\
             BLASLONG strideA, float beta, float * __restrict C, BLASLONG strideC){
+        SME_KEEP_FPSR;
         if (alpha == 0.0f || K == 0) {
                 if (beta == 1.0f)
                         return;

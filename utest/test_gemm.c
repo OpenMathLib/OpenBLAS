@@ -29,6 +29,28 @@
         }                                                                   \
     } while (0)
 
+/* Above the SME2 split threshold of 2^22 multiply-adds, with a tail of one
+ * row or column in both precisions (1153 = 18 * 64 + 1). Small integers keep
+ * the reference exact; beta = 2 shows a part that was done twice. */
+
+#define GEMM_SPLIT(CBLAS, TYPE, M, N, K)                                    \
+    do {                                                                    \
+        static TYPE a[(M) * (K)], b[(K) * (N)], c[(M) * (N)];               \
+        int i, j, l;                                                        \
+        for (i = 0; i < (M) * (K); i++) a[i] = (TYPE)(i % 7 - 3);          \
+        for (i = 0; i < (K) * (N); i++) b[i] = (TYPE)(i % 5 - 2);          \
+        for (i = 0; i < (M) * (N); i++) c[i] = 1024;                        \
+        CBLAS(CblasColMajor, CblasNoTrans, CblasNoTrans, M, N, K, 1.0, a,   \
+              M, b, K, 2.0, c, M);                                          \
+        for (j = 0; j < (N); j++)                                           \
+            for (i = 0; i < (M); i++) {                                     \
+                TYPE sum = 2048;                                            \
+                for (l = 0; l < (K); l++)                                   \
+                    sum += a[i + l * (M)] * b[l + j * (K)];                 \
+                ASSERT_TRUE(c[i + j * (M)] == sum);                         \
+            }                                                               \
+    } while (0)
+
 #ifdef BUILD_DOUBLE
 
 CTEST(dgemm, alpha_zero_nonfinite_ab_nn)
@@ -59,6 +81,12 @@ CTEST(dgemm, alpha_zero_nonfinite_ab_beta2)
 CTEST(dgemm, alpha_zero_nonfinite_ab_beta0)
 {
     GEMM_ALPHA0(cblas_dgemm, double, CblasNoTrans, CblasNoTrans, 17, 19, 23, 0.0);
+}
+
+CTEST(dgemm, split)
+{
+    GEMM_SPLIT(cblas_dgemm, double, 1153, 65, 64);
+    GEMM_SPLIT(cblas_dgemm, double, 65, 1153, 64);
 }
 
 #endif
@@ -93,6 +121,12 @@ CTEST(sgemm, alpha_zero_nonfinite_ab_beta2)
 CTEST(sgemm, alpha_zero_nonfinite_ab_beta0)
 {
     GEMM_ALPHA0(cblas_sgemm, float, CblasNoTrans, CblasNoTrans, 17, 19, 23, 0.0f);
+}
+
+CTEST(sgemm, split)
+{
+    GEMM_SPLIT(cblas_sgemm, float, 1153, 65, 64);
+    GEMM_SPLIT(cblas_sgemm, float, 65, 1153, 64);
 }
 
 /* Exercise small-matrix NN SGEMM fast paths (16x4, 8x8, 8x4, 4x4, and tails)

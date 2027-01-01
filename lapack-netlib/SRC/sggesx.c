@@ -216,21 +216,11 @@ typedef struct Namelist Namelist;
 //#define mymaxloc_(w,s,e,n) {if (sizeof(*(w)) == sizeof(double)) dmaxloc_((w),*(s),*(e),n); else dmaxloc_((w),*(s),*(e),n);}
 #define mymaxloc(w,s,e,n) {dmaxloc_(w,*(s),*(e),n)}
 
-/* procedure parameter types for -A and -C++ */
-
-
-#ifdef __cplusplus
-typedef logical (*L_fp)(...);
-#else
-typedef logical (*L_fp)();
-#endif
 
 /*  -- translated by f2c (version 20000121).
    You must link the resulting object file with the libraries:
 	-lf2c -lm   (in that order)
 */
-
-
 
 
 /* Table of constant values */
@@ -249,7 +239,6 @@ for GE matrices</b> */
 /* Online html documentation available at */
 /*            http://www.netlib.org/lapack/explore-html/ */
 
-/* > \htmlonly */
 /* > Download SGGESX + dependencies */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/sggesx.
 f"> */
@@ -260,7 +249,6 @@ f"> */
 /* > <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/sggesx.
 f"> */
 /* > [TXT]</a> */
-/* > \endhtmlonly */
 
 /*  Definition: */
 /*  =========== */
@@ -578,9 +566,7 @@ f"> */
 /* > \author Univ. of Colorado Denver */
 /* > \author NAG Ltd. */
 
-/* > \date June 2017 */
-
-/* > \ingroup realGEeigen */
+/* > \ingroup ggesx */
 
 /* > \par Further Details: */
 /*  ===================== */
@@ -602,7 +588,7 @@ f"> */
 /* > */
 /*  ===================================================================== */
 /* Subroutine */ void sggesx_(char *jobvsl, char *jobvsr, char *sort, logical 
-	(*selctg)(real*,real*,real*), char *sense, integer *n, real *a, integer *lda, real *b, 
+	(*selctg)(real*, real*, real*), char *sense, integer *n, real *a, integer *lda, real *b, 
 	integer *ldb, integer *sdim, real *alphar, real *alphai, real *beta, 
 	real *vsl, integer *ldvsl, real *vsr, integer *ldvsr, real *rconde, 
 	real *rcondv, real *work, integer *lwork, integer *iwork, integer *
@@ -614,23 +600,23 @@ f"> */
     real r__1;
 
     /* Local variables */
+    integer i__, ip;
+    real pl, pr, dif[2];
+    integer ihi, ilo;
+    real eps;
     integer ijob;
     real anrm, bnrm;
-    integer ierr, itau, iwrk, lwrk, i__;
+    integer ierr, itau, iwrk, lwrk;
     extern logical lsame_(char *, char *);
     integer ileft, icols;
     logical cursl, ilvsl, ilvsr;
     integer irows;
     logical lst2sl;
-    extern /* Subroutine */ void slabad_(real *, real *);
-    integer ip;
-    real pl;
     extern /* Subroutine */ void sggbak_(char *, char *, integer *, integer *, 
 	    integer *, real *, real *, integer *, real *, integer *, integer *
 	    ), sggbal_(char *, integer *, real *, integer *, 
 	    real *, integer *, integer *, integer *, real *, real *, real *, 
 	    integer *);
-    real pr;
     logical ilascl, ilbscl;
     extern real slamch_(char *), slange_(char *, integer *, integer *,
 	     real *, integer *, real *);
@@ -651,36 +637,30 @@ f"> */
     integer ijobvr;
     extern /* Subroutine */ void slacpy_(char *, integer *, integer *, real *, 
 	    integer *, real *, integer *);
-    logical wantsb, wantse, lastsl;
-    integer liwmin;
-    real anrmto, bnrmto;
-    integer minwrk, maxwrk;
+    logical wantsb, lastsl, wantse;
+    integer liwmin, ifirst, minwrk, maxwrk;
     logical wantsn;
-    real smlnum;
+    real anrmto, bnrmto, smlnum;
     extern /* Subroutine */ void shgeqz_(char *, char *, char *, integer *, 
 	    integer *, integer *, real *, integer *, real *, integer *, real *
 	    , real *, real *, real *, integer *, real *, integer *, real *, 
 	    integer *, integer *), slaset_(char *, 
-	    integer *, integer *, real *, real *, real *, integer *), 
-	    sorgqr_(integer *, integer *, integer *, real *, integer *, real *
-	    , real *, integer *, integer *), stgsen_(integer *, logical *, 
-	    logical *, logical *, integer *, real *, integer *, real *, 
-	    integer *, real *, real *, real *, real *, integer *, real *, 
-	    integer *, integer *, real *, real *, real *, real *, integer *, 
-	    integer *, integer *, integer *);
+	    integer *, integer *, real *, real *, real *, integer *);
     logical wantst, lquery, wantsv;
-    extern /* Subroutine */ void sormqr_(char *, char *, integer *, integer *, 
-	    integer *, real *, integer *, real *, real *, integer *, real *, 
-	    integer *, integer *);
-    real dif[2];
-    integer ihi, ilo;
-    real eps;
+    extern /* Subroutine */ void sorgqr_(integer *, integer *, integer *, real 
+	    *, integer *, real *, real *, integer *, integer *), sormqr_(char 
+	    *, char *, integer *, integer *, integer *, real *, integer *, 
+	    real *, real *, integer *, real *, integer *, integer *), stgsen_(integer *, logical *, logical *, logical *, 
+	    integer *, real *, integer *, real *, integer *, real *, real *, 
+	    real *, real *, integer *, real *, integer *, integer *, real *, 
+	    real *, real *, real *, integer *, integer *, integer *, integer *
+	    );
+    extern real sroundup_lwork__(integer *);
 
 
-/*  -- LAPACK driver routine (version 3.7.1) -- */
+/*  -- LAPACK driver routine -- */
 /*  -- LAPACK is a software package provided by Univ. of Tennessee,    -- */
 /*  -- Univ. of California Berkeley, Univ. of Colorado Denver and NAG Ltd..-- */
-/*     June 2017 */
 
 
 /*  ===================================================================== */
@@ -690,19 +670,19 @@ f"> */
 
     /* Parameter adjustments */
     a_dim1 = *lda;
-    a_offset = 1 + a_dim1 * 1;
+    a_offset = 1 + a_dim1;
     a -= a_offset;
     b_dim1 = *ldb;
-    b_offset = 1 + b_dim1 * 1;
+    b_offset = 1 + b_dim1;
     b -= b_offset;
     --alphar;
     --alphai;
     --beta;
     vsl_dim1 = *ldvsl;
-    vsl_offset = 1 + vsl_dim1 * 1;
+    vsl_offset = 1 + vsl_dim1;
     vsl -= vsl_offset;
     vsr_dim1 = *ldvsr;
-    vsr_offset = 1 + vsr_dim1 * 1;
+    vsr_offset = 1 + vsr_dim1;
     vsr -= vsr_offset;
     --rconde;
     --rcondv;
@@ -758,8 +738,8 @@ f"> */
 	*info = -2;
     } else if (! wantst && ! lsame_(sort, "N")) {
 	*info = -3;
-    } else if (! (wantsn || wantse || wantsv || wantsb) || (! wantst && ! 
-	    wantsn)) {
+    } else if (! (wantsn || wantse || wantsv || wantsb) || ! wantst && ! 
+	    wantsn) {
 	*info = -5;
     } else if (*n < 0) {
 	*info = -6;
@@ -767,9 +747,9 @@ f"> */
 	*info = -8;
     } else if (*ldb < f2cmax(1,*n)) {
 	*info = -10;
-    } else if (*ldvsl < 1 || (ilvsl && *ldvsl < *n)) {
+    } else if (*ldvsl < 1 || ilvsl && *ldvsl < *n) {
 	*info = -16;
-    } else if (*ldvsr < 1 || (ilvsr && *ldvsr < *n)) {
+    } else if (*ldvsr < 1 || ilvsr && *ldvsr < *n) {
 	*info = -18;
     }
 
@@ -808,7 +788,7 @@ f"> */
 	    maxwrk = 1;
 	    lwrk = 1;
 	}
-	work[1] = (real) lwrk;
+	work[1] = sroundup_lwork__(&lwrk);
 	if (wantsn || *n == 0) {
 	    liwmin = 1;
 	} else {
@@ -836,12 +816,12 @@ f"> */
     if (*n == 0) {
 	*sdim = 0;
 	if (wantse || wantsb) {
-		rconde[1] = 1.;
-		rconde[2] = 1.;
+	    rconde[1] = 1.f;
+	    rconde[2] = 1.f;
 	}
 	if (wantsv || wantsb) {
-		rcondv[1] = 0.;
-		rcondv[2] = 0.;
+	    rcondv[1] = 0.f;
+	    rcondv[2] = 0.f;
 	}
 	return;
     }
@@ -851,7 +831,6 @@ f"> */
     eps = slamch_("P");
     safmin = slamch_("S");
     safmax = 1.f / safmin;
-    slabad_(&safmin, &safmax);
     smlnum = sqrt(safmin) / eps;
     bignum = 1.f / smlnum;
 
@@ -948,6 +927,7 @@ f"> */
 /*     Perform QZ algorithm, computing Schur vectors if desired */
 /*     (Workspace: need N) */
 
+    ifirst = 1;
     iwrk = itau;
     i__1 = *lwork + 1 - iwrk;
     shgeqz_("S", jobvsl, jobvsr, n, &ilo, &ihi, &a[a_offset], lda, &b[
@@ -961,7 +941,11 @@ f"> */
 	} else {
 	    *info = *n + 1;
 	}
-	goto L50;
+	if (*info >= *n) {
+	    goto L50;
+	}
+	ifirst = *info + 1;
+	goto L15;
     }
 
 /*     Sort eigenvalues ALPHA/BETA and compute the reciprocal of */
@@ -1040,13 +1024,15 @@ f"> */
 		vsr_offset], ldvsr, &ierr);
     }
 
+L15:
+
 /*     Check if unscaling would cause over/underflow, if so, rescale */
 /*     (ALPHAR(I),ALPHAI(I),BETA(I)) so BETA(I) is on the order of */
 /*     B(I,I) and ALPHAR(I) and ALPHAI(I) are on the order of A(I,I) */
 
     if (ilascl) {
 	i__1 = *n;
-	for (i__ = 1; i__ <= i__1; ++i__) {
+	for (i__ = ifirst; i__ <= i__1; ++i__) {
 	    if (alphai[i__] != 0.f) {
 		if (alphar[i__] / safmax > anrmto / anrm || safmin / alphar[
 			i__] > anrm / anrmto) {
@@ -1070,7 +1056,7 @@ f"> */
 
     if (ilbscl) {
 	i__1 = *n;
-	for (i__ = 1; i__ <= i__1; ++i__) {
+	for (i__ = ifirst; i__ <= i__1; ++i__) {
 	    if (alphai[i__] != 0.f) {
 		if (beta[i__] / safmax > bnrmto / bnrm || safmin / beta[i__] 
 			> bnrm / bnrmto) {
@@ -1088,19 +1074,32 @@ f"> */
 /*     Undo scaling */
 
     if (ilascl) {
-	slascl_("H", &c__0, &c__0, &anrmto, &anrm, n, n, &a[a_offset], lda, &
-		ierr);
-	slascl_("G", &c__0, &c__0, &anrmto, &anrm, n, &c__1, &alphar[1], n, &
-		ierr);
-	slascl_("G", &c__0, &c__0, &anrmto, &anrm, n, &c__1, &alphai[1], n, &
-		ierr);
+	if (ifirst == 1) {
+	    slascl_("H", &c__0, &c__0, &anrmto, &anrm, n, n, &a[a_offset], 
+		    lda, &ierr);
+	}
+	i__1 = *n - ifirst + 1;
+	slascl_("G", &c__0, &c__0, &anrmto, &anrm, &i__1, &c__1, &alphar[
+		ifirst], n, &ierr);
+	i__1 = *n - ifirst + 1;
+	slascl_("G", &c__0, &c__0, &anrmto, &anrm, &i__1, &c__1, &alphai[
+		ifirst], n, &ierr);
     }
 
     if (ilbscl) {
-	slascl_("U", &c__0, &c__0, &bnrmto, &bnrm, n, n, &b[b_offset], ldb, &
-		ierr);
-	slascl_("G", &c__0, &c__0, &bnrmto, &bnrm, n, &c__1, &beta[1], n, &
-		ierr);
+	if (ifirst == 1) {
+	    slascl_("U", &c__0, &c__0, &bnrmto, &bnrm, n, n, &b[b_offset], 
+		    ldb, &ierr);
+	}
+	i__1 = *n - ifirst + 1;
+	slascl_("G", &c__0, &c__0, &bnrmto, &bnrm, &i__1, &c__1, &beta[ifirst]
+		, n, &ierr);
+    }
+
+/*     If the QZ iteration failed, nothing was reordered or selected. */
+
+    if (*info >= 1 && *info <= *n + 1) {
+	goto L50;
     }
 
     if (wantst) {
@@ -1152,7 +1151,7 @@ f"> */
 
 L50:
 
-    work[1] = (real) maxwrk;
+    work[1] = sroundup_lwork__(&maxwrk);
     iwork[1] = liwmin;
 
     return;

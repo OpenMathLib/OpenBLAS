@@ -1273,7 +1273,7 @@ endif ()
       "#define L2_ASSOCIATIVE\t8\n"
       "#define DTB_DEFAULT_ENTRIES\t64\n"
       "#define DTB_SIZE\t4096\n")
-    if ("${TCORE}" STREQUAL "VORTEXM4" AND NOT "${CMAKE_C_COMPILER_ID}" STREQUAL "GNU")
+    if ("${TCORE}" STREQUAL "VORTEXM4" AND VORTEXM4_SME)
       set(SGEMM_UNROLL_M 64)
       set(SGEMM_UNROLL_N 16)
       set(DGEMM_UNROLL_M 64)
@@ -1322,6 +1322,31 @@ endif ()
     set(SGEMM_UNROLL_M 4)
     set(SGEMM_UNROLL_N 8)
     set(DGEMM_UNROLL_M 2)
+    set(DGEMM_UNROLL_N 8)
+    set(CGEMM_UNROLL_M 2)
+    set(CGEMM_UNROLL_N 4)
+    set(ZGEMM_UNROLL_M 2)
+    set(ZGEMM_UNROLL_N 4)
+    set(SYMV_P 16)
+  elseif ("${TCORE}" STREQUAL "FUJITSU_MONAKA")
+    file(APPEND ${TARGET_CONF_TEMP}
+      "#define L1_CODE_LINESIZE\t64\n"
+      "#define L1_DATA_LINESIZE\t64\n"
+      "#define L2_SIZE\t999\n\n"
+      "#define L2_LINESIZE\t64\n"
+      "#define L3_LINESIZE\t64\n\n"
+      "#define DTB_DEFAULT_ENTRIES\t999\n"
+      "#define DTB_SIZE\t4096\n"
+      "#define HAVE_VFPV4\n"
+      "#define HAVE_VFPV3\n"
+      "#define HAVE_VFP\n"
+      "#define HAVE_NEON\n"
+      "#define HAVE_SVE\n"
+      "#define ARMV8\n"
+      "#define ARMV9\n")
+    set(SGEMM_UNROLL_M 16)
+    set(SGEMM_UNROLL_N 8)
+    set(DGEMM_UNROLL_M 4)
     set(DGEMM_UNROLL_N 8)
     set(CGEMM_UNROLL_M 2)
     set(CGEMM_UNROLL_N 4)

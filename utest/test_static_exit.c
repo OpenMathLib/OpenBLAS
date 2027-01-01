@@ -44,7 +44,7 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "openblas_utest.h"
 #include <cblas.h>
 
-#if defined(_WIN32) && !defined(__CYGWIN__) && defined(SMP_SERVER) && \
+#if defined(_WIN32) && !defined(__CYGWIN__) && !defined(OS_WINDOWSSTORE) && defined(SMP_SERVER) && \
     !defined(USE_OPENMP) && (MAX_CPU_NUMBER >= 2)
 
 #include <windows.h>

@@ -402,7 +402,7 @@ static void* blas_thread_server(void *arg){
 
   /* Thread identifier */
   BLASLONG  cpu = (BLASLONG)arg;
-  unsigned int last_tick;
+  unsigned int last_tick, timeout = thread_timeout;
   blas_queue_t	*queue;
 
 blas_queue_t *tscq;
@@ -446,7 +446,7 @@ blas_queue_t *tscq;
 	while(!tscq || tscq == 0x1) {
 	YIELDING;
 
-	if ((unsigned int)rpcc() - last_tick > thread_timeout) {
+	if ((unsigned int)rpcc() - last_tick > timeout) {
 
 
 	  if (!atomic_load_queue(&thread_status[cpu].queue)) {
@@ -485,6 +485,8 @@ blas_queue_t *tscq;
 #endif
 
   if(queue) {
+    /* BLAS_SHORT_SPIN: sleep sooner after this job (SME GEMM on units of unequal speed) */
+    timeout = (queue -> mode & BLAS_SHORT_SPIN) ? MIN(thread_timeout, (1U << 17)) : thread_timeout;
     exec_threads(cpu, queue, 0);
   }
 
@@ -666,10 +668,6 @@ static BLASULONG exec_queue_lock = 0;
 
 int exec_blas_async(BLASLONG pos, blas_queue_t *queue){
 
-#ifdef SMP_SERVER
-  // Handle lazy re-init of the thread-pool after a POSIX fork
-  if (unlikely(blas_server_avail == 0)) blas_thread_init();
-#endif
   BLASLONG i = 0;
   blas_queue_t *current = queue;
   blas_queue_t *tsiq,*tspq;
@@ -684,6 +682,12 @@ int exec_blas_async(BLASLONG pos, blas_queue_t *queue){
 #endif
 
   LOCK_COMMAND(&exec_queue_lock);
+
+#ifdef SMP_SERVER
+  // Handle lazy re-init of the thread-pool after a POSIX fork.  This needs the
+  // lock, as another thread may fork and stop the pool while we wait for it.
+  if (unlikely(blas_server_avail == 0)) blas_thread_init();
+#endif
 
     while (queue) {
       queue -> position  = pos;
@@ -748,8 +752,6 @@ int exec_blas_async(BLASLONG pos, blas_queue_t *queue){
 
     }
 
-    UNLOCK_COMMAND(&exec_queue_lock);
-
 #ifdef SMP_DEBUG
     fprintf(STDERR, "Done(Number of threads = %2ld).\n", exec_count);
 #endif
@@ -781,6 +783,9 @@ int exec_blas_async(BLASLONG pos, blas_queue_t *queue){
 
       current = current -> next;
     }
+
+  // Not earlier, stop_threads() destroys the mutexes used above
+  UNLOCK_COMMAND(&exec_queue_lock);
 
   return 0;
 }
@@ -1015,14 +1020,20 @@ int gotoblas_pthread(int numthreads, void *function, void *args, int stride) {
   return 0;
 }
 
-/* Shutdown procedure, but user don't have to call this routine. The */
-/* kernel automatically kill threads.                                */
+/* Stop the pool, unless one of its threads has a job.  That thread would    */
+/* miss the request to stop, and it can't be waited for either, because the  */
+/* job may depend on the thread that queued it.  Returns 1 in this case.     */
+/* The caller has to hold exec_queue_lock and server_lock.                   */
 
-int BLASFUNC(blas_thread_shutdown)(void){
+static int stop_threads(void){
 
   int i;
 
-  LOCK_COMMAND(&server_lock);
+  if (blas_server_avail) {
+    for (i = 0; i < blas_num_threads - 1; i++) {
+      if (atomic_load_queue(&thread_status[i].queue)) return 1;
+    }
+  }
 
   //Free buffers allocated for threads
   for(i=0; i<MAX_CPU_NUMBER; i++){
@@ -1054,6 +1065,8 @@ int BLASFUNC(blas_thread_shutdown)(void){
     for(i = 0; i < blas_num_threads - 1; i++){
       pthread_mutex_destroy(&thread_status[i].lock);
       pthread_cond_destroy (&thread_status[i].wakeup);
+      // exec_blas_async_wait() may not have seen yet that the last job is done
+      atomic_store_queue(&thread_status[i].queue, (blas_queue_t *)0);
     }
 
 #ifdef NEED_STACKATTR
@@ -1063,9 +1076,55 @@ int BLASFUNC(blas_thread_shutdown)(void){
     blas_server_avail = 0;
 
   }
-  UNLOCK_COMMAND(&server_lock);
 
   return 0;
+}
+
+/* Shutdown procedure, but user don't have to call this routine. The */
+/* kernel automatically kill threads.                                */
+
+int BLASFUNC(blas_thread_shutdown)(void){
+
+  int busy;
+
+  LOCK_COMMAND(&exec_queue_lock);
+  LOCK_COMMAND(&server_lock);
+
+  busy = stop_threads();
+
+  UNLOCK_COMMAND(&server_lock);
+  UNLOCK_COMMAND(&exec_queue_lock);
+
+  return busy;
+}
+
+/* Handlers for pthread_atfork.  The locks are held during the fork, so that  */
+/* no other thread can queue a job or start the pool again in the meantime.   */
+
+void blas_thread_fork_prepare(void){
+
+  LOCK_COMMAND(&exec_queue_lock);
+  LOCK_COMMAND(&server_lock);
+
+  stop_threads();
+}
+
+void blas_thread_fork_parent(void){
+
+  UNLOCK_COMMAND(&server_lock);
+  UNLOCK_COMMAND(&exec_queue_lock);
+}
+
+void blas_thread_fork_child(void){
+
+  // Only the thread that called fork() exists here.  If the pool was busy,
+  // the next call has to start a new one.
+  blas_server_avail = 0;
+
+  UNLOCK_COMMAND(&server_lock);
+  UNLOCK_COMMAND(&exec_queue_lock);
+
+  blas_level3_thread_fork_child();
 }
 
 static void adjust_thread_buffers() {
@@ -1139,12 +1198,12 @@ if (!(queue -> mode & BLAS_COMPLEX)){
   } else
 #endif
   if ((queue -> mode & BLAS_PREC) == BLAS_DOUBLE) {
-#ifdef BUILD_DOUBLE
+#if defined(BUILD_DOUBLE) || defined(BUILD_COMPLEX16)
     sb = (void *)(((BLASLONG)sa + ((DGEMM_P * DGEMM_Q * sizeof(double)
         + GEMM_ALIGN) & ~GEMM_ALIGN)) + GEMM_OFFSET_B);
 #endif
   } else if ((queue -> mode & BLAS_PREC) == BLAS_SINGLE) {
-#ifdef BUILD_SINGLE
+#if defined(BUILD_SINGLE) || defined(BUILD_COMPLEX)
     sb = (void *)(((BLASLONG)sa + ((SGEMM_P * SGEMM_Q * sizeof(float)
         + GEMM_ALIGN) & ~GEMM_ALIGN)) + GEMM_OFFSET_B);
 #endif

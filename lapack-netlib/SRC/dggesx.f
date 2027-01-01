@@ -5,7 +5,6 @@
 * Online html documentation available at
 *            http://www.netlib.org/lapack/explore-html/
 *
-*> \htmlonly
 *> Download DGGESX + dependencies
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.tgz?format=tgz&filename=/lapack/lapack_routine/dggesx.f">
 *> [TGZ]</a>
@@ -13,7 +12,6 @@
 *> [ZIP]</a>
 *> <a href="http://www.netlib.org/cgi-bin/netlibfiles.txt?format=txt&filename=/lapack/lapack_routine/dggesx.f">
 *> [TXT]</a>
-*> \endhtmlonly
 *
 *  Definition:
 *  ===========
@@ -337,7 +335,7 @@
 *> \author Univ. of Colorado Denver
 *> \author NAG Ltd.
 *
-*> \ingroup doubleGEeigen
+*> \ingroup ggesx
 *
 *> \par Further Details:
 *  =====================
@@ -358,10 +356,12 @@
 *> \endverbatim
 *>
 *  =====================================================================
-      SUBROUTINE DGGESX( JOBVSL, JOBVSR, SORT, SELCTG, SENSE, N, A, LDA,
+      SUBROUTINE DGGESX( JOBVSL, JOBVSR, SORT, SELCTG, SENSE, N, A,
+     $                   LDA,
      $                   B, LDB, SDIM, ALPHAR, ALPHAI, BETA, VSL, LDVSL,
      $                   VSR, LDVSR, RCONDE, RCONDV, WORK, LWORK, IWORK,
      $                   LIWORK, BWORK, INFO )
+      IMPLICIT NONE
 *
 *  -- LAPACK driver routine --
 *  -- LAPACK is a software package provided by Univ. of Tennessee,    --
@@ -381,8 +381,12 @@
      $                   WORK( * )
 *     ..
 *     .. Function Arguments ..
-      LOGICAL            SELCTG
-      EXTERNAL           SELCTG
+      INTERFACE
+        LOGICAL FUNCTION SELCTG_PROC_TYPE(ALPHAR, ALPHAI, BETA)
+          DOUBLE PRECISION ALPHAR, ALPHAI, BETA
+        END FUNCTION SELCTG_PROC_TYPE
+      END INTERFACE
+      PROCEDURE(SELCTG_PROC_TYPE) :: SELCTG
 *     ..
 *
 *  =====================================================================
@@ -398,6 +402,7 @@
       INTEGER            I, ICOLS, IERR, IHI, IJOB, IJOBVL, IJOBVR,
      $                   ILEFT, ILO, IP, IRIGHT, IROWS, ITAU, IWRK,
      $                   LIWMIN, LWRK, MAXWRK, MINWRK
+      INTEGER            IFIRST
       DOUBLE PRECISION   ANRM, ANRMTO, BIGNUM, BNRM, BNRMTO, EPS, PL,
      $                   PR, SAFMAX, SAFMIN, SMLNUM
 *     ..
@@ -405,9 +410,9 @@
       DOUBLE PRECISION   DIF( 2 )
 *     ..
 *     .. External Subroutines ..
-      EXTERNAL           DGEQRF, DGGBAK, DGGBAL, DGGHRD, DHGEQZ, DLABAD,
-     $                   DLACPY, DLASCL, DLASET, DORGQR, DORMQR, DTGSEN,
-     $                   XERBLA
+      EXTERNAL           DGEQRF, DGGBAK, DGGBAL, DGGHRD, DHGEQZ,
+     $                   DLACPY,
+     $                   DLASCL, DLASET, DORGQR, DORMQR, DTGSEN, XERBLA
 *     ..
 *     .. External Functions ..
       LOGICAL            LSAME
@@ -467,7 +472,8 @@
          INFO = -1
       ELSE IF( IJOBVR.LE.0 ) THEN
          INFO = -2
-      ELSE IF( ( .NOT.WANTST ) .AND. ( .NOT.LSAME( SORT, 'N' ) ) ) THEN
+      ELSE IF( ( .NOT.WANTST ) .AND.
+     $         ( .NOT.LSAME( SORT, 'N' ) ) ) THEN
          INFO = -3
       ELSE IF( .NOT.( WANTSN .OR. WANTSE .OR. WANTSV .OR. WANTSB ) .OR.
      $         ( .NOT.WANTST .AND. .NOT.WANTSN ) ) THEN
@@ -536,6 +542,14 @@
 *
       IF( N.EQ.0 ) THEN
          SDIM = 0
+         IF( WANTSE .OR. WANTSB ) THEN
+            RCONDE(1) = ONE
+            RCONDE(2) = ONE
+         END IF
+         IF( WANTSV .OR. WANTSB ) THEN
+            RCONDV(1) = ZERO
+            RCONDV(2) = ZERO
+         END IF
          RETURN
       END IF
 *
@@ -544,7 +558,6 @@
       EPS = DLAMCH( 'P' )
       SAFMIN = DLAMCH( 'S' )
       SAFMAX = ONE / SAFMIN
-      CALL DLABAD( SAFMIN, SAFMAX )
       SMLNUM = SQRT( SAFMIN ) / EPS
       BIGNUM = ONE / SMLNUM
 *
@@ -631,6 +644,7 @@
 *     Perform QZ algorithm, computing Schur vectors if desired
 *     (Workspace: need N)
 *
+      IFIRST = 1
       IWRK = ITAU
       CALL DHGEQZ( 'S', JOBVSL, JOBVSR, N, ILO, IHI, A, LDA, B, LDB,
      $             ALPHAR, ALPHAI, BETA, VSL, LDVSL, VSR, LDVSR,
@@ -643,7 +657,10 @@
          ELSE
             INFO = N + 1
          END IF
-         GO TO 60
+         IF( INFO.GE.N )
+     $      GO TO 60
+         IFIRST = INFO + 1
+         GO TO 15
       END IF
 *
 *     Sort eigenvalues ALPHA/BETA and compute the reciprocal of
@@ -662,12 +679,14 @@
      $                   IERR )
          END IF
          IF( ILBSCL )
-     $      CALL DLASCL( 'G', 0, 0, BNRMTO, BNRM, N, 1, BETA, N, IERR )
+     $      CALL DLASCL( 'G', 0, 0, BNRMTO, BNRM, N, 1, BETA, N,
+     $                   IERR )
 *
 *        Select eigenvalues
 *
          DO 10 I = 1, N
-            BWORK( I ) = SELCTG( ALPHAR( I ), ALPHAI( I ), BETA( I ) )
+            BWORK( I ) = SELCTG( ALPHAR( I ), ALPHAI( I ),
+     $             BETA( I ) )
    10    CONTINUE
 *
 *        Reorder eigenvalues, transform Generalized Schur vectors, and
@@ -711,12 +730,14 @@
      $   CALL DGGBAK( 'P', 'R', N, ILO, IHI, WORK( ILEFT ),
      $                WORK( IRIGHT ), N, VSR, LDVSR, IERR )
 *
+   15 CONTINUE
+*
 *     Check if unscaling would cause over/underflow, if so, rescale
 *     (ALPHAR(I),ALPHAI(I),BETA(I)) so BETA(I) is on the order of
 *     B(I,I) and ALPHAR(I) and ALPHAI(I) are on the order of A(I,I)
 *
       IF( ILASCL ) THEN
-         DO 20 I = 1, N
+         DO 20 I = IFIRST, N
             IF( ALPHAI( I ).NE.ZERO ) THEN
                IF( ( ALPHAR( I ) / SAFMAX ).GT.( ANRMTO / ANRM ) .OR.
      $             ( SAFMIN / ALPHAR( I ) ).GT.( ANRM / ANRMTO ) ) THEN
@@ -738,7 +759,7 @@
       END IF
 *
       IF( ILBSCL ) THEN
-         DO 30 I = 1, N
+         DO 30 I = IFIRST, N
             IF( ALPHAI( I ).NE.ZERO ) THEN
                IF( ( BETA( I ) / SAFMAX ).GT.( BNRMTO / BNRM ) .OR.
      $             ( SAFMIN / BETA( I ) ).GT.( BNRM / BNRMTO ) ) THEN
@@ -754,15 +775,27 @@
 *     Undo scaling
 *
       IF( ILASCL ) THEN
-         CALL DLASCL( 'H', 0, 0, ANRMTO, ANRM, N, N, A, LDA, IERR )
-         CALL DLASCL( 'G', 0, 0, ANRMTO, ANRM, N, 1, ALPHAR, N, IERR )
-         CALL DLASCL( 'G', 0, 0, ANRMTO, ANRM, N, 1, ALPHAI, N, IERR )
+         IF( IFIRST.EQ.1 )
+     $      CALL DLASCL( 'H', 0, 0, ANRMTO, ANRM, N, N, A, LDA,
+     $                   IERR )
+         CALL DLASCL( 'G', 0, 0, ANRMTO, ANRM, N-IFIRST+1, 1,
+     $                ALPHAR( IFIRST ), N, IERR )
+         CALL DLASCL( 'G', 0, 0, ANRMTO, ANRM, N-IFIRST+1, 1,
+     $                ALPHAI( IFIRST ), N, IERR )
       END IF
 *
       IF( ILBSCL ) THEN
-         CALL DLASCL( 'U', 0, 0, BNRMTO, BNRM, N, N, B, LDB, IERR )
-         CALL DLASCL( 'G', 0, 0, BNRMTO, BNRM, N, 1, BETA, N, IERR )
+         IF( IFIRST.EQ.1 )
+     $      CALL DLASCL( 'U', 0, 0, BNRMTO, BNRM, N, N, B, LDB,
+     $                   IERR )
+         CALL DLASCL( 'G', 0, 0, BNRMTO, BNRM, N-IFIRST+1, 1,
+     $                BETA( IFIRST ), N, IERR )
       END IF
+*
+*     If the QZ iteration failed, nothing was reordered or selected.
+*
+      IF( INFO.GE.1 .AND. INFO.LE.N+1 )
+     $   GO TO 60
 *
       IF( WANTST ) THEN
 *
