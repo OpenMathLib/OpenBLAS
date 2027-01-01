@@ -38,7 +38,7 @@ ifeq ($(TARGET_CORE), VORTEXM4)
   ifneq ($(VORTEXM4_SME), 1)
     override CFLAGS += -DBUILD_KERNEL -DTABLE_NAME=gotoblas_$(TARGET_CORE) -UHAVE_SME -march=armv8.4-a
   else
-    override CFLAGS += -DBUILD_KERNEL -DTABLE_NAME=gotoblas_$(TARGET_CORE) -march=armv8.4-a+sme+sme-f64f64
+    override CFLAGS += -DBUILD_KERNEL -DTABLE_NAME=gotoblas_$(TARGET_CORE) -march=armv8.4-a+sme+sme-f64f64 $(VORTEXM4_LEAF_OPT)
 #   ifneq ($(APPLECLANG),1)
 #     override LDFLAGS += -lclang_rt_builtins-aarch64
 #   endif

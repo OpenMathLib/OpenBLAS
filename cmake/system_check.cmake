@@ -171,6 +171,11 @@ set (VORTEXM4_SME 1)
 if (${CMAKE_C_COMPILER_ID} STREQUAL "GNU" AND (${CMAKE_C_COMPILER_VERSION} VERSION_LESS 16 OR ${CMAKE_SYSTEM_NAME} STREQUAL "Darwin"))
   set (VORTEXM4_SME 0)
 endif ()
+# On Linux, clang before 20.1.8 loses the return address of leaf functions that change the streaming mode
+# (LLVM issue 145635), unless they keep the frame record
+if (${CMAKE_SYSTEM_NAME} STREQUAL "Linux" AND ${CMAKE_C_COMPILER_ID} STREQUAL "Clang" AND ${CMAKE_C_COMPILER_VERSION} VERSION_LESS 20.1.8)
+  set (VORTEXM4_LEAF_OPT "-mno-omit-leaf-frame-pointer")
+endif ()
 endif()
 
 include(CheckIncludeFile)

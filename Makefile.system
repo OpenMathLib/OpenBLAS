@@ -443,6 +443,14 @@ ifeq ($(C_COMPILER), CLANG)
 CLANGVERSIONGTEQ9 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 9)
 CLANGVERSIONGTEQ12 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 12)
 CLANGVERSIONGTEQ19 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 19)
+CLANGVERSIONGTEQ21 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 21)
+# On Linux, clang before 20.1.8 loses the return address of leaf functions that change the streaming mode
+# (LLVM issue 145635), unless they keep the frame record
+ifeq ($(OSNAME), Linux)
+ifneq ($(CLANGVERSIONGTEQ21), 1)
+VORTEXM4_LEAF_OPT = -mno-omit-leaf-frame-pointer
+endif
+endif
 ifeq ($(F_COMPILER), GFORTRAN)
 GCCVERSIONGT4 := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \> 4)
 endif
