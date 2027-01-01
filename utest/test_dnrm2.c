@@ -151,6 +151,61 @@ CTEST(scnrm2, finite_near_overflow)
 #endif
 #endif
 
+/* For the arm64 kernel nrm2_neon.c: the correctly rounded norm of c * a with
+ * integers a whose squares add up to root^2. All c * a are exact, but most of
+ * their squares are not. c * root is the norm before the rounding. It is a
+ * tie for root = 5 * 2^k, and up to 1/32 ulp away from one for the others. */
+#if defined(__aarch64__) && !defined(DYNAMIC_ARCH) && !defined(CORE_GENERIC) && \
+    !defined(CORE_THUNDERX2T99) && !defined(CORE_THUNDERX3T110)
+#define EXACT_NORMS(NAME, TYPE, COMPONENTS, C, ...)                           \
+CTEST(NAME, correctly_rounded)                                                \
+{                                                                             \
+	static const TYPE scales[] = {1, __VA_ARGS__};                        \
+	static TYPE x[10000];                                                 \
+	unsigned int seed = 1;                                                \
+	int i, k, root, s;                                                    \
+	blasint n, inc;                                                       \
+	for (root = 0; root < 96; root++)                                     \
+	for (s = 0; s < (int)(sizeof(scales) / sizeof(scales[0])); s++)       \
+	for (inc = -2; inc <= 3; inc++) {                                     \
+		const int step = COMPONENTS * abs((int)inc);                  \
+		const TYPE c = (TYPE)(C) * scales[s];                         \
+		int rest = root * root;                                       \
+		if (inc == 0 || (root && root % 5 == 0 && 80 % root == 0))    \
+			continue;                                             \
+		for (i = 0; i < 10000; i++) x[i] = NAN;                       \
+		for (n = 0; rest > 0 || n < 2; n++)                           \
+			for (k = 0; k < COMPONENTS; k++) {                    \
+				int a;                                        \
+				seed = seed * 1103515245u + 12345u;           \
+				/* growing numbers for odd roots */           \
+				a = (seed >> 16) % 5;                         \
+				if (root % 2) a <<= n < 20 ? n / 4 : 5;       \
+				while (a * a > rest) a /= 2;                  \
+				rest -= a * a;                                \
+				x[n * step + k] = seed >> 30 & 1 ? -a * c : a * c; \
+			}                                                     \
+		ASSERT_TRUE(BLASFUNC(NAME)(&n, x, &inc) == root * c);         \
+		x[(n - 1) * step + COMPONENTS - 1] = -INFINITY;               \
+		ASSERT_TRUE(BLASFUNC(NAME)(&n, x, &inc) == INFINITY);         \
+		x[0] = NAN;                                                   \
+		ASSERT_TRUE(isnan(BLASFUNC(NAME)(&n, x, &inc)));              \
+	}                                                                     \
+}
+#ifdef BUILD_DOUBLE
+EXACT_NORMS(dnrm2, double, 1, 0x1.5555555555552p+0, 0x1p-1000, 0x1p-530, 0x1p+1000)
+#endif
+#ifdef BUILD_COMPLEX16
+EXACT_NORMS(dznrm2, double, 2, 0x1.5555555555552p+0, 0x1p-1000, 0x1p-530, 0x1p+1000)
+#endif
+#ifdef BUILD_SINGLE
+EXACT_NORMS(snrm2, float, 1, 0x1.555554p+0f, 0x1p-120f, 0x1p+110f)
+#endif
+#ifdef BUILD_COMPLEX
+EXACT_NORMS(scnrm2, float, 2, 0x1.555554p+0f, 0x1p-120f, 0x1p+110f)
+#endif
+#endif
+
 #if defined(BUILD_DOUBLE)
 
 #ifndef INFINITY

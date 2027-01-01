@@ -91,10 +91,10 @@ IDAMAXKERNEL   = iamax_thunderx2t99.c
 ICAMAXKERNEL   = izamax_thunderx2t99.c
 IZAMAXKERNEL   = izamax_thunderx2t99.c
 
-SNRM2KERNEL    = nrm2.S
-DNRM2KERNEL    = nrm2.S
-CNRM2KERNEL    = znrm2.S
-ZNRM2KERNEL    = znrm2.S
+SNRM2KERNEL    = nrm2_neon.c
+DNRM2KERNEL    = nrm2_neon.c
+CNRM2KERNEL    = nrm2_neon.c
+ZNRM2KERNEL    = nrm2_neon.c
 
 DDOTKERNEL     = dot.c
 SDOTKERNEL     = dot.c
