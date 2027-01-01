@@ -898,7 +898,7 @@ set(ZLASRC
    zhetrs_3.c zhecon_3.c zhesv_rk.c
    zhesv_aa.c zhesv_aa_2stage.c zhetrf_aa.c zhetrf_aa_2stage.c zhetrs_aa.c zhetrs_aa_2stage.c
    zhgeqz.c zhpcon.c zhpev.c  zhpevd.c
-   zlaqz0.f zlaqz1.f zlaqz2.f zlaqz3.f
+   zlaqz0.c zlaqz1.c zlaqz2.c zlaqz3.c
    zhpevx.c zhpgst.c zhpgv.c  zhpgvd.c zhpgvx.c zhprfs.c zhpsv.c
    zhpsvx.c
    zhptrd.c zhptrf.c zhptri.c zhptrs.c zhsein.c zhseqr.c zlabrd.c
