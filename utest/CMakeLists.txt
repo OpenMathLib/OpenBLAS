@@ -38,8 +38,9 @@ else ()
     test_fpe_flags.c
   )
   # test_syrk_thread_workarea.c calls the threaded SYRK driver directly, which a shared libopenblas does not export
+  # test_static_exit.c is about programs that OpenBLAS is linked into statically
   if (BUILD_STATIC_LIBS)
-    set(OpenBLAS_utest_src ${OpenBLAS_utest_src} test_syrk_thread_workarea.c)
+    set(OpenBLAS_utest_src ${OpenBLAS_utest_src} test_syrk_thread_workarea.c test_static_exit.c)
   endif ()
 endif ()
 

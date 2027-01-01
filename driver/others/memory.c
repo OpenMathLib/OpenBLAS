@@ -122,6 +122,27 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #warning BUFFER_SIZE is too small for P, Q, and R of ZGEMM - large calculations may crash !
 #endif
 
+#if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
+/* In a program that OpenBLAS is linked into statically, exit() runs
+   gotoblas_quit before ExitProcess, while the pool threads are still running.
+   blas_thread_shutdown would TerminateThread a busy one, and if that thread owns
+   the heap or loader lock, exit() hangs or crashes. A program is never unloaded,
+   so there gotoblas_quit always means process exit and can leave everything to
+   the OS. */
+static int linked_into_program = 0;
+
+static void check_linked_into_program(void) {
+#ifndef OS_WINDOWSSTORE
+  HMODULE self;
+
+  if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                         GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                         (LPCSTR)&linked_into_program, &self))
+    linked_into_program = (self == GetModuleHandleA(NULL));
+#endif
+}
+#endif
+
 #if defined(COMPILE_TLS)
 
 #include <errno.h>
@@ -1562,6 +1583,10 @@ void CONSTRUCTOR gotoblas_init(void) {
 
   if (gotoblas_initialized) return;
 
+#if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
+  check_linked_into_program();
+#endif
+
 #ifdef SMP
   openblas_fork_handler();
 #endif
@@ -1619,6 +1644,16 @@ void CONSTRUCTOR gotoblas_init(void) {
 void DESTRUCTOR gotoblas_quit(void) {
 
   if (gotoblas_initialized == 0) return;
+
+#if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
+  if (linked_into_program) {
+#ifdef FUNCTION_PROFILE
+    gotoblas_profile_quit();
+#endif
+    gotoblas_initialized = 0;
+    return;
+  }
+#endif
 
   if (blas_shutdown()) return;
 
@@ -3538,6 +3573,7 @@ void CONSTRUCTOR gotoblas_init(void) {
   if (gotoblas_initialized) return;
 
 #if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
+  check_linked_into_program();
   blas_shutdown_check_init();
 #endif
 
@@ -3598,6 +3634,16 @@ void CONSTRUCTOR gotoblas_init(void) {
 void DESTRUCTOR gotoblas_quit(void) {
 
   if (gotoblas_initialized == 0) return;
+
+#if defined(OS_WINDOWS) && !defined(OS_CYGWIN_NT)
+  if (linked_into_program) {
+#ifdef FUNCTION_PROFILE
+    gotoblas_profile_quit();
+#endif
+    gotoblas_initialized = 0;
+    return;
+  }
+#endif
 
   if (blas_shutdown()) return;
 
