@@ -269,6 +269,7 @@ if (NOT NO_LAPACK)
   GenerateNamedObjects("lapack/trti2.c" "" "" 0 "" "" 0 3)
   endif()
   GenerateNamedObjects("lapack/laed3.c" "" "" 0 "" "" 0 1)
+  GenerateNamedObjects("lapack/trsyl.c" "" "" 0 "" "" 0)
 endif ()
 
 if ( BUILD_COMPLEX AND NOT  BUILD_SINGLE)

@@ -162,6 +162,10 @@ set(OpenBLAS_utest_src
   test_kernel_regress.c
   )
 endif()
+set(OpenBLAS_utest_src
+  ${OpenBLAS_utest_src}
+  test_trsyl.c
+  )
 endif()
 
 set(OpenBLAS_utest_bin openblas_utest)
