@@ -43,4 +43,28 @@ static inline void sme_fpsr_put(const uint64_t *fpsr) { __asm__ volatile("msr fp
 
 #define SME_KEEP_FPSR uint64_t sme_fpsr __attribute__((cleanup(sme_fpsr_put))) = sme_fpsr_get()
 
+/* Built without SVE, a function that changes the streaming mode calls __arm_get_current_vg in its prologue, for the
+   unwind information. On Linux, clang links with the libgcc of the system by default, and that has the routine only from
+   GCC 16 on. So give each file with such functions its own copy, as a local symbol that does not replace the one of the
+   runtime library for anybody else. As the ABI (AAPCS64) wants it without SVE, it returns the vector length in streaming
+   mode and 0 otherwise, and changes no register but x0. */
+#if defined(__clang__) && defined(__ELF__) && defined(__ARM_FEATURE_SME) && !defined(__ARM_FEATURE_SVE)
+__asm__("	.ifndef __arm_get_current_vg\n"
+        "	.pushsection .text, \"ax\", %progbits\n"
+        "	.p2align 2\n"
+        "	.type __arm_get_current_vg, %function\n"
+        "__arm_get_current_vg:\n"
+        "	.cfi_startproc\n"
+        "	mrs x0, S3_3_C4_C2_2\n" /* SVCR */
+        "	tbz x0, #0, 1f\n"       /* PSTATE.SM */
+        "	.inst 0x04e0e3e0\n"     /* cntd x0 */
+        "	ret\n"
+        "1:	mov x0, xzr\n"
+        "	ret\n"
+        "	.cfi_endproc\n"
+        "	.size __arm_get_current_vg, . - __arm_get_current_vg\n"
+        "	.popsection\n"
+        "	.endif\n");
+#endif
+
 #endif
