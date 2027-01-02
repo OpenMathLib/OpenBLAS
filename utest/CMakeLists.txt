@@ -163,6 +163,10 @@ set(OpenBLAS_utest_src
   test_kernel_regress.c
   )
 endif()
+set(OpenBLAS_utest_src
+  ${OpenBLAS_utest_src}
+  test_trsyl.c
+  )
 endif()
 
 # test_swap.c uses blas_quickdivide, but the shared library does not export its table

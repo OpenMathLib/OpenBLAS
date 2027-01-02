@@ -48,6 +48,7 @@ ifneq ($(NO_LAPACKE), 1)
 OBJS += test_kernel_regress.o
 endif
 endif
+OBJS += test_trsyl.o
 endif
 
 #this does not work with OpenMP nor with native Windows or Android threads
