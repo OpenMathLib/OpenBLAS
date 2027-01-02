@@ -47,6 +47,11 @@ THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "sme2_gemm_detect.h"
 #include <stdlib.h>
 #include <string.h>
+#if defined(__linux__) && defined(SMP)
+#include <sys/syscall.h>
+#include <unistd.h>
+#define S2_PLACE /* the kernel tells which cores share an SME unit, and threads can be sent to one */
+#endif
 #if defined(__APPLE__)
 #include <sys/sysctl.h>
 #endif
@@ -583,12 +588,115 @@ static void s2_run(const s2_job *jb, void *work) {
 
 /* ---- runtime checks, threads, entry ---- */
 
+#define S2_MAX_PARTS 4
+#ifdef S2_PLACE
+/* Multiply-adds from which a call uses more than one unit: about 3 ms on the fastest one of an M5 Max. Linux clocks
+   idle clusters down so far that their first chunk can take 1 ms. */
+#define S2_UNITS_WORK (sizeof(FLOAT) == 4 ? 4294967296.0 : 1073741824.0)
+#define S2_SLOW_LEAVE 4 /* chunks left to the fastest unit at the end, which is about four times as fast */
+
+typedef struct {
+  unsigned long w[1024 / (8 * sizeof(unsigned long))];
+} s2_cpus;
+#define S2_CPU_BITS (8 * (int)sizeof(unsigned long))
+#define S2_CPU_MAX (8 * (int)sizeof(s2_cpus))
+
+static int s2_has(const s2_cpus *s, int cpu) { return (int)(s->w[cpu / S2_CPU_BITS] >> (cpu % S2_CPU_BITS)) & 1; }
+static int s2_get_cpus(s2_cpus *s) {
+  memset(s, 0, sizeof(*s));
+  return syscall(SYS_sched_getaffinity, 0, sizeof(*s), s) > 0;
+}
+
+/* The SME units of the cores that the process may use, those of the fastest cores first */
+static struct {
+  int n, fast, capacity[S2_MAX_PARTS];
+  s2_cpus cpus[S2_MAX_PARTS];
+} s2_unit;
+static pthread_once_t s2_unit_once = PTHREAD_ONCE_INIT;
+
+static unsigned long long s2_cpu_value(int cpu, const char *name, int base) {
+  char path[96], buf[32] = "";
+  snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu%d/%s", cpu, name);
+  FILE *f = fopen(path, "r");
+  if (f == NULL) return 0;
+  if (fgets(buf, sizeof(buf), f) == NULL) buf[0] = 0;
+  fclose(f);
+  return strtoull(buf, NULL, base);
+}
+
+/* Cores that share a unit have the same affinity in SMIDR_EL1. Cores with less than half the capacity of the fastest
+   ones are left out: the units of the "Efficiency" clusters are too slow to help. */
+static void s2_find_units(void) {
+  s2_cpus allowed;
+  unsigned long long ids[S2_MAX_PARTS];
+  int n = 0, most = 0;
+  if (!s2_get_cpus(&allowed)) return;
+  for (int cpu = 0; cpu < S2_CPU_MAX; ++cpu) {
+    if (!s2_has(&allowed, cpu)) continue;
+    const unsigned long long id = s2_cpu_value(cpu, "regs/identification/smidr_el1", 16) & 0xfffff00000fffULL;
+    const int capacity = (int)s2_cpu_value(cpu, "cpu_capacity", 10);
+    int u = 0;
+    while (u < n && ids[u] != id) ++u;
+    if (id == 0 || capacity == 0 || (u == n && n == S2_MAX_PARTS)) return;
+    if (u == n) {
+      ids[n] = id;
+      s2_unit.capacity[n++] = capacity;
+    }
+    s2_unit.cpus[u].w[cpu / S2_CPU_BITS] |= 1UL << (cpu % S2_CPU_BITS);
+    if (capacity > most) most = capacity;
+  }
+  int used = 0;
+  for (int pass = 0; pass < 2; ++pass) {
+    for (int u = used; u < n; ++u) {
+      if (pass == 0 ? s2_unit.capacity[u] < most : 2 * s2_unit.capacity[u] < most) continue;
+      const s2_cpus cpus = s2_unit.cpus[u];
+      const int capacity = s2_unit.capacity[u];
+      s2_unit.cpus[u] = s2_unit.cpus[used];
+      s2_unit.capacity[u] = s2_unit.capacity[used];
+      s2_unit.cpus[used] = cpus;
+      s2_unit.capacity[used++] = capacity;
+    }
+    if (pass == 0) s2_unit.fast = used;
+  }
+  s2_unit.n = used;
+}
+
+/* The unit of the core that the caller runs on, or -1 */
+static int s2_home(void) {
+  unsigned cpu = 0;
+  if (syscall(SYS_getcpu, &cpu, NULL, NULL) != 0 || cpu >= (unsigned)S2_CPU_MAX) return -1;
+  for (int u = 0; u < s2_unit.n; ++u)
+    if (s2_has(&s2_unit.cpus[u], (int)cpu)) return u;
+  return -1;
+}
+
+/* Sends the calling thread to the pos-th unit other than home, as far as its CPU mask allows that. */
+static int s2_place(int home, int pos, s2_cpus *old, s2_cpus *set) {
+  const int u = pos <= home ? pos - 1 : pos;
+  unsigned long any = 0;
+  if (home < 0 || pos < 1 || u >= s2_unit.n || !s2_get_cpus(old)) return 0;
+  for (size_t i = 0; i < sizeof(set->w) / sizeof(set->w[0]); ++i) any |= set->w[i] = old->w[i] & s2_unit.cpus[u].w[i];
+  return any != 0 && syscall(SYS_sched_setaffinity, 0, sizeof(*set), set) == 0;
+}
+
+static void s2_unplace(const s2_cpus *old, const s2_cpus *set) {
+  s2_cpus now; /* somebody else may have changed the mask meanwhile */
+  if (s2_get_cpus(&now) && memcmp(&now, set, sizeof(now)) == 0) syscall(SYS_sched_setaffinity, 0, sizeof(*old), old);
+}
+#else
+#define S2_UNITS_WORK 4194304.0
+#endif
+
 /*
  * SME units that threads can use: Apple M4 and M5 have one per cluster of the fastest cores. M5 Pro and M5 Max,
  * whose second tier is "Performance" rather than "Efficiency", also have a slower one per cluster of that tier
  * (Apple Silicon CPU Optimization Guide, table 5.1; about a third as fast on M5 Pro). Elsewhere assume one.
  */
 static int s2_units(void) {
+#ifdef S2_PLACE
+  pthread_once(&s2_unit_once, s2_find_units);
+  return s2_unit.n > 0 ? s2_unit.n : 1;
+#else
   static int n = 0;
   if (n == 0) {
     int u = 1;
@@ -609,26 +717,40 @@ static int s2_units(void) {
     n = u;
   }
   return n;
+#endif
 }
 
 #ifdef SMP
 typedef struct {
   const s2_job *job;
-  int n, next;
+  int n, next, home;
 } s2_chunks;
 
 static int s2_routine(blas_arg_t *args, BLASLONG *range_m, BLASLONG *range_n, FLOAT *sa, FLOAT *sb, BLASLONG pos) {
   s2_chunks *ch = (s2_chunks *)args->common;
-  int i;
+  int i, leave = 1;
+#ifdef S2_PLACE
+  /* Left alone, Linux runs all threads on the fastest cores, and they share one unit. */
+  s2_cpus old, set;
+  const int placed = s2_place(ch->home, (int)pos, &old, &set);
+  /* A helper on a slower unit takes none of the last chunks: the fastest one is done with all of them before it.
+     The caller takes what is left, so that no chunk is missed. */
+  const int at = pos > 0 ? s2_home() : -1;
+  if (at >= 0 && s2_unit.capacity[at] < s2_unit.capacity[0]) leave = S2_SLOW_LEAVE;
+#endif
   /* sa is not used: under a threads callback concurrent callers share it */
-  while ((i = __sync_fetch_and_add(&ch->next, 1)) < ch->n) s2_run(&ch->job[i], NULL);
+  while (ch->n - __atomic_load_n(&ch->next, __ATOMIC_RELAXED) >= leave &&
+         (i = __sync_fetch_and_add(&ch->next, 1)) < ch->n)
+    s2_run(&ch->job[i], NULL);
+#ifdef S2_PLACE
+  if (placed) s2_unplace(&old, &set);
+#endif
   return 0;
 }
 
 static int s2_slow_busy; /* a call is using the slower units (one at a time for each precision) */
 #endif
 
-#define S2_MAX_PARTS 4
 #ifndef S2_SMALL_WORK
 #define S2_SMALL_WORK 3000. /* multiply-adds below which s2_small is faster (Apple M4, both precisions) */
 #endif
@@ -709,13 +831,17 @@ static void s2_gemm(int trans_a, int trans_b, BLASLONG m, BLASLONG n, BLASLONG k
 
   int parts = 1;
 #ifdef SMP
-  /* One thread per SME unit from 2^22 multiply-adds, each part at least four panels wide along the split. */
+  /* One thread per SME unit from S2_UNITS_WORK multiply-adds, each part at least four panels wide along the split. */
   const int big = jb.M > jb.N ? jb.M : jb.N;
   int uneven = 0;
-  if ((double)jb.M * jb.N * jb.K >= (double)(1 << 22)) {
+  if ((double)jb.M * jb.N * jb.K >= S2_UNITS_WORK) {
     parts = s2_units();
     const int avail = num_cpu_avail(1); /* level 3 counts only the fastest clusters */
+#ifdef S2_PLACE
+    const int fast = s2_unit.fast > 0 ? s2_unit.fast : 1;
+#else
     const int fast = sme_level3_threads(parts);
+#endif
     if (parts > avail) parts = avail;
     /* Two or more slower units join a single fast one from three chunks per thread, for one call at a time
        (Apple M5 Pro). */
@@ -748,7 +874,10 @@ static void s2_gemm(int trans_a, int trans_b, BLASLONG m, BLASLONG n, BLASLONG k
       }
       used = p + 1;
     }
-    s2_chunks ch = {pj, used, 0};
+    s2_chunks ch = {pj, used, 0, -1};
+#ifdef S2_PLACE
+    ch.home = s2_home();
+#endif
     blas_arg_t args = {.common = &ch};
     if (parts > used) parts = used;
     for (int p = 0; p < parts; ++p) {
