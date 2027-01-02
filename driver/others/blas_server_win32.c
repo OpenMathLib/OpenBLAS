@@ -298,7 +298,7 @@ static DWORD WINAPI blas_thread_server(void *arg){
 					  + GEMM_ALIGN) & ~GEMM_ALIGN)) + GEMM_OFFSET_B);
 #endif
 	    } else if ((queue -> mode & BLAS_PREC) == BLAS_SINGLE) {
-#if defined(BUILD_SINGLE) || defined(BUILD_COMPLEX)
+#if defined(BUILD_SINGLE) || defined(BUILD_COMPLEX) || defined(BUILD_BFLOAT16)
 	      sb = (void *)(((BLASLONG)sa + ((SGEMM_P * SGEMM_Q * sizeof(float)
 					  + GEMM_ALIGN) & ~GEMM_ALIGN)) + GEMM_OFFSET_B);
 #endif
@@ -688,7 +688,7 @@ if ((queue -> mode & BLAS_PREC) == BLAS_XDOUBLE) {
         + GEMM_ALIGN) & ~GEMM_ALIGN)) + GEMM_OFFSET_B);
 #endif
   } else if ((queue -> mode & BLAS_PREC) == BLAS_SINGLE) {
-#if defined(BUILD_SINGLE) || defined(BUILD_COMPLEX)
+#if defined(BUILD_SINGLE) || defined(BUILD_COMPLEX) || defined(BUILD_BFLOAT16)
     sb = (void *)(((BLASLONG)sa + ((SGEMM_P * SGEMM_Q * sizeof(float)
         + GEMM_ALIGN) & ~GEMM_ALIGN)) + GEMM_OFFSET_B);
 #endif
