@@ -925,12 +925,11 @@ lapackobjs2c="$lapackobjs2c
     ctrsyl3
     cgecxx
     cgesvdmr3
+    claqz0
+    claqz1
+    claqz2
+    claqz3
     "
-#    claqz0
-#    claqz1
-#    claqz2
-#    claqz3
-#    clatrs3
 
 lapackobjs2d="$lapackobjs2d
     dgelst
@@ -957,12 +956,12 @@ lapackobjs2d="$lapackobjs2d
     dlaed9_br
     dstebr
     dsteqr_boundary_br
+    dlaqz0
+    dlaqz1
+    dlaqz2
+    dlaqz3
+    dlaqz4
     "
-#    dlaqz0
-#    dlaqz1
-#    dlaqz2
-#    dlaqz3
-#    dlaqz4
 
 lapackobjs2s="$lapackobjs2s
     sgelst
@@ -989,6 +988,11 @@ lapackobjs2s="$lapackobjs2s
     slaed9_br
     sstebr
     ssteqr_boundary_br
+    slaqz0
+    slaqz1
+    slaqz2
+    slaqz3
+    slaqz4
     "
 
 lapackobjs2z="$lapackobjs2z
@@ -1001,11 +1005,11 @@ lapackobjs2z="$lapackobjs2z
     ztrsyl3
     zgecxx
     zgesvdmr3
+    zlaqz0
+    zlaqz1
+    zlaqz2
+    zlaqz3
     "
-#    zlaqz0
-#    zlaqz1
-#    zlaqz2
-#    zlaqz3
 
 lapack_extendedprecision_objs="
     zposvxx clagge clatms chesvxx cposvxx cgesvxx ssyrfssx csyrfsx
