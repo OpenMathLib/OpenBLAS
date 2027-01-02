@@ -268,6 +268,8 @@ if (NOT NO_LAPACK)
   GenerateNamedObjects("lapack/lauu2.c" "" "" 0 "" "" 0 3)
   GenerateNamedObjects("lapack/trti2.c" "" "" 0 "" "" 0 3)
   endif()
+  GenerateNamedObjects("lapack/orgqr.c" "" "" 0 "" "" 0 1)
+  GenerateNamedObjects("lapack/orgqr.c" "" "ungqr" 0 "" "" 0 2)
   GenerateNamedObjects("lapack/laed3.c" "" "" 0 "" "" 0 1)
 endif ()
 
