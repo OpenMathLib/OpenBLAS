@@ -48,6 +48,14 @@ else()
 GenerateNamedObjects("${LAPACK_MANGLED_SOURCES}" "" "" false "" "" false 3)
 endif()
 
+if ( BUILD_COMPLEX AND NOT BUILD_SINGLE)
+GenerateNamedObjects("laed3/laed3_single.c" "" "laed3_single" 0 "" "" false "SINGLE")
+endif()
+if ( BUILD_COMPLEX16 AND NOT BUILD_DOUBLE)
+GenerateNamedObjects("laed3/laed3_single.c" "" "laed3_single" 0 "" "" false "DOUBLE")
+endif()
+
+
 GenerateNamedObjects("laswp/generic/laswp_k_4.c" "" "laswp_plus" false "" ""  false 3)
 GenerateNamedObjects("laswp/generic/laswp_k_4.c" "MINUS" "laswp_minus" false "" ""  false 3)
 
@@ -100,6 +108,13 @@ if (USE_THREAD)
 
   GenerateNamedObjects("${PARALLEL_SOURCES}")
 endif ()
+
+if ( BUILD_COMPLEX AND NOT BUILD_SINGLE)
+GenerateNamedObjects("laed3/laed3_parallel.c" "" "laed3_parallel" 0 "" "" false "SINGLE")
+endif()
+if ( BUILD_COMPLEX16 AND NOT BUILD_DOUBLE)
+GenerateNamedObjects("laed3/laed3_parallel.c" "" "laed3_parallel" 0 "" "" false "DOUBLE")
+endif()
 
 foreach (float_type ${FLOAT_TYPES})
   if (${float_type} STREQUAL "COMPLEX" OR ${float_type} STREQUAL "ZCOMPLEX")

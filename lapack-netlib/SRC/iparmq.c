@@ -158,6 +158,10 @@ typedef int ftnlen;
 /* >                        IPARMQ(ISPEC=16)=1 may be more efficient than */
 /* >                        IPARMQ(ISPEC=16)=2 despite the greater level of */
 /* >                        arithmetic work implied by the latter choice.) */
+/* > */
+/* >              ISPEC=17: (ICOST) An estimate of the relative cost of flops */
+/* >                        within the near-the-diagonal shift chase compared */
+/* >                        to flops within the BLAS calls of a QZ sweep. */
 /* > \endverbatim */
 /* > */
 /* > \param[in] NAME */
@@ -275,6 +279,10 @@ typedef int ftnlen;
 /* >       IPARMQ(ISPEC=16) Select structured matrix multiply. */
 /* >                        (See ISPEC=16 above for details.) */
 /* >                        Default: 3. */
+/* > */
+/* >       IPARMQ(ISPEC=17) Relative cost heuristic for blocksize selection. */
+/* >                        Expressed as a percentage. */
+/* >                        Default: 10. */
 /* > \endverbatim */
 /* > */
 /*  ===================================================================== */
@@ -448,6 +456,13 @@ integer iparmq_(integer *ispec, char *name__, char *opts, integer *n, integer
 		ret_val = 2;
 	    }
 	}
+
+    } else if (*ispec == 17) {
+
+/*        === Relative cost of near-the-diagonal chase vs */
+/*            BLAS updates === */
+
+	ret_val = 10;
 
     } else {
 /*        ===== invalid value of ispec ===== */

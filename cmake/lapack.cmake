@@ -599,6 +599,7 @@ set(SLASRC
    sggrqf.c sggsvd3.c sggsvp3.c sgtcon.c sgtrfs.c sgtsv.c
    sgtsvx.c sgttrf.c sgttrs.c sgtts2.c shgeqz.c
    shsein.c shseqr.c slabrd.c slacon.c slacn2.c
+   slaqz0.c slaqz1.c slaqz2.c slaqz3.c slaqz4.c
    slaein.c slaexc.c slag2.c  slags2.c slagtm.c slagv2.c slahqr.c
    slahr2.c slaic1.c slaln2.c slals0.c slalsa.c slalsd.c
    slangb.c slangt.c slanhs.c slansb.c slansp.c
@@ -714,6 +715,7 @@ set(CLASRC
    clantp.c clantr.c clapll.c clapmt.c clarcm.c claqgb.c claqge.c
    claqhb.c claqhe.c claqhp.c claqp2.c claqp2rk.c claqp3rk.c claqps.c claqsb.c
    claqr0.c claqr1.c claqr2.c claqr3.c claqr4.c claqr5.c
+   claqz0.c claqz1.c claqz2.c claqz3.c
    claqsp.c claqsy.c clar1v.c clar2v.c ilaclr.c ilaclc.c
    clarf.c  clarfb.c clarfb_gett.c clarfg.c clarfgp.c clarft.c
    clarft_lvl2.c clarf1f.c clarf1l.c
@@ -792,6 +794,7 @@ set(DLASRC
    dggrqf.c dggsvd3.c dggsvp3.c dgtcon.c dgtrfs.c dgtsv.c
    dgtsvx.c dgttrf.c dgttrs.c dgtts2.c dhgeqz.c
    dhsein.c dhseqr.c dlabrd.c dlacon.c dlacn2.c
+   dlaqz0.c dlaqz1.c dlaqz2.c dlaqz3.c dlaqz4.c
    dlaein.c dlaexc.c dlag2.c  dlags2.c dlagtm.c dlagv2.c dlahqr.c
    dlahr2.c dlaic1.c dlaln2.c dlals0.c dlalsa.c dlalsd.c
    dlangb.c dlangt.c dlanhs.c dlansb.c dlansp.c
@@ -895,6 +898,7 @@ set(ZLASRC
    zhetrs_3.c zhecon_3.c zhesv_rk.c
    zhesv_aa.c zhesv_aa_2stage.c zhetrf_aa.c zhetrf_aa_2stage.c zhetrs_aa.c zhetrs_aa_2stage.c
    zhgeqz.c zhpcon.c zhpev.c  zhpevd.c
+   zlaqz0.c zlaqz1.c zlaqz2.c zlaqz3.c
    zhpevx.c zhpgst.c zhpgv.c  zhpgvd.c zhpgvx.c zhprfs.c zhpsv.c
    zhpsvx.c
    zhptrd.c zhptrf.c zhptri.c zhptrs.c zhsein.c zhseqr.c zlabrd.c
