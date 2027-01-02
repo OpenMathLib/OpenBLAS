@@ -39,6 +39,11 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define VORTEXM4_SME_KERNELS 1
 #endif
 
+/* The direct SME kernels of the single precision level 3 functions use one thread and don't block for the cache. For
+   large matrices the normal way is faster where GEMM has SME2 kernels: only there is a product of this size not
+   "direct performant". Thin matrices stay with the direct kernels, they are much faster for them. */
+#define SME_DIRECT_TOO_LARGE(n, k) ((n) >= 2000 && (k) >= 2000 && !SGEMM_DIRECT_PERFORMANT(1000, 1000, 1000))
+
 /* SME without SVE: GCC 16 gets the vector length for the unwind information of a locally streaming function
    from a call to __arm_get_current_vg in its prologue, but does not save the link register for that call
    when the function is otherwise a leaf, so the function returns into itself. Keeping the frame record in

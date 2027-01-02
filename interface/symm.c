@@ -386,7 +386,7 @@ if (strcmp(gotoblas_corename(), "armv9sme") == 0
 #endif
 )
 #endif
-   if (order == CblasRowMajor && m == lda && n == ldb && n == ldc)
+   if (order == CblasRowMajor && m == lda && n == ldb && n == ldc && !SME_DIRECT_TOO_LARGE(m, n))
    {
      if (Side == CblasLeft && Uplo == CblasUpper) {
        SSYMM_DIRECT_ALPHA_BETA_LU(m, n, alpha, a, lda, b, ldb, beta, c, ldc); return;

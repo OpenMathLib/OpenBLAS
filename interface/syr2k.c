@@ -362,7 +362,7 @@ if (strcmp(gotoblas_corename(), "armv9sme") == 0
 #endif
 )
 #endif
-   if (order == CblasRowMajor && n == ldc) {
+   if (order == CblasRowMajor && n == ldc && !SME_DIRECT_TOO_LARGE(n, k)) {
      if (Trans == CblasNoTrans && k == lda && k == ldb) {
       if (Uplo == CblasUpper) {
         SSYR2K_DIRECT_ALPHA_BETA_UN(n, k, alpha, a, lda, b, ldb, beta, c, ldc);

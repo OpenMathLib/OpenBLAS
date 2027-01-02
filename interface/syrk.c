@@ -356,7 +356,7 @@ if (strcmp(gotoblas_corename(), "armv9sme") == 0
 #endif
 )
 #endif
-  if (order == CblasRowMajor && n == ldc) {
+  if (order == CblasRowMajor && n == ldc && !SME_DIRECT_TOO_LARGE(n, k)) {
     if (Trans == CblasNoTrans && k == lda) {
       (Uplo == CblasUpper ? SSYRK_DIRECT_ALPHA_BETA_UN : SSYRK_DIRECT_ALPHA_BETA_LN)(n, k, alpha, a, lda, beta, c, ldc);
       return;
