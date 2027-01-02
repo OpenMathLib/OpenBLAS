@@ -23,6 +23,7 @@ else ()
     test_gemm.c
     test_matrix_packing.c
     test_hemv.c
+    test_ssymm.c
     test_nested_thread.c
     test_syrk_thread.c
   )

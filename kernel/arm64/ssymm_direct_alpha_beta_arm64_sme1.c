@@ -172,14 +172,14 @@ static void ssymm_direct_sme1_preprocessLL(uint64_t nbr, uint64_t nbc,
       {
         pSrc = &a[row_idx + col_idx * nbc];
         pDst = &a_mod[(col_idx)*svl + row_idx * nbc];
-        // Load horizontal slices
+        // Load horizontal slices, only the rows that are left
         const svbool_t pg_row = svptrue_b32();
-        for (uint64_t row = 0; row < row_batch; row++)
+        col_batch = MIN(col_batch, nbc - col_idx);
+        for (uint64_t row = 0; row < col_batch; row++)
         {
           svld1_hor_za32(0, row, pg_row, &pSrc[row * nbc]);
         }
         // Save vertical slices
-        col_batch = MIN(col_batch, nbc - col_idx);
         for (uint64_t col = 0; col < col_batch; col++)
         {
           svst1_hor_za32(0, col, svptrue_b32(), &pDst[col * svl]);
