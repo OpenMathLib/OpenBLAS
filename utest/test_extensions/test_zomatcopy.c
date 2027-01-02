@@ -374,6 +374,19 @@ CTEST(zomatcopy, c_api_colmajor_trans_col_50_row_100)
     ASSERT_DBL_NEAR_TOL(0.0, norm, DOUBLE_EPS);
 }
 
+/* Padded leading dimensions with a partial final group in both layouts. */
+CTEST(zomatcopy, transpose_padded_tail)
+{
+    double alpha[] = {0.75, -0.5};
+    char trans[] = {'T', 'C'};
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        ASSERT_DBL_NEAR_TOL(0.0, check_zomatcopy('C', 'C', trans[i], 29, 19, alpha, 31, 24), DOUBLE_EPS);
+        ASSERT_DBL_NEAR_TOL(0.0, check_zomatcopy('C', 'R', trans[i], 19, 29, alpha, 31, 24), DOUBLE_EPS);
+    }
+}
+
 /**
  * C API specific test
  * Test zomatcopy by comparing it against refernce

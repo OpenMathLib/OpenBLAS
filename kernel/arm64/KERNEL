@@ -72,3 +72,35 @@ endif
 ifndef DOMATCOPY_RT
 DOMATCOPY_RT = omatcopy_rt_neon.c
 endif
+
+ifndef COMATCOPY_CT
+COMATCOPY_CT = zomatcopy_t.c
+endif
+
+ifndef COMATCOPY_RT
+COMATCOPY_RT = zomatcopy_t.c
+endif
+
+ifndef COMATCOPY_CTC
+COMATCOPY_CTC = zomatcopy_t.c
+endif
+
+ifndef COMATCOPY_RTC
+COMATCOPY_RTC = zomatcopy_t.c
+endif
+
+ifndef ZOMATCOPY_CT
+ZOMATCOPY_CT = zomatcopy_t.c
+endif
+
+ifndef ZOMATCOPY_RT
+ZOMATCOPY_RT = zomatcopy_t.c
+endif
+
+ifndef ZOMATCOPY_CTC
+ZOMATCOPY_CTC = zomatcopy_t.c
+endif
+
+ifndef ZOMATCOPY_RTC
+ZOMATCOPY_RTC = zomatcopy_t.c
+endif

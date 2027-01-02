@@ -347,3 +347,6 @@ hheei <hheei@users.noreply.github.com>
 
 * Xiaoyuan Wang <https://github.com/XiaoyuanWang111>
   * [2026-12-29] Add AVX-512 STRSM and DTRSM kernels for the 16x4 and 16x2 packing of SkylakeX
+
+* Archit Singh <https://github.com/archit15singh>
+  * [2026-12-30] Group ARM64 complex OMATCOPY transpose stores for aligned strides
