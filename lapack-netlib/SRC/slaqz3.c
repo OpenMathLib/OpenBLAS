@@ -518,13 +518,11 @@ static real c_b17 = 1.f;
 /*        Reflect spike back, this will create optimally packed bulges */
 /*         A( KWTOP:KWBOT, KWTOP-1 ) = A( KWTOP, KWTOP-1 )*QC( 1, */
 /*     $      1:JW-ND ) */
-	i__1 = jw - *nd;
-	for (imk = 1; imk <= i__1; ++imk) {
-	    mktmp = a[kwtop + (kwtop - 1) * a_dim1] * qc[imk * qc_dim1 + 1];
-	}
+	mktmp = a[kwtop + (kwtop - 1) * a_dim1];
 	i__1 = kwbot;
 	for (imk = kwtop; imk <= i__1; ++imk) {
-	    a[imk + (kwtop - 1) * a_dim1] = mktmp;
+	    a[imk + (kwtop - 1) * a_dim1] =
+		    mktmp * qc[(imk - kwtop + 1) * qc_dim1 + 1];
 	}
 	i__1 = kwtop;
 	for (k = kwbot - 1; k >= i__1; --k) {

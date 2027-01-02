@@ -296,7 +296,7 @@ static logical c_true = TRUE_;
 	    z_offset, qc_dim1, qc_offset, zc_dim1, zc_offset, i__1, i__2, 
 	    i__3, i__4;
     doublereal d__1, d__2;
-    doublecomplex z__1, z__2;
+    doublecomplex z__1;
 
     /* Local variables */
     integer lworkreq, k;
@@ -522,18 +522,14 @@ static logical c_true = TRUE_;
 /*        Reflect spike back, this will create optimally packed bulges */
 /*         A( KWTOP:KWBOT, KWTOP-1 ) = A( KWTOP, KWTOP-1 ) *DCONJG( QC( 1, */
 /*     $      1:JW-ND ) ) */
-	i__1 = jw - *nd;
-	for (imk = 1; imk <= i__1; ++imk) {
-	    i__2 = kwtop + (kwtop - 1) * a_dim1;
-	    d_cnjg(&z__2, &qc[imk * qc_dim1 + 1]);
-	    z__1.r = a[i__2].r * z__2.r - a[i__2].i * z__2.i, z__1.i = a[i__2]
-		    .r * z__2.i + a[i__2].i * z__2.r;
-	    mktmp.r = z__1.r, mktmp.i = z__1.i;
-	}
+	i__1 = kwtop + (kwtop - 1) * a_dim1;
+	mktmp.r = a[i__1].r, mktmp.i = a[i__1].i;
 	i__1 = kwbot;
 	for (imk = kwtop; imk <= i__1; ++imk) {
 	    i__2 = imk + (kwtop - 1) * a_dim1;
-	    a[i__2].r = mktmp.r, a[i__2].i = mktmp.i;
+	    d_cnjg(&z__1, &qc[(imk - kwtop + 1) * qc_dim1 + 1]);
+	    a[i__2].r = mktmp.r * z__1.r - mktmp.i * z__1.i;
+	    a[i__2].i = mktmp.r * z__1.i + mktmp.i * z__1.r;
 	}
 	i__1 = kwtop;
 	for (k = kwbot - 1; k >= i__1; --k) {
