@@ -165,6 +165,11 @@ set(OpenBLAS_utest_src
 endif()
 endif()
 
+# test_swap.c uses blas_quickdivide, but the shared library does not export its table
+if (NOT BUILD_STATIC_LIBS)
+  list(APPEND OpenBLAS_utest_src ${PROJECT_SOURCE_DIR}/driver/others/divtable.c)
+endif ()
+
 set(OpenBLAS_utest_bin openblas_utest)
 add_executable(${OpenBLAS_utest_bin} ${OpenBLAS_utest_src})
 
