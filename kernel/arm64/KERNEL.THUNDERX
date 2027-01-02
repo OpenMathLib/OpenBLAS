@@ -56,10 +56,10 @@ ZDOTKERNEL = ../arm/zdot.c
 endif
 DSDOTKERNEL  = dot.S
 
-SNRM2KERNEL  = nrm2.S
-DNRM2KERNEL  = nrm2.S
-CNRM2KERNEL  = znrm2.S
-ZNRM2KERNEL  = znrm2.S
+SNRM2KERNEL  = nrm2_neon.c
+DNRM2KERNEL  = nrm2_neon.c
+CNRM2KERNEL  = nrm2_neon.c
+ZNRM2KERNEL  = nrm2_neon.c
 
 SROTKERNEL   = rot.S
 DROTKERNEL   = rot.S
