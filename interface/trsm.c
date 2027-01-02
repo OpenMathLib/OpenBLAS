@@ -83,8 +83,10 @@
 
 #ifndef COMPLEX
 #define SMP_FACTOR 256
+#define SMP_THRESHOLD_MIN 65536.0
 #else
 #define SMP_FACTOR 128
+#define SMP_THRESHOLD_MIN 8192.0
 #endif
 
 #ifdef DYNAMIC_ARCH
@@ -421,7 +423,20 @@ if (strcmp(gotoblas_corename(), "armv9sme") == 0
 	args.nthreads = 1;
   else
 	args.nthreads = num_cpu_avail(3);
-		
+
+#ifndef TRMM
+  /* The solve with A on the left gains from all threads even for a small B */
+  if (side)
+#endif
+  {
+	/* The limits come from measurements.  The 64 stands for the work that does not
+	   depend on the order of A. */
+	double work = (double)args.m * args.n * ((side ? args.n : args.m) + 64);
+	if (work < (side ? 3 : 2) * SMP_THRESHOLD_MIN * GEMM_MULTITHREAD_THRESHOLD)
+		args.nthreads = 1;
+	else if (work < args.nthreads * SMP_THRESHOLD_MIN)
+		args.nthreads = (int)(work / SMP_THRESHOLD_MIN);
+  }
 
   if (args.nthreads == 1) {
 #endif
